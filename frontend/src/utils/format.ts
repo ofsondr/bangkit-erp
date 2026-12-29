@@ -42,6 +42,11 @@ export function unitLabel(code: string) {
 
 export const statusLabels: Record<string, string> = {
   DRAFT: "Draft",
+  OPEN: "Open",
+  DELIVERED: "Delivered",
+  PENDING_INVOICE: "Pending invoice",
+  INVOICED: "Invoiced",
+  RETURNED: "Returned",
   SUBMITTED: "Awaiting approval",
   PENDING_APPROVAL: "Awaiting approval",
   APPROVED: "Approved",

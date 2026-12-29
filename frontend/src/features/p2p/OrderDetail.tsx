@@ -2,6 +2,8 @@ import { useState } from "react"
 import documentLogo from "@/assets/document-logo.png"
 import {
   AlertTriangle,
+  ArrowSwapHorizontal,
+  ArrowUpRight,
   Check,
   Copy,
   Pen,
@@ -63,6 +65,8 @@ import {
   today,
   unitLabel,
 } from "@/utils/format"
+import { ConvertIntercompanyPoDialog } from "@/features/o2c/O2cDialogs"
+import { canOperateSales, type SalesOrder } from "@/features/o2c/queries"
 import { InvoiceForm, PaymentForm, ReceiptForm } from "./OrderTransactionForms"
 import { type Order, useDownload, useSave } from "./queries"
 
@@ -140,6 +144,8 @@ export function OrderDetail({
   order,
   role,
   inbox,
+  convertedSalesOrder,
+  onOpenSalesOrder,
   onDuplicate,
   onRevise,
 }: {
@@ -147,6 +153,8 @@ export function OrderDetail({
   order: Order
   role: Role
   inbox: boolean
+  convertedSalesOrder?: SalesOrder
+  onOpenSalesOrder?: (salesOrderId: number) => void
   onDuplicate?: (order: Order) => void
   onRevise?: (order: Order) => void
 }) {
@@ -154,6 +162,13 @@ export function OrderDetail({
   const download = useDownload(unit)
   const [rejectOpen, setRejectOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState("")
+  const [convertOpen, setConvertOpen] = useState(false)
+
+  const canConvertInbox =
+    inbox &&
+    canOperateSales(role) &&
+    !convertedSalesOrder &&
+    ["APPROVED", "PARTIAL_RECEIVED", "RECEIVED"].includes(order.status)
 
   const canOrder = role === "ADMIN_UNIT" || hasFullAccess(role)
   const canApprove = role === "APPROVER" || hasFullAccess(role)
@@ -245,7 +260,26 @@ export function OrderDetail({
               )}
             </div>
           </div>
-          {!inbox && (
+          {inbox ? (
+            <CardAction data-screen-only>
+              {convertedSalesOrder && onOpenSalesOrder && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onOpenSalesOrder(convertedSalesOrder.id)}
+                >
+                  Open {convertedSalesOrder.number}
+                  <ArrowUpRight aria-hidden data-icon="inline-end" />
+                </Button>
+              )}
+              {canConvertInbox && (
+                <Button size="sm" onClick={() => setConvertOpen(true)}>
+                  <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
+                  Convert to Sales Order
+                </Button>
+              )}
+            </CardAction>
+          ) : (
             <CardAction data-screen-only>
               {canOrder && onDuplicate && (
                 <Tooltip>
@@ -913,6 +947,16 @@ export function OrderDetail({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {inbox && (
+        <ConvertIntercompanyPoDialog
+          unit={unit}
+          open={convertOpen}
+          onOpenChange={setConvertOpen}
+          presetOrder={order}
+          onConverted={(salesOrderId) => onOpenSalesOrder?.(salesOrderId)}
+        />
+      )}
     </div>
   )
 }

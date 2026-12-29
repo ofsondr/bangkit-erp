@@ -1,11 +1,17 @@
 import {
   Archive,
+  ChartBar,
   ClipboardList,
   Database,
   Envelope,
   FileText,
   Grid2,
   Inbox,
+  Invoice,
+  ShoppingBag,
+  Truck,
+  Users,
+  Wallet,
 } from "reicon-react"
 import {
   Sidebar as SidebarRoot,
@@ -30,6 +36,14 @@ export const navigation = {
     description: "Track outstanding vendor balances and due dates.",
     icon: Grid2,
   },
+  arAging: {
+    label: "AR Aging",
+    title: "Accounts Receivable Aging",
+    group: "Finance",
+    description:
+      "Track unpaid customer balances and overdue buckets for the active PT.",
+    icon: ChartBar,
+  },
   orders: {
     label: "Purchase Order",
     title: "Purchase Order",
@@ -49,8 +63,48 @@ export const navigation = {
     title: "Intercompany Inbox",
     group: "Procurement",
     description:
-      "Review intercompany purchase orders issued to this business unit.",
+      "Review intercompany purchase orders issued to this business unit and convert approved orders into Sales Orders.",
     icon: Inbox,
+  },
+  customers: {
+    label: "Customers",
+    title: "Customers",
+    group: "Order to Cash",
+    description:
+      "Manage external and intercompany buyers for the active business unit.",
+    icon: Users,
+  },
+  salesOrders: {
+    label: "Sales Orders",
+    title: "Sales Orders",
+    group: "Order to Cash",
+    description:
+      "Create customer orders, convert intercompany POs, and track delivery to payment.",
+    icon: ShoppingBag,
+  },
+  deliveries: {
+    label: "Deliveries & Returns",
+    title: "Deliveries & Returns",
+    group: "Order to Cash",
+    description:
+      "Record Delivery Orders (DO), pre-invoice returns, and issue AR invoices.",
+    icon: Truck,
+  },
+  salesInvoices: {
+    label: "AR Invoices",
+    title: "Accounts Receivable Invoices",
+    group: "Order to Cash",
+    description:
+      "Issue customer invoices from deliveries, monitor due dates, and collect payments.",
+    icon: Invoice,
+  },
+  paymentReceipts: {
+    label: "Payment Receipts",
+    title: "Payment Receipts",
+    group: "Order to Cash",
+    description:
+      "Record and review incoming customer payment receipts against AR invoices.",
+    icon: Wallet,
   },
   archive: {
     label: "PO Archive",

@@ -44,6 +44,36 @@ const ProcurementPage = lazy(() =>
     default: module.ProcurementPage,
   }))
 )
+const ArAgingPage = lazy(() =>
+  import("@/features/o2c/ArAgingPage").then((module) => ({
+    default: module.ArAgingPage,
+  }))
+)
+const CustomersPage = lazy(() =>
+  import("@/features/o2c/CustomersPage").then((module) => ({
+    default: module.CustomersPage,
+  }))
+)
+const SalesOrdersPage = lazy(() =>
+  import("@/features/o2c/SalesOrdersPage").then((module) => ({
+    default: module.SalesOrdersPage,
+  }))
+)
+const DeliveriesPage = lazy(() =>
+  import("@/features/o2c/DeliveriesPage").then((module) => ({
+    default: module.DeliveriesPage,
+  }))
+)
+const SalesInvoicesPage = lazy(() =>
+  import("@/features/o2c/SalesInvoicesPage").then((module) => ({
+    default: module.SalesInvoicesPage,
+  }))
+)
+const PaymentReceiptsPage = lazy(() =>
+  import("@/features/o2c/PaymentReceiptsPage").then((module) => ({
+    default: module.PaymentReceiptsPage,
+  }))
+)
 
 export function Workspace({
   user,
@@ -57,8 +87,10 @@ export function Workspace({
   const [page, setPage] = useState<Page>(holding ? "aging" : "orders")
   const [unit, setUnit] = useState<number | null>(units[0]?.id ?? null)
   const [targetOrder, setTargetOrder] = useState<number | null>(null)
+  const [targetSalesOrder, setTargetSalesOrder] = useState<number | null>(null)
   const queryClient = useQueryClient()
   const logout = useLogout()
+  const activeUnitInfo = units.find((entry) => entry.id === unit)
 
   useEffect(() => {
     setActiveUnit(unit)
@@ -72,12 +104,20 @@ export function Workspace({
       refetchType: "none",
     })
     setTargetOrder(null)
+    setTargetSalesOrder(null)
     setUnit(nextUnit)
   }
 
   function selectPage(nextPage: Page) {
     setTargetOrder(null)
+    setTargetSalesOrder(null)
     setPage(nextPage)
+  }
+
+  function openSalesOrder(salesOrderId: number) {
+    setTargetOrder(null)
+    setTargetSalesOrder(salesOrderId)
+    setPage("salesOrders")
   }
 
   function openDocument(
@@ -94,6 +134,7 @@ export function Workspace({
       setActiveUnit(targetUnit)
       setUnit(targetUnit)
     }
+    setTargetSalesOrder(null)
     setTargetOrder(orderId)
     setPage(targetPage)
   }
@@ -151,6 +192,55 @@ export function Workspace({
           <Card>
             <CardContent>This account has no active business unit.</CardContent>
           </Card>
+        ) : page === "arAging" ? (
+          <ArAgingPage
+            key={`ar-aging-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            role={user.role}
+            onOpenSalesOrder={openSalesOrder}
+          />
+        ) : page === "customers" ? (
+          <CustomersPage
+            key={`customers-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            units={units}
+            role={user.role}
+            onOpenSalesOrder={openSalesOrder}
+          />
+        ) : page === "salesOrders" ? (
+          <SalesOrdersPage
+            key={`sales-orders-${unit}-${targetSalesOrder ?? "list"}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            role={user.role}
+            initialSelected={targetSalesOrder}
+          />
+        ) : page === "deliveries" ? (
+          <DeliveriesPage
+            key={`deliveries-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            role={user.role}
+            onOpenSalesOrder={openSalesOrder}
+          />
+        ) : page === "salesInvoices" ? (
+          <SalesInvoicesPage
+            key={`sales-invoices-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            role={user.role}
+            onOpenSalesOrder={openSalesOrder}
+          />
+        ) : page === "paymentReceipts" ? (
+          <PaymentReceiptsPage
+            key={`payment-receipts-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            role={user.role}
+            onOpenSalesOrder={openSalesOrder}
+          />
         ) : (
           <ProcurementPage
             key={`${unit}-${page}-${targetOrder ?? "list"}`}
@@ -160,6 +250,7 @@ export function Workspace({
             initialSelected={
               page === "orders" || page === "inbox" ? targetOrder : null
             }
+            onOpenSalesOrder={openSalesOrder}
           />
         )}
       </Suspense>

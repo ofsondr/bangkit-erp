@@ -43,6 +43,21 @@ const guides: Record<Page, GuideEntry> = {
       "Due dates are calculated automatically from each invoice date plus the PO payment terms (TOP).",
     ],
   },
+  arAging: {
+    title: "AR Aging Dashboard Guide",
+    audience: "Owner, Finance Holding & Unit Teams",
+    summary:
+      "Track unpaid customer invoices for the active PT grouped into Current, 1–30, 31–60, and >60 days overdue buckets.",
+    steps: [
+      "Select the PT you want to review in the top Business unit switcher.",
+      "Inspect total outstanding AR and bucket percentages in the top summary cards and chart.",
+      "Review open AR invoices sorted by due date below, click Receipt to log a customer payment, or click any row to open its Sales Order.",
+    ],
+    tips: [
+      "AR Aging always reflects the currently selected Active PT.",
+      "Once an AR invoice is paid in full, it automatically clears from AR Aging.",
+    ],
+  },
   orders: {
     title: "Purchase Order Guide",
     audience: "Admin Unit, Approver, Finance & Owner",
@@ -77,17 +92,91 @@ const guides: Record<Page, GuideEntry> = {
   },
   inbox: {
     title: "Intercompany Inbox Guide",
-    audience: "PT Bangkit Setia Sentosa Primatama, PT Gemilang Setia Sejahtera & PT Mustika Mitra Mandiri",
+    audience:
+      "PT Bangkit Setia Sentosa Primatama, PT Gemilang Setia Sejahtera & PT Mustika Mitra Mandiri",
     summary:
-      "Read-only inbox displaying approved intercompany Purchase Orders sent by PT Bangkit Mitra Unggas to the active production entity.",
+      "Displays approved intercompany Purchase Orders sent by PT Bangkit Mitra Unggas to the active production entity, with one-click conversion into a Sales Order.",
     steps: [
       "Select one of the principal production PTs in the top Business unit switcher.",
       "Browse incoming approved orders from PT Bangkit Mitra Unggas in the table.",
-      "Click Open on any order to inspect ordered quantities (Live Bird, SBB, or SBL), expected delivery date, and notes.",
+      "Click Open to inspect line items, or click Convert to SO to create the matching Sales Order in this PT.",
     ],
     tips: [
-      "Orders appear here automatically as soon as PT Bangkit Mitra Unggas approves them.",
-      "This view is read-only to prevent accidental edits from the supplying unit.",
+      "Converting an intercompany PO automatically registers the buyer PT as an intercompany customer and copies all line items and tax.",
+      "Each intercompany PO can only be converted once.",
+    ],
+  },
+  customers: {
+    title: "Customers Guide",
+    audience: "Admin Unit & Owner/Admin",
+    summary:
+      "Maintain customer records scoped per PT for Order to Cash transactions.",
+    steps: [
+      "Select the active PT in the top Business unit switcher.",
+      "Click New customer to register an external buyer for the active PT.",
+      "Use the channel filter to distinguish external buyers from intercompany PT customers.",
+    ],
+    tips: [
+      "Intercompany customers are registered automatically when you convert an incoming intercompany PO into a Sales Order.",
+    ],
+  },
+  salesOrders: {
+    title: "Sales Orders Guide",
+    audience: "Admin Unit, Finance Holding & Owner/Admin",
+    summary:
+      "Create external Sales Orders, convert approved intercompany POs, and drive the full Order to Cash lifecycle from Delivery to Payment Receipt.",
+    steps: [
+      "Click New sales order to create an external sale, or Convert PO to turn an approved intercompany PO into an SO.",
+      "Open any Sales Order to record its Delivery Order (DO).",
+      "From a delivered SO, either Issue AR invoice or Record return (before invoice).",
+      "Once invoiced, record partial or full Payment Receipts until the invoice is Paid.",
+    ],
+    tips: [
+      "Manual Sales Orders accept external customers only.",
+      "Document numbers (SO, DO, RT, AR, RC) are generated automatically using each PT's numbering format.",
+    ],
+  },
+  deliveries: {
+    title: "Deliveries & Returns Guide",
+    audience: "Admin Unit, Finance Holding & Owner/Admin",
+    summary:
+      "Manage Delivery Orders (DO) and full pre-invoice sales returns (RT) for the active PT.",
+    steps: [
+      "Click Record delivery to issue a DO for any open Sales Order.",
+      "For deliveries marked Pending invoice, click Invoice to create an AR invoice or Return to record a full return before invoicing.",
+      "Switch to the Returns before invoice tab to review all recorded sales returns and their reasons.",
+    ],
+    tips: [
+      "Returns are only permitted before an AR invoice is issued, and permanently prevent invoicing that delivery.",
+    ],
+  },
+  salesInvoices: {
+    title: "AR Invoices Guide",
+    audience: "Admin Unit, Finance Holding & Owner/Admin",
+    summary:
+      "Issue Accounts Receivable invoices from completed deliveries, monitor due dates, and track settlement progress.",
+    steps: [
+      "Click Issue AR invoice to bill any delivered (and unreturned) Sales Order.",
+      "Filter by Unpaid, Partially paid, or Paid to focus on open receivables.",
+      "Click Receipt on any open invoice to record an incoming customer payment.",
+    ],
+    tips: [
+      "Invoice total automatically matches the linked Sales Order total.",
+      "Due date must be on or after the invoice date.",
+    ],
+  },
+  paymentReceipts: {
+    title: "Payment Receipts Guide",
+    audience: "Admin Unit, Finance Holding & Owner/Admin",
+    summary:
+      "Track all incoming customer payment receipts (RC) applied to Accounts Receivable invoices.",
+    steps: [
+      "Click Record receipt to log a partial or full payment against an open AR invoice.",
+      "Use Fill remaining in the dialog to quickly settle the full outstanding balance.",
+      "Click any row to open the linked Sales Order and full collection progress.",
+    ],
+    tips: [
+      "Payment date must be on or after the invoice date, and total receipts cannot exceed the invoice total.",
     ],
   },
   archive: {

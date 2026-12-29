@@ -19,7 +19,7 @@ export function BusinessUnitSwitcher({
         Active PT
         <InfoTooltip
           label="About business unit context"
-          text="All PO, PR, receipt, invoice, and inbox actions run inside the selected PT context."
+          text="All Procurement (PO, PR, Inbox) and Order to Cash (Customers, Sales Orders, Deliveries, AR Invoices, Receipts, AR Aging) actions run inside the selected PT context."
         />
       </span>
       <OptionSelect

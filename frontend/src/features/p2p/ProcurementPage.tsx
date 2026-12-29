@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   ArrowLeft,
+  ArrowSwapHorizontal,
   ArrowUpRight,
   Download,
   FileText,
@@ -47,6 +48,12 @@ import { StatusBadge } from "@/components/layout/StatusBadge"
 import { WorkspaceLoading } from "@/components/layout/WorkspaceLoading"
 import { PendingApprovalsWidget } from "@/features/dashboard/PendingApprovalsWidget"
 import { useMasterData } from "@/features/master-data/queries"
+import { ConvertIntercompanyPoDialog } from "@/features/o2c/O2cDialogs"
+import {
+  canOperateSales,
+  type SalesOrder,
+  useO2cList,
+} from "@/features/o2c/queries"
 import { downloadBlob, errorMessage } from "@/lib/api"
 import { hasFullAccess, type Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
@@ -69,20 +76,37 @@ export function ProcurementPage({
   role,
   mode,
   initialSelected = null,
+  onOpenSalesOrder,
 }: {
   unit: number
   role: Role
   mode: "orders" | "requests" | "inbox"
   initialSelected?: number | null
+  onOpenSalesOrder?: (salesOrderId: number) => void
 }) {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<number | null>(initialSelected)
   const [creating, setCreating] = useState(false)
   const [duplicateFrom, setDuplicateFrom] = useState<Order | null>(null)
   const [reviseOrder, setReviseOrder] = useState<Order | null>(null)
+  const [convertPo, setConvertPo] = useState<OrderSummary | null>(null)
   const [draftSearch, setDraftSearch] = useState("")
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
+
+  const inboxSalesOrders = useO2cList<SalesOrder>(
+    unit,
+    "/sales-orders",
+    1,
+    mode === "inbox"
+  )
+  const salesOrderByPoId = new Map<number, SalesOrder>()
+  for (const so of inboxSalesOrders.data?.data ?? []) {
+    if (so.purchase_order_id !== null) {
+      salesOrderByPoId.set(so.purchase_order_id, so)
+    }
+  }
+  const canConvertPo = mode === "inbox" && canOperateSales(role)
 
   const listPath = {
     orders: "/purchase-orders",
@@ -210,8 +234,36 @@ export function ProcurementPage({
       header: () => <div className="text-right">Actions</div>,
       cell: ({ row: { original } }) => {
         if ("po_number" in original) {
+          const convertedSo =
+            mode === "inbox" ? salesOrderByPoId.get(original.id) : undefined
+          const convertible =
+            canConvertPo &&
+            !convertedSo &&
+            ["APPROVED", "PARTIAL_RECEIVED", "RECEIVED"].includes(
+              original.status
+            )
+
           return (
-            <div className="flex justify-end">
+            <div className="flex flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
+              {convertedSo && onOpenSalesOrder && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onOpenSalesOrder(convertedSo.id)}
+                >
+                  {convertedSo.number}
+                  <ArrowUpRight aria-hidden data-icon="inline-end" />
+                </Button>
+              )}
+              {convertible && (
+                <Button
+                  size="sm"
+                  onClick={() => setConvertPo(original)}
+                >
+                  <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
+                  Convert to SO
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -342,6 +394,12 @@ export function ProcurementPage({
             order={orderDetail.data.data}
             role={role}
             inbox={mode === "inbox"}
+            convertedSalesOrder={
+              mode === "inbox"
+                ? salesOrderByPoId.get(orderDetail.data.data.id)
+                : undefined
+            }
+            onOpenSalesOrder={onOpenSalesOrder}
             onDuplicate={
               mode === "orders"
                 ? (source) => {
@@ -574,6 +632,17 @@ export function ProcurementPage({
           </CardFooter>
         )}
       </Card>
+      {mode === "inbox" && (
+        <ConvertIntercompanyPoDialog
+          unit={unit}
+          open={Boolean(convertPo)}
+          onOpenChange={(open) => {
+            if (!open) setConvertPo(null)
+          }}
+          presetOrder={convertPo}
+          onConverted={(salesOrderId) => onOpenSalesOrder?.(salesOrderId)}
+        />
+      )}
     </>
   )
 }

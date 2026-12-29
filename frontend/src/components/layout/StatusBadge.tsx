@@ -18,16 +18,24 @@ export function StatusBadge({ status }: { status: string }) {
   if (["PAID", "APPROVED", "RECEIVED"].includes(status))
     return <DueDateBadge bucket={2} label={label} />
   if (
-    ["SUBMITTED", "PENDING_APPROVAL", "PARTIAL", "PARTIAL_RECEIVED"].includes(
-      status
-    )
+    [
+      "SUBMITTED",
+      "PENDING_APPROVAL",
+      "PARTIAL",
+      "PARTIAL_RECEIVED",
+      "DELIVERED",
+      "PENDING_INVOICE",
+      "INVOICED",
+    ].includes(status)
   )
     return <DueDateBadge bucket={1} label={label} />
 
   return (
     <Badge
       variant={
-        ["REJECTED", "CANCELLED"].includes(status) ? "destructive" : "outline"
+        ["REJECTED", "CANCELLED", "RETURNED"].includes(status)
+          ? "destructive"
+          : "outline"
       }
     >
       {label}
