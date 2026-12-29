@@ -17,7 +17,18 @@ class CustomerPurchaseOrderController extends Controller
 
     public function index(Request $request)
     {
-        return ProcurementResource::collection($this->documents($request)->orderByDesc('id')->paginate(50));
+        $query = $this->documents($request);
+
+        if ($request->boolean('convertible')) {
+            $query->whereIn('status', ['DITERIMA', 'VALIDASI']);
+        } elseif ($status = $request->query('status')) {
+            $statuses = array_values(array_filter(array_map('trim', explode(',', (string) $status))));
+            if ($statuses !== []) {
+                $query->whereIn('status', $statuses);
+            }
+        }
+
+        return ProcurementResource::collection($query->orderByDesc('id')->paginate(50));
     }
 
     public function show(Request $request, int $id)

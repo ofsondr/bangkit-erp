@@ -119,10 +119,14 @@ export function SalesOrdersPage({
       const customerPo = order.customer_purchase_order_id
         ? lookups.customerPoById.get(order.customer_purchase_order_id)
         : undefined
+      const customerPoNumber =
+        order.customer_po_number ?? customerPo?.po_number ?? ""
+      const intercompanyPoNumber = order.intercompany_po_number ?? ""
       return (
         (order.number ?? "").toLowerCase().includes(term) ||
         customer.includes(term) ||
-        (customerPo?.po_number ?? "").toLowerCase().includes(term)
+        customerPoNumber.toLowerCase().includes(term) ||
+        intercompanyPoNumber.toLowerCase().includes(term)
       )
     })
   }, [query.data, search, statusFilter, lookups])
@@ -135,45 +139,71 @@ export function SalesOrdersPage({
     {
       accessorKey: "number",
       header: "Sales Order",
-      cell: ({ row }) => {
-        const customerPoId = row.original.customer_purchase_order_id
-        const customerPo = customerPoId
-          ? lookups.customerPoById.get(customerPoId)
-          : undefined
-        return (
-          <div className="flex flex-col">
-            <span className="font-semibold">{row.original.number}</span>
-            {row.original.purchase_order_id !== null && (
-              <span className="text-xs text-muted-foreground">
-                Dari PO intercompany #{row.original.purchase_order_id}
-              </span>
-            )}
-            {customerPoId != null && (
-              <span className="text-xs text-muted-foreground">
-                Dari PO Pelanggan{" "}
-                <span className="font-mono font-medium text-foreground">
-                  {customerPo ? customerPo.po_number : `#${customerPoId}`}
-                </span>
-              </span>
-            )}
-          </div>
-        )
-      },
+      cell: ({ row }) => (
+        <span className="font-mono font-semibold">{row.original.number}</span>
+      ),
     },
     {
       id: "customer",
       header: "Pelanggan",
       cell: ({ row }) => (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>{lookups.customerName(row.original.customer_id)}</span>
-          {row.original.purchase_order_id !== null && (
-            <Badge variant="intercompany">Intercompany</Badge>
-          )}
-          {row.original.customer_purchase_order_id != null && (
-            <Badge variant="secondary">PO Pelanggan</Badge>
-          )}
-        </div>
+        <span>{lookups.customerName(row.original.customer_id)}</span>
       ),
+    },
+    {
+      id: "po_reference",
+      header: "Referensi PO",
+      cell: ({ row }) => {
+        const customerPoId = row.original.customer_purchase_order_id
+        const customerPo = customerPoId
+          ? lookups.customerPoById.get(customerPoId)
+          : undefined
+        const customerPoNumber =
+          row.original.customer_po_number ??
+          customerPo?.po_number ??
+          (customerPoId != null ? `#${customerPoId}` : null)
+
+        if (customerPoId != null && customerPoNumber) {
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">PO Pelanggan</Badge>
+              {onOpenCustomerPo ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 font-mono text-xs font-semibold"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onOpenCustomerPo(customerPoId)
+                  }}
+                >
+                  {customerPoNumber}
+                  <ArrowUpRight aria-hidden className="size-3.5" />
+                </Button>
+              ) : (
+                <span className="font-mono text-xs font-semibold text-foreground">
+                  {customerPoNumber}
+                </span>
+              )}
+            </div>
+          )
+        }
+
+        if (row.original.purchase_order_id !== null) {
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="intercompany">Intercompany</Badge>
+              <span className="font-mono text-xs font-medium text-muted-foreground">
+                {row.original.intercompany_po_number ??
+                  `PO #${row.original.purchase_order_id}`}
+              </span>
+            </div>
+          )
+        }
+
+        return <Badge variant="outline">SO Manual (Tanpa PO)</Badge>
+      },
     },
     {
       accessorKey: "date",
@@ -233,6 +263,8 @@ export function SalesOrdersPage({
             unit={unit}
             master={master.data}
             customers={lookups.lists.customers}
+            overdueInvoicesByCustomerId={lookups.overdueInvoicesByCustomerId}
+            onOpenCustomerPo={onOpenCustomerPo}
             onSaved={(id) => {
               setCreating(false)
               setSelected(id)
@@ -348,11 +380,11 @@ export function SalesOrdersPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-56">
+              <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
-                  aria-label="Cari nomor SO atau pelanggan"
-                  placeholder="Cari SO atau pelanggan…"
+                  aria-label="Cari nomor SO, PO pelanggan, atau pelanggan"
+                  placeholder="Cari SO, PO pelanggan, pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -415,7 +447,7 @@ export function SalesOrdersPage({
                     onClick={() => setConvertOpen(true)}
                   >
                     <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
-                    Konversi PO
+                    Konversi PO Intercompany
                   </Button>
                   <Button onClick={() => setCreating(true)}>
                     <Plus aria-hidden data-icon="inline-start" />
@@ -444,7 +476,7 @@ export function SalesOrdersPage({
               description={
                 hasFilters
                   ? "Coba hapus pencarian atau pilih status lain."
-                  : "Buat Sales Order eksternal atau konversi PO intercompany yang disetujui untuk memulai."
+                  : "Konversi PO Pelanggan atau PO Intercompany yang sudah masuk, atau buat SO Manual tanpa PO."
               }
               action={
                 hasFilters ? (

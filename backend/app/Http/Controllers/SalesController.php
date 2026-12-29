@@ -28,6 +28,27 @@ class SalesController extends Controller
         $table = $request->route()->getName();
         $unit = $request->attributes->get('businessUnit')->id;
 
+        if ($table === 'sales_orders') {
+            $query = DB::table('sales_orders')
+                ->leftJoin('customer_purchase_orders as cpo', function ($join) use ($unit): void {
+                    $join->on('cpo.id', '=', 'sales_orders.customer_purchase_order_id')
+                        ->where('cpo.business_unit_id', '=', $unit);
+                })
+                ->leftJoin('purchase_orders as po', 'po.id', '=', 'sales_orders.purchase_order_id')
+                ->where('sales_orders.business_unit_id', $unit)
+                ->select([
+                    'sales_orders.*',
+                    'cpo.po_number as customer_po_number',
+                    'cpo.date as customer_po_date',
+                    'cpo.requested_delivery_date as customer_po_requested_delivery_date',
+                    'cpo.status as customer_po_status',
+                    'po.po_number as intercompany_po_number',
+                ])
+                ->orderByDesc('sales_orders.id');
+
+            return ProcurementResource::collection($query->paginate(50));
+        }
+
         return ProcurementResource::collection(
             DB::table($table)->where('business_unit_id', $unit)->orderByDesc('id')->paginate(50)
         );
@@ -36,7 +57,23 @@ class SalesController extends Controller
     public function order(Request $request, int $id): ProcurementResource
     {
         $unit = $request->attributes->get('businessUnit')->id;
-        $doc = DB::table('sales_orders')->where('business_unit_id', $unit)->find($id);
+        $doc = DB::table('sales_orders')
+            ->leftJoin('customer_purchase_orders as cpo', function ($join) use ($unit): void {
+                $join->on('cpo.id', '=', 'sales_orders.customer_purchase_order_id')
+                    ->where('cpo.business_unit_id', '=', $unit);
+            })
+            ->leftJoin('purchase_orders as po', 'po.id', '=', 'sales_orders.purchase_order_id')
+            ->where('sales_orders.business_unit_id', $unit)
+            ->where('sales_orders.id', $id)
+            ->select([
+                'sales_orders.*',
+                'cpo.po_number as customer_po_number',
+                'cpo.date as customer_po_date',
+                'cpo.requested_delivery_date as customer_po_requested_delivery_date',
+                'cpo.status as customer_po_status',
+                'po.po_number as intercompany_po_number',
+            ])
+            ->first();
         abort_unless($doc, 404);
         $doc->items = ProcurementResource::collection(
             DB::table('sales_order_items')->where('business_unit_id', $unit)->where('sales_order_id', $id)->orderBy('id')->get()

@@ -265,16 +265,25 @@ export function SalesOrderDetail({
                 <span>{tanggal(order.date)}</span>
                 <StatusBadge status={status} />
                 {order.purchase_order_id !== null && (
-                  <Badge variant="intercompany">Intercompany</Badge>
+                  <Badge variant="intercompany">
+                    Intercompany
+                    {order.intercompany_po_number
+                      ? `: ${order.intercompany_po_number}`
+                      : ""}
+                  </Badge>
                 )}
                 {order.customer_purchase_order_id != null && (
                   <Badge variant="secondary">
                     PO Pelanggan:{" "}
-                    {resolvedCustomerPo
-                      ? resolvedCustomerPo.po_number
-                      : `#${order.customer_purchase_order_id}`}
+                    {order.customer_po_number ??
+                      resolvedCustomerPo?.po_number ??
+                      `#${order.customer_purchase_order_id}`}
                   </Badge>
                 )}
+                {order.purchase_order_id === null &&
+                  order.customer_purchase_order_id == null && (
+                    <Badge variant="outline">SO Manual (Tanpa PO)</Badge>
+                  )}
               </CardDescription>
             </div>
           </div>
@@ -338,10 +347,10 @@ export function SalesOrderDetail({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span>
                 {order.purchase_order_id !== null
-                  ? `Penjualan intercompany · Konversi dari PO #${order.purchase_order_id}`
+                  ? `Penjualan intercompany · Konversi dari PO ${order.intercompany_po_number ?? `#${order.purchase_order_id}`}`
                   : order.customer_purchase_order_id != null
-                    ? `Konversi dari PO Pelanggan ${resolvedCustomerPo ? resolvedCustomerPo.po_number : `#${order.customer_purchase_order_id}`}${resolvedCustomerPo ? ` (PO ${tanggal(resolvedCustomerPo.date)}, kirim diminta ${tanggal(resolvedCustomerPo.requested_delivery_date)})` : ""}`
-                    : "Penjualan pelanggan eksternal"}
+                    ? `Konversi dari PO Pelanggan ${order.customer_po_number ?? resolvedCustomerPo?.po_number ?? `#${order.customer_purchase_order_id}`}${resolvedCustomerPo ? ` (PO ${tanggal(resolvedCustomerPo.date)}, kirim diminta ${tanggal(resolvedCustomerPo.requested_delivery_date)})` : order.customer_po_date ? ` (PO ${tanggal(order.customer_po_date)}${order.customer_po_requested_delivery_date ? `, kirim diminta ${tanggal(order.customer_po_requested_delivery_date)}` : ""})` : ""}`
+                    : "SO Manual (Tanpa PO Pelanggan) · Penjualan pelanggan eksternal"}
               </span>
               {order.customer_purchase_order_id != null && onOpenCustomerPo && (
                 <Button

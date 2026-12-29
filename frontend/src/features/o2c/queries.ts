@@ -61,6 +61,11 @@ export type SalesOrder = {
   customer_id: number
   purchase_order_id: number | null
   customer_purchase_order_id?: number | null
+  customer_po_number?: string | null
+  customer_po_date?: string | null
+  customer_po_requested_delivery_date?: string | null
+  customer_po_status?: CustomerPurchaseOrderStatus | null
+  intercompany_po_number?: string | null
   tax_amount: string | number
   total_amount: string | number
   created_at: string
@@ -301,6 +306,30 @@ export function useCustomerPurchaseOrders(
     page,
     enabled
   )
+}
+
+export function useConvertibleCustomerPurchaseOrders(
+  unit: number,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: [
+      "unit",
+      unit,
+      "o2c",
+      "list",
+      "/customer-purchase-orders",
+      "convertible",
+    ],
+    queryFn: ({ signal }) =>
+      getData<Paginated<CustomerPurchaseOrder>>(
+        "/customer-purchase-orders",
+        signal,
+        { page: 1, convertible: 1 },
+        unit
+      ),
+    enabled,
+  })
 }
 
 export function useCustomerPurchaseOrderDetail(

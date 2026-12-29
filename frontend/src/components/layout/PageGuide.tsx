@@ -171,15 +171,15 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
     title: "Panduan Sales Order",
     audience: "Admin Unit, Finance Holding & Owner/Admin",
     summary:
-      "Buat Sales Order eksternal, konversi PO intercompany yang disetujui, dan jalankan seluruh alur Order to Cash dari Pengiriman hingga Penerimaan Pembayaran.",
+      "Konversi PO Pelanggan maupun PO Intercompany yang sudah masuk, buat SO Manual untuk order tanpa PO, dan jalankan alur Order to Cash hingga lunas.",
     steps: [
-      "Klik Buat Sales Order untuk penjualan eksternal, atau Konversi PO untuk mengubah PO intercompany yang disetujui menjadi SO.",
-      "Buka detail Sales Order untuk mencatat Pengiriman (DO).",
-      "Dari SO yang sudah dikirim, lanjutkan dengan Terbitkan Invoice AR atau Catat Retur (sebelum invoice).",
-      "Setelah invoice terbit, catat Penerimaan Pembayaran secara bertahap maupun penuh hingga statusnya Lunas.",
+      "Klik Buat Sales Order lalu pilih PO Pelanggan yang belum terkonversi pada tab Dari PO Pelanggan untuk meninjau detail dan mengonversinya langsung tanpa input ulang.",
+      "Untuk pesanan langsung tanpa dokumen PO Pelanggan, pilih tab SO Manual (Tanpa PO) di form Sales Order.",
+      "Untuk penjualan antar-PT, gunakan tombol Konversi PO Intercompany.",
+      "Buka detail Sales Order untuk mencatat Pengiriman (DO), menerbitkan Invoice AR (atau Catat Retur sebelum invoice), lalu mencatat Penerimaan Pembayaran hingga Lunas.",
     ],
     tips: [
-      "Sales Order manual hanya menerima pelanggan eksternal.",
+      "Gunakan tab Dari PO Pelanggan jika PO sudah masuk agar tidak terjadi input manual ganda.",
       "Nomor dokumen (SO, DO, RT, AR, RC) dibuat otomatis mengikuti format penomoran masing-masing PT.",
     ],
   },
