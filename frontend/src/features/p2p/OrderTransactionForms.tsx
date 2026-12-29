@@ -1,5 +1,6 @@
+import { useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -13,11 +14,20 @@ import {
 import { Input } from "@/components/ui/input"
 import { FormCurrencyInput } from "@/components/layout/CurrencyInput"
 import { FormDatePicker } from "@/components/layout/DatePicker"
-import { FormSelect } from "@/components/layout/OptionSelect"
+import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
+import { VatBadge } from "@/components/layout/VatBadge"
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
-import { today, unitLabel } from "@/utils/format"
-import type { OrderLine, useSave } from "./queries"
+import { rupiah, today, unitLabel } from "@/utils/format"
+import {
+  centsToDecimalString,
+  computeVatCents,
+  isVatCode,
+  parseDecimalToCents,
+  VAT_OPTIONS,
+  type VatCode,
+} from "@/utils/vat"
+import type { Order, OrderLine, useSave } from "./queries"
 
 type Save = ReturnType<typeof useSave>
 const amount = z
@@ -43,6 +53,9 @@ const invoiceSchema = z.object({
     .max(100),
   invoice_date: z.iso.date("Masukkan tanggal invoice."),
   total_amount: amount,
+  tax_invoice_number: z.string().trim().max(60, "Maksimal 60 karakter."),
+  tax_invoice_date: z.string(),
+  input_tax_creditable: z.boolean(),
   attachment: upload,
 })
 const paymentSchema = z.object({
@@ -67,45 +80,329 @@ const receiptSchema = z.object({
   ),
 })
 
+type AllocationDraft = {
+  gross: string
+  override: boolean
+  tax_code: VatCode
+  subtotal: string
+  tax_reason: string
+}
+
 function remainingQty(qty: string, received: string) {
   const diff = Number(qty) - Number(received)
   if (!Number.isFinite(diff) || diff <= 0) return "0"
   return Number.isInteger(diff) ? String(diff) : diff.toFixed(2)
 }
 
-export function InvoiceForm({ path, save }: { path: string; save: Save }) {
+function deriveSubtotalCentsFromGross(grossCents: bigint, code: VatCode): bigint {
+  if (grossCents <= 0n) return 0n
+  if (code === "STANDARD") {
+    return (grossCents * 100n + 55n) / 111n
+  }
+  if (code === "LUXURY") {
+    return (grossCents * 100n + 56n) / 112n
+  }
+  return grossCents
+}
+
+export function InvoiceForm({
+  order,
+  path,
+  save,
+}: {
+  order: Order
+  path: string
+  save: Save
+}) {
+  const hasVatLines =
+    order.items.length > 0 && order.items.every((line) => Boolean(line.tax_code))
+
+  const { remainingPoCents, remainingByLine, billedTotalCents } = useMemo(() => {
+    const billed = (order.invoices ?? []).reduce(
+      (sum, inv) => sum + parseDecimalToCents(inv.total_amount),
+      0n
+    )
+    const poTotal = parseDecimalToCents(order.total_amount)
+    const priorByLine = new Map<number, bigint>()
+    for (const inv of order.invoices ?? []) {
+      for (const part of inv.tax_lines ?? []) {
+        const prev = priorByLine.get(part.purchase_order_item_id) ?? 0n
+        priorByLine.set(
+          part.purchase_order_item_id,
+          prev + parseDecimalToCents(part.gross)
+        )
+      }
+    }
+    const map = new Map<number, bigint>()
+    for (const line of order.items) {
+      const lineGross =
+        parseDecimalToCents(line.subtotal) +
+        parseDecimalToCents(line.tax_amount)
+      const rem = lineGross - (priorByLine.get(line.id) ?? 0n)
+      map.set(line.id, rem > 0n ? rem : 0n)
+    }
+    const remPo = poTotal - billed
+    return {
+      billedTotalCents: billed,
+      remainingPoCents: remPo > 0n ? remPo : 0n,
+      remainingByLine: map,
+    }
+  }, [order])
+
+  const defaultTaxable = parseDecimalToCents(order.tax_amount) > 0n
+
   const {
     register,
     control,
     handleSubmit,
     reset,
+    setValue,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(invoiceSchema),
     defaultValues: {
       invoice_number: "",
       invoice_date: today(),
-      total_amount: "",
+      total_amount:
+        remainingPoCents > 0n ? centsToDecimalString(remainingPoCents) : "",
+      tax_invoice_number: "",
+      tax_invoice_date: "",
+      input_tax_creditable: defaultTaxable,
     },
   })
+
+  const watchedTotal = useWatch({ control, name: "total_amount" })
+  const enteredTotalCents = parseDecimalToCents(watchedTotal)
+  const isPartialInvoice =
+    hasVatLines &&
+    enteredTotalCents > 0n &&
+    billedTotalCents + enteredTotalCents < parseDecimalToCents(order.total_amount)
+  const requiresAllocation = isPartialInvoice && order.items.length > 1
+
+  const [showAllocations, setShowAllocations] = useState(false)
+  const [allocations, setAllocations] = useState<
+    Record<number, AllocationDraft>
+  >(() => {
+    const initial: Record<number, AllocationDraft> = {}
+    for (const line of order.items) {
+      const rem = remainingByLine.get(line.id) ?? 0n
+      const code: VatCode = isVatCode(line.tax_code)
+        ? line.tax_code
+        : "STANDARD"
+      initial[line.id] = {
+        gross: rem > 0n ? centsToDecimalString(rem) : "0.00",
+        override: false,
+        tax_code: code,
+        subtotal: centsToDecimalString(deriveSubtotalCentsFromGross(rem, code)),
+        tax_reason: "",
+      }
+    }
+    return initial
+  })
+
+  const allocationActive = hasVatLines && (requiresAllocation || showAllocations)
+
+  function updateAllocation(
+    lineId: number,
+    patch: Partial<AllocationDraft>
+  ) {
+    clearErrors("root")
+    setAllocations((prev) => {
+      const current = prev[lineId] ?? {
+        gross: "0.00",
+        override: false,
+        tax_code: "STANDARD" as VatCode,
+        subtotal: "0.00",
+        tax_reason: "",
+      }
+      const next = { ...current, ...patch }
+      if (next.override && ("subtotal" in patch || "tax_code" in patch || patch.override === true)) {
+        const subCents = parseDecimalToCents(next.subtotal)
+        const calc = computeVatCents(subCents, next.tax_code)
+        next.gross = centsToDecimalString(calc.grossCents)
+      }
+      return { ...prev, [lineId]: next }
+    })
+  }
+
+  const allocationSummary = useMemo(() => {
+    let gross = 0n
+    let dpp = 0n
+    let tax = 0n
+    for (const line of order.items) {
+      const draft = allocations[line.id]
+      if (!draft) continue
+      const g = parseDecimalToCents(draft.gross)
+      if (g <= 0n) continue
+      gross += g
+      if (draft.override) {
+        const calc = computeVatCents(
+          parseDecimalToCents(draft.subtotal),
+          draft.tax_code
+        )
+        dpp += calc.dppCents
+        tax += calc.taxCents
+      } else {
+        const lineGross =
+          parseDecimalToCents(line.subtotal) +
+          parseDecimalToCents(line.tax_amount)
+        if (lineGross > 0n) {
+          const lineDpp = parseDecimalToCents(line.dpp)
+          const lineTax = parseDecimalToCents(line.tax_amount)
+          dpp += (lineDpp * g + lineGross / 2n) / lineGross
+          tax += (lineTax * g + lineGross / 2n) / lineGross
+        }
+      }
+    }
+    return { gross, dpp, tax }
+  }, [allocations, order.items])
 
   return (
     <form
       className="flex flex-col gap-5 rounded-xl border border-border/80 bg-muted/20 p-5"
-      onSubmit={handleSubmit(({ attachment, ...values }) => {
-        const body = new FormData()
-        for (const [key, value] of Object.entries(values)) body.set(key, value)
-        if (attachment?.[0]) body.set("attachment", attachment[0])
-        save.mutate({ path, body }, { onSuccess: () => reset() })
-      })}
+      onSubmit={handleSubmit(
+        ({
+          attachment,
+          input_tax_creditable,
+          tax_invoice_number,
+          tax_invoice_date,
+          ...values
+        }) => {
+          const body = new FormData()
+          for (const [key, value] of Object.entries(values))
+            body.set(key, value)
+          body.set("input_tax_creditable", input_tax_creditable ? "1" : "0")
+          if (tax_invoice_number.trim()) {
+            body.set("tax_invoice_number", tax_invoice_number.trim())
+          }
+          if (tax_invoice_date) {
+            body.set("tax_invoice_date", tax_invoice_date)
+          }
+          if (attachment?.[0]) body.set("attachment", attachment[0])
+
+          if (allocationActive) {
+            const entries: {
+              purchase_order_item_id: number
+              gross: string
+              tax_code?: VatCode
+              tax_reason?: string
+              subtotal?: string
+            }[] = []
+            for (const line of order.items) {
+              const draft = allocations[line.id]
+              if (!draft) continue
+              const gCents = parseDecimalToCents(draft.gross)
+              if (gCents <= 0n) continue
+              if (draft.override) {
+                if (!draft.tax_reason.trim()) {
+                  setError("root", {
+                    message: `Alasan override PPN wajib diisi untuk item ${line.item_name}.`,
+                  })
+                  return
+                }
+                const calc = computeVatCents(
+                  parseDecimalToCents(draft.subtotal),
+                  draft.tax_code
+                )
+                if (calc.grossCents !== gCents) {
+                  setError("root", {
+                    message: `Nilai bruto override untuk ${line.item_name} harus sama dengan subtotal + PPN.`,
+                  })
+                  return
+                }
+                entries.push({
+                  purchase_order_item_id: line.id,
+                  gross: centsToDecimalString(gCents),
+                  tax_code: draft.tax_code,
+                  tax_reason: draft.tax_reason.trim(),
+                  subtotal: centsToDecimalString(calc.subtotalCents),
+                })
+              } else {
+                entries.push({
+                  purchase_order_item_id: line.id,
+                  gross: centsToDecimalString(gCents),
+                })
+              }
+            }
+            if (!entries.length) {
+              setError("root", {
+                message:
+                  "Isi minimal satu alokasi baris PO untuk invoice ini.",
+              })
+              return
+            }
+            const totalAllocated = entries.reduce(
+              (sum, entry) => sum + parseDecimalToCents(entry.gross),
+              0n
+            )
+            if (totalAllocated !== enteredTotalCents) {
+              setError("root", {
+                message: `Total alokasi baris (${rupiah(centsToDecimalString(totalAllocated))}) harus sama dengan nominal invoice (${rupiah(values.total_amount)}).`,
+              })
+              return
+            }
+            entries.forEach((entry, index) => {
+              body.set(
+                `allocations[${index}][purchase_order_item_id]`,
+                String(entry.purchase_order_item_id)
+              )
+              body.set(`allocations[${index}][gross]`, entry.gross)
+              if (entry.tax_code) {
+                body.set(`allocations[${index}][tax_code]`, entry.tax_code)
+                body.set(
+                  `allocations[${index}][tax_reason]`,
+                  entry.tax_reason ?? ""
+                )
+                body.set(
+                  `allocations[${index}][subtotal]`,
+                  entry.subtotal ?? "0.00"
+                )
+              }
+            })
+          }
+
+          save.mutate(
+            { path, body },
+            {
+              onSuccess: () => {
+                reset()
+                setShowAllocations(false)
+              },
+            }
+          )
+        }
+      )}
     >
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold">Catat invoice vendor</h3>
-        <p className="text-xs text-muted-foreground">
-          Tanggal jatuh tempo dihitung dari tanggal invoice ditambah termin
-          pembayaran PO.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h3 className="text-sm font-semibold">Catat invoice vendor</h3>
+          <p className="text-xs text-muted-foreground">
+            Tanggal jatuh tempo dihitung dari tanggal invoice ditambah termin
+            pembayaran PO. Masa pajak PPN mengikuti tanggal Faktur Pajak jika
+            diisi.
+          </p>
+        </div>
+        {remainingPoCents > 0n && (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            onClick={() =>
+              setValue(
+                "total_amount",
+                centsToDecimalString(remainingPoCents),
+                { shouldValidate: true }
+              )
+            }
+          >
+            Isi sisa PO ({rupiah(centsToDecimalString(remainingPoCents))})
+          </Button>
+        )}
       </div>
+
       <FieldGroup className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field data-invalid={!!errors.invoice_number}>
           <FieldLabel>Nomor invoice</FieldLabel>
@@ -151,7 +448,264 @@ export function InvoiceForm({ path, save }: { path: string; save: Save }) {
           />
           {errors.attachment && <FieldError errors={[errors.attachment]} />}
         </Field>
+
+        <Field data-invalid={!!errors.tax_invoice_number} className="sm:col-span-1 lg:col-span-2">
+          <FieldLabel>Nomor Faktur Pajak (opsional)</FieldLabel>
+          <Input
+            maxLength={60}
+            placeholder="cth. 010.000-26.00000001"
+            aria-invalid={!!errors.tax_invoice_number}
+            {...register("tax_invoice_number")}
+          />
+          {errors.tax_invoice_number && (
+            <FieldError errors={[errors.tax_invoice_number]} />
+          )}
+        </Field>
+        <Field className="sm:col-span-1 lg:col-span-2">
+          <FieldLabel>Tanggal Faktur Pajak (opsional)</FieldLabel>
+          <FormDatePicker
+            control={control}
+            name="tax_invoice_date"
+            label="Tanggal Faktur Pajak"
+            placeholder="Sama dengan tanggal invoice jika kosong"
+            clearable
+          />
+        </Field>
+
+        <Field orientation="horizontal" className="sm:col-span-full">
+          <Controller
+            control={control}
+            name="input_tax_creditable"
+            render={({ field }) => (
+              <Checkbox
+                id={`creditable-${path}`}
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+              />
+            )}
+          />
+          <div className="flex flex-col gap-0.5">
+            <FieldLabel htmlFor={`creditable-${path}`} className="font-medium">
+              PPN Masukan dapat dikreditkan
+            </FieldLabel>
+            <FieldDescription>
+              Centang jika Faktur Pajak vendor valid dan dapat dikreditkan dalam
+              rekap PPN masa pajak di menu Closing.
+            </FieldDescription>
+          </div>
+        </Field>
       </FieldGroup>
+
+      {hasVatLines && (
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-foreground">
+                Alokasi &amp; override PPN per baris PO
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {requiresAllocation
+                  ? "Wajib diisi karena ini invoice sebagian pada PO dengan lebih dari satu baris item."
+                  : "Opsional untuk invoice penuh. Buka jika perlu mengubah kode PPN atau mengisi alasan override pada invoice vendor."}
+              </span>
+            </div>
+            {!requiresAllocation && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAllocations((prev) => !prev)}
+              >
+                {showAllocations ? "Sembunyikan" : "Atur / Override PPN"}
+              </Button>
+            )}
+          </div>
+
+          {allocationActive && (
+            <div className="flex flex-col gap-3 pt-1">
+              {order.items.map((line) => {
+                const rem = remainingByLine.get(line.id) ?? 0n
+                const draft = allocations[line.id]
+                if (!draft) return null
+                const lineCode: VatCode = isVatCode(line.tax_code)
+                  ? line.tax_code
+                  : "STANDARD"
+                const overrideCalc = draft.override
+                  ? computeVatCents(
+                      parseDecimalToCents(draft.subtotal),
+                      draft.tax_code
+                    )
+                  : null
+
+                return (
+                  <div
+                    key={line.id}
+                    className="flex flex-col gap-2.5 rounded-lg border border-border/80 bg-muted/20 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold">
+                          {line.item_name}
+                        </span>
+                        <VatBadge code={lineCode} compact />
+                      </div>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        Sisa baris:{" "}
+                        <span className="font-medium text-foreground">
+                          {rupiah(centsToDecimalString(rem))}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      <Field>
+                        <FieldLabel>Nilai tagih bruto (Rp)</FieldLabel>
+                        <Input
+                          inputMode="decimal"
+                          value={draft.gross}
+                          disabled={draft.override}
+                          onChange={(e) =>
+                            updateAllocation(line.id, { gross: e.target.value })
+                          }
+                        />
+                      </Field>
+                      <Field orientation="horizontal" className="items-end pb-2">
+                        <Checkbox
+                          id={`override-line-${line.id}`}
+                          checked={draft.override}
+                          onCheckedChange={(checked) => {
+                            const nextOverride = Boolean(checked)
+                            const grossCents = parseDecimalToCents(draft.gross)
+                            updateAllocation(line.id, {
+                              override: nextOverride,
+                              subtotal: centsToDecimalString(
+                                deriveSubtotalCentsFromGross(
+                                  grossCents,
+                                  draft.tax_code
+                                )
+                              ),
+                            })
+                          }}
+                        />
+                        <FieldLabel
+                          htmlFor={`override-line-${line.id}`}
+                          className="text-xs font-normal"
+                        >
+                          Override kode PPN di invoice ini
+                        </FieldLabel>
+                      </Field>
+                      {draft.override && (
+                        <Field>
+                          <FieldLabel>Kode PPN baru</FieldLabel>
+                          <OptionSelect
+                            label="Kode PPN baru"
+                            value={draft.tax_code}
+                            options={VAT_OPTIONS}
+                            onChange={(val) =>
+                              updateAllocation(line.id, {
+                                tax_code: val as VatCode,
+                              })
+                            }
+                          />
+                        </Field>
+                      )}
+                    </div>
+
+                    {draft.override && overrideCalc && (
+                      <div className="grid gap-3 rounded-md border border-warning-border bg-warning-surface/50 p-2.5 sm:grid-cols-3">
+                        <Field>
+                          <FieldLabel>Subtotal sebelum PPN (Rp)</FieldLabel>
+                          <Input
+                            inputMode="decimal"
+                            value={draft.subtotal}
+                            onChange={(e) =>
+                              updateAllocation(line.id, {
+                                subtotal: e.target.value,
+                              })
+                            }
+                          />
+                          <FieldDescription className="tabular-nums">
+                            DPP {rupiah(centsToDecimalString(overrideCalc.dppCents))}{" "}
+                            · PPN{" "}
+                            {rupiah(centsToDecimalString(overrideCalc.taxCents))}
+                          </FieldDescription>
+                        </Field>
+                        <Field className="sm:col-span-2">
+                          <FieldLabel>Alasan override PPN</FieldLabel>
+                          <Input
+                            required
+                            maxLength={255}
+                            placeholder="cth. Faktur pajak vendor menggunakan kode PPN umum 11%"
+                            value={draft.tax_reason}
+                            onChange={(e) =>
+                              updateAllocation(line.id, {
+                                tax_reason: e.target.value,
+                              })
+                            }
+                          />
+                        </Field>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-xs tabular-nums">
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  <span>
+                    Estimasi DPP:{" "}
+                    <strong className="text-foreground">
+                      {rupiah(centsToDecimalString(allocationSummary.dpp))}
+                    </strong>
+                  </span>
+                  <span>
+                    Estimasi PPN:{" "}
+                    <strong className="text-foreground">
+                      {rupiah(centsToDecimalString(allocationSummary.tax))}
+                    </strong>
+                  </span>
+                  <span>
+                    Total alokasi:{" "}
+                    <strong
+                      className={
+                        allocationSummary.gross === enteredTotalCents
+                          ? "text-primary"
+                          : "text-destructive"
+                      }
+                    >
+                      {rupiah(centsToDecimalString(allocationSummary.gross))}
+                    </strong>
+                  </span>
+                </div>
+                {allocationSummary.gross !== enteredTotalCents && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-xs"
+                    onClick={() =>
+                      setValue(
+                        "total_amount",
+                        centsToDecimalString(allocationSummary.gross),
+                        { shouldValidate: true }
+                      )
+                    }
+                  >
+                    Samakan nominal invoice
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {errors.root?.message && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.root.message}
+        </p>
+      )}
+
       <div>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending && <Spinner data-icon="inline-start" />}

@@ -115,6 +115,7 @@ export function SalesInvoicesPage({
         : ""
       return (
         (invoice.number ?? "").toLowerCase().includes(term) ||
+        (invoice.tax_invoice_number ?? "").toLowerCase().includes(term) ||
         (shipment?.number ?? "").toLowerCase().includes(term) ||
         (order?.number ?? "").toLowerCase().includes(term) ||
         customer.includes(term)
@@ -162,6 +163,26 @@ export function SalesInvoicesPage({
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
         return order ? lookups.customerName(order.customer_id) : "-"
+      },
+    },
+    {
+      id: "vat",
+      header: "Faktur Pajak / PPN",
+      cell: ({ row }) => {
+        const inv = row.original
+        const hasTax = inv.tax_amount !== null && inv.tax_amount !== undefined
+        return (
+          <div className="flex flex-col text-xs tabular-nums">
+            <span className="font-medium text-foreground">
+              {inv.tax_invoice_number ?? "Belum ada Faktur Pajak"}
+            </span>
+            <span className="text-muted-foreground">
+              {hasTax
+                ? `DPP ${rupiah(inv.dpp)} · PPN ${rupiah(inv.tax_amount)}`
+                : "Transaksi tanpa klasifikasi PPN"}
+            </span>
+          </div>
+        )
       },
     },
     {

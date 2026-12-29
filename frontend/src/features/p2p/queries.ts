@@ -52,11 +52,28 @@ export type OrderSummary = {
   is_intercompany?: boolean
 }
 
+export type InvoiceTaxLine = {
+  purchase_order_item_id: number
+  item_id: number
+  tax_code: string
+  tax_reason?: string | null
+  gross: string
+  subtotal?: string
+  dpp: string
+  tax_amount: string
+}
+
 export type Invoice = {
   id: number
   invoice_number: string
   invoice_date?: string
   due_date: string
+  dpp?: string | null
+  tax_amount?: string | null
+  tax_invoice_number?: string | null
+  tax_invoice_date?: string | null
+  input_tax_creditable?: boolean
+  tax_lines?: InvoiceTaxLine[] | null
   total_amount: string
   paid_amount: string
   payment_status: string
@@ -81,6 +98,10 @@ export type OrderLine = {
   uom: string
   unit_price: string
   subtotal: string
+  tax_code?: string | null
+  tax_reason?: string | null
+  dpp?: string | null
+  tax_amount?: string | null
 }
 
 export type AuditLogEntry = {

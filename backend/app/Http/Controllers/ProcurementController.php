@@ -31,7 +31,7 @@ class ProcurementController extends Controller
 
         return response()->json([
             'vendors' => $vendors->orderBy('name')->get(['id', 'code', 'name', 'is_internal']),
-            'items' => DB::table('items')->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'default_uom']),
+            'items' => DB::table('items')->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'category', 'tax_code', 'default_uom']),
             'payment_terms' => DB::table('payment_terms')->orderBy('days')->get(['id', 'name', 'days']),
         ]);
     }
@@ -119,6 +119,7 @@ class ProcurementController extends Controller
             ->where('business_unit_id', $unit->id)->where('purchase_order_id', $order)->orderBy('id')->get()
             ->each(function (object $invoice) use ($unit): void {
                 $invoice->has_attachment = $invoice->attachment_path !== null;
+                $invoice->input_tax_creditable = (bool) $invoice->input_tax_creditable;
                 $invoice->payments = ProcurementResource::collection(DB::table('payments')
                     ->where('business_unit_id', $unit->id)->where('vendor_invoice_id', $invoice->id)->orderBy('id')->get()
                     ->each(function (object $payment): void {

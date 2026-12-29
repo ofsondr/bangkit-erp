@@ -1,9 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
 import { getData } from "@/lib/api"
+import type { VatCode } from "@/utils/vat"
 
 export type MasterData = {
   vendors: { id: number; name: string; is_internal: boolean }[]
-  items: { id: number; sku: string; name: string; default_uom: string }[]
+  items: {
+    id: number
+    sku: string
+    name: string
+    category?: string
+    tax_code?: VatCode | null
+    default_uom: string
+  }[]
   payment_terms: { id: number; name: string; days: number }[]
 }
 

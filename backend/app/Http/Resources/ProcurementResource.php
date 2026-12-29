@@ -18,6 +18,10 @@ class ProcurementResource extends JsonResource
             $data['tax_lines'] = json_decode($data['tax_lines'], true, flags: JSON_THROW_ON_ERROR);
         }
 
+        if (array_key_exists('input_tax_creditable', $data)) {
+            $data['input_tax_creditable'] = (bool) $data['input_tax_creditable'];
+        }
+
         foreach (['dpp', 'subtotal', 'tax_amount', 'total_amount', 'paid_amount', 'amount', 'qty', 'qty_received', 'unit_price', 'balance'] as $field) {
             if (isset($data[$field])) {
                 $data[$field] = (string) $data[$field];

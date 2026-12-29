@@ -90,8 +90,17 @@ export type ClosingEntryRow = ClosingEntry & {
   id: string
 }
 
+export type ClosingVatSummary = {
+  output: string
+  input_creditable: string
+  input_total: string
+  net: string
+  unclassified_invoices: number
+}
+
 export type ClosingReportResponse = {
   period: string
+  vat?: ClosingVatSummary
   totals: ClosingTotal[]
   entries: Paginated<ClosingEntry>
 }

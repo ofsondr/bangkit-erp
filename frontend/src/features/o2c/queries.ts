@@ -66,6 +66,10 @@ export type SalesOrderItem = {
   uom: string
   unit_price: string | number
   subtotal: string | number
+  tax_code?: string | null
+  tax_reason?: string | null
+  dpp?: string | number | null
+  tax_amount?: string | number | null
   created_at?: string
   updated_at?: string
 }
@@ -97,6 +101,18 @@ export type SalesReturn = {
   updated_at: string
 }
 
+export type SalesInvoiceTaxLine = {
+  id?: number
+  item_id: number
+  qty?: string | number
+  uom?: string
+  subtotal?: string | number
+  tax_code: string
+  tax_reason?: string | null
+  dpp: string | number
+  tax_amount: string | number
+}
+
 export type SalesInvoice = {
   id: number
   business_unit_id: number
@@ -105,6 +121,11 @@ export type SalesInvoice = {
   created_by: number
   shipment_id: number
   due_date: string
+  dpp?: string | number | null
+  tax_amount?: string | number | null
+  tax_invoice_number?: string | null
+  tax_invoice_date?: string | null
+  tax_lines?: SalesInvoiceTaxLine[] | null
   total_amount: string | number
   paid_amount: string | number
   created_at: string

@@ -400,6 +400,12 @@ class Procurement
                 $line->qty_received = (string) $line->qty_received;
                 $line->unit_price = (string) $line->unit_price;
                 $line->subtotal = (string) $line->subtotal;
+                if ($line->dpp !== null) {
+                    $line->dpp = (string) $line->dpp;
+                }
+                if ($line->tax_amount !== null) {
+                    $line->tax_amount = (string) $line->tax_amount;
+                }
             })->all();
     }
 

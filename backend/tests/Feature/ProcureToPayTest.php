@@ -62,6 +62,19 @@ class ProcureToPayTest extends TestCase
         }
         $this->assertEquals(13.2, DB::table('vendor_invoices')->where('purchase_order_id', $id)->sum('tax_amount'));
         $this->assertEquals(110, DB::table('vendor_invoices')->where('purchase_order_id', $id)->sum('dpp'));
+
+        $admin = $this->account('SUPERADMIN', 'PTA');
+        $createdItem = $this->actingAs($admin)->postJson('/api/v1/admin/items', [
+            'sku' => 'LUX-001',
+            'name' => 'Premium Unit',
+            'category' => 'OTHER',
+            'tax_code' => 'LUXURY',
+            'default_uom' => 'Pcs',
+        ])->assertCreated()->json('data.id');
+        $this->actingAs($admin)->getJson('/api/v1/admin/items')->assertOk()
+            ->assertJsonFragment(['id' => $createdItem, 'tax_code' => 'LUXURY']);
+        $this->actingAs($actor)->getJson('/api/v1/master-data', $this->headers('PTA'))->assertOk()
+            ->assertJsonFragment(['id' => $createdItem, 'category' => 'OTHER', 'tax_code' => 'LUXURY']);
     }
 
     public function test_numbering_respects_unit_format_and_period_and_scopes_order_lists(): void

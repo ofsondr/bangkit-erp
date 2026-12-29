@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
+  AlertTriangle,
   AngleLeft,
   AngleRight,
   BookOpen,
@@ -50,9 +51,16 @@ import {
   Pagination,
 } from "@/components/layout/feedback"
 import { OptionSelect } from "@/components/layout/OptionSelect"
+import { VatBadge } from "@/components/layout/VatBadge"
 import type { BusinessUnit } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { rupiah, tanggal, today } from "@/utils/format"
+import {
+  centsToDecimalString,
+  POULTRY_EXEMPT_SKU_NOTE,
+  VAT_CODE_META,
+  VAT_CODES,
+} from "@/utils/vat"
 import { centsToDecimal, toCents } from "@/features/o2c/queries"
 import {
   type ClosingEntryKind,
@@ -219,6 +227,27 @@ export function ClosingPage({
       ),
     [report.data?.totals]
   )
+
+  const vatSummary = useMemo(() => {
+    const vat = report.data?.vat
+    if (!vat) return null
+    const outputCents = toCents(vat.output)
+    const inputCreditableCents = toCents(vat.input_creditable)
+    const inputTotalCents = toCents(vat.input_total)
+    const inputNonCreditableCents =
+      inputTotalCents > inputCreditableCents
+        ? inputTotalCents - inputCreditableCents
+        : 0n
+    const netCents = toCents(vat.net)
+    return {
+      outputCents,
+      inputCreditableCents,
+      inputTotalCents,
+      inputNonCreditableCents,
+      netCents,
+      unclassified: vat.unclassified_invoices ?? 0,
+    }
+  }, [report.data?.vat])
 
   const rawEntries = useMemo(
     () => paginatedItems(report.data?.entries),
@@ -443,16 +472,153 @@ export function ClosingPage({
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-1">
+            <CardTitle>
+              Rekap PPN Masa Pajak · {formatPeriodLabel(period)}
+            </CardTitle>
+            <CardDescription>
+              Perhitungan PPN Keluaran dan PPN Masukan untuk{" "}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "PT aktif"}{" "}
+              berdasarkan tanggal Faktur Pajak (atau tanggal invoice bila Faktur
+              Pajak belum diisi).
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {vatSummary && vatSummary.unclassified > 0 && (
+            <Alert className="border-warning-border bg-warning-surface/70 text-warning-foreground">
+              <AlertTriangle aria-hidden />
+              <AlertTitle>
+                {vatSummary.unclassified} invoice belum memiliki klasifikasi PPN
+              </AlertTitle>
+              <AlertDescription className="text-warning-foreground/90">
+                Terdapat {vatSummary.unclassified} invoice lama tanpa data DPP /
+                PPN pada masa pajak {formatPeriodLabel(period)} sehingga tidak
+                terhitung dalam saldo PPN di bawah.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard
+              label="PPN Keluaran"
+              value={
+                report.isPending || !vatSummary
+                  ? "—"
+                  : rupiah(centsToDecimalString(vatSummary.outputCents))
+              }
+              hint="Total PPN dari invoice penjualan (AR)"
+              tone="primary"
+              size="compact"
+            />
+            <MetricCard
+              label="PPN Masukan (Dikreditkan)"
+              value={
+                report.isPending || !vatSummary
+                  ? "—"
+                  : rupiah(
+                      centsToDecimalString(vatSummary.inputCreditableCents)
+                    )
+              }
+              hint="Invoice vendor dengan PPN masukan dapat dikreditkan"
+              tone="success"
+              size="compact"
+            />
+            <MetricCard
+              label="PPN Masukan Tidak Dikreditkan"
+              value={
+                report.isPending || !vatSummary
+                  ? "—"
+                  : rupiah(
+                      centsToDecimalString(vatSummary.inputNonCreditableCents)
+                    )
+              }
+              hint={
+                vatSummary
+                  ? `Total seluruh PPN masukan: ${rupiah(centsToDecimalString(vatSummary.inputTotalCents))}`
+                  : "Menghitung total PPN masukan…"
+              }
+              tone="default"
+              size="compact"
+            />
+            <MetricCard
+              label={
+                !vatSummary || vatSummary.netCents === 0n
+                  ? "PPN Neto (Nihil)"
+                  : vatSummary.netCents > 0n
+                    ? "PPN Kurang Bayar (Setor)"
+                    : "PPN Lebih Bayar (Kompensasi)"
+              }
+              value={
+                report.isPending || !vatSummary
+                  ? "—"
+                  : rupiah(
+                      centsToDecimalString(
+                        vatSummary.netCents < 0n
+                          ? -vatSummary.netCents
+                          : vatSummary.netCents
+                      )
+                    )
+              }
+              hint="PPN Keluaran dikurangi PPN Masukan yang dapat dikreditkan"
+              tone={
+                !vatSummary || vatSummary.netCents === 0n
+                  ? "default"
+                  : vatSummary.netCents > 0n
+                    ? "warning"
+                    : "success"
+              }
+              size="compact"
+            />
+          </div>
+
+          <div className="rounded-lg border border-border/80 bg-muted/20 p-3.5">
+            <p className="text-xs font-semibold text-foreground">
+              Acuan klasifikasi PPN Indonesia aktif
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {VAT_CODES.map((code) => {
+                const meta = VAT_CODE_META[code]
+                return (
+                  <div
+                    key={code}
+                    className="flex flex-col gap-1 rounded-md border border-border/75 bg-card p-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <VatBadge code={code} compact />
+                      <span className="font-medium text-muted-foreground">
+                        {meta.rateLabel}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground">{meta.description}</p>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="mt-2.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
+                Catatan verifikasi SKU:
+              </span>{" "}
+              {POULTRY_EXEMPT_SKU_NOTE}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       <Alert className="border-warning-border bg-warning-surface/70 text-warning-foreground">
         <InfoCircle aria-hidden />
         <AlertTitle>Pemetaan closing bruto POC (bukan GL permanen)</AlertTitle>
         <AlertDescription className="text-warning-foreground/90">
-          Angka di bawah menunjukkan aktivitas dokumen bruto untuk{" "}
-          {formatPeriodLabel(period)} dengan akun sementara (
-          <code>SALES_GROSS</code>, <code>PURCHASES_GROSS</code>,{" "}
-          <code>AR</code>, <code>AP</code>, <code>CASH</code>). Saldo awal
-          akuntansi, pemisahan pajak/PPN, HPP/COGS, rekonsiliasi bank, posting
-          GL permanen, dan penguncian periode belum termasuk dalam POC ini.
+          Rekap PPN Keluaran &amp; Masukan per PT di atas sudah dihitung dari
+          klasifikasi pajak transaksi. Sementara tabel entri di bawah masih
+          menampilkan aktivitas dokumen bruto untuk {formatPeriodLabel(period)}{" "}
+          dengan akun sementara (<code>SALES_GROSS</code>,{" "}
+          <code>PURCHASES_GROSS</code>, <code>AR</code>, <code>AP</code>,{" "}
+          <code>CASH</code>). Saldo awal akuntansi, HPP/COGS, rekonsiliasi
+          bank, posting GL permanen, dan penguncian periode belum termasuk dalam
+          POC ini.
         </AlertDescription>
       </Alert>
 

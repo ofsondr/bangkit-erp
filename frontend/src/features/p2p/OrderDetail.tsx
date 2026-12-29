@@ -54,6 +54,7 @@ import { ConfirmAction } from "@/components/layout/ConfirmAction"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { InfoTooltip } from "@/components/layout/PageGuide"
 import { DueDateBadge, StatusBadge } from "@/components/layout/StatusBadge"
+import { VatBadge } from "@/components/layout/VatBadge"
 import { hasFullAccess, type Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import {
@@ -66,6 +67,7 @@ import {
   today,
   unitLabel,
 } from "@/utils/format"
+import { POULTRY_EXEMPT_SKU_NOTE } from "@/utils/vat"
 import { ConvertIntercompanyPoDialog } from "@/features/o2c/O2cDialogs"
 import { canOperateSales, type SalesOrder } from "@/features/o2c/queries"
 import { InvoiceForm, PaymentForm, ReceiptForm } from "./OrderTransactionForms"
@@ -197,6 +199,15 @@ export function OrderDetail({
   const receiptsCount = order.receipts?.length ?? 0
   const invoicesCount = order.invoices?.length ?? 0
   const auditCount = order.audit_logs?.length ?? 0
+  const hasLineVat = order.items.some((item) => Boolean(item.tax_code))
+  const totalDppCents = order.items.reduce(
+    (sum, item) => sum + toCents(item.dpp),
+    0n
+  )
+  const hasExemptItem = order.items.some((item) => item.tax_code === "EXEMPT")
+  const itemNameById = new Map(
+    order.items.map((item) => [item.item_id, item.item_name])
+  )
 
   function submitReject() {
     if (!rejectReason.trim()) return
@@ -412,15 +423,25 @@ export function OrderDetail({
                 <TableHead>Item</TableHead>
                 <TableHead>Dipesan</TableHead>
                 <TableHead data-screen-only>Diterima</TableHead>
+                {hasLineVat && <TableHead>Kode PPN</TableHead>}
                 <TableHead className="text-right">Harga Satuan</TableHead>
+                {hasLineVat && <TableHead className="text-right">DPP</TableHead>}
+                {hasLineVat && <TableHead className="text-right">PPN</TableHead>}
                 <TableHead className="text-right">Subtotal</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {order.items.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="font-medium">
-                    {item.item_name}
+                  <TableCell>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium">{item.item_name}</span>
+                      {item.tax_reason && (
+                        <span className="text-xs text-muted-foreground">
+                          Override PPN: {item.tax_reason}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="tabular-nums">
                     {item.qty} {unitLabel(item.uom)}
@@ -428,9 +449,28 @@ export function OrderDetail({
                   <TableCell data-screen-only className="tabular-nums">
                     {item.qty_received} {unitLabel(item.uom)}
                   </TableCell>
+                  {hasLineVat && (
+                    <TableCell>
+                      <VatBadge code={item.tax_code} compact />
+                    </TableCell>
+                  )}
                   <TableCell className="text-right tabular-nums">
                     {rupiah(item.unit_price)}
                   </TableCell>
+                  {hasLineVat && (
+                    <TableCell className="text-right tabular-nums">
+                      {item.dpp !== null && item.dpp !== undefined
+                        ? rupiah(item.dpp)
+                        : "-"}
+                    </TableCell>
+                  )}
+                  {hasLineVat && (
+                    <TableCell className="text-right tabular-nums">
+                      {item.tax_amount !== null && item.tax_amount !== undefined
+                        ? rupiah(item.tax_amount)
+                        : "-"}
+                    </TableCell>
+                  )}
                   <TableCell className="text-right font-medium tabular-nums">
                     {rupiah(item.subtotal)}
                   </TableCell>
@@ -438,6 +478,14 @@ export function OrderDetail({
               ))}
             </TableBody>
           </Table>
+          {hasExemptItem && (
+            <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-2.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
+                Catatan verifikasi SKU:
+              </span>{" "}
+              {POULTRY_EXEMPT_SKU_NOTE}
+            </p>
+          )}
         </CardContent>
 
         {order.notes && (
@@ -457,9 +505,17 @@ export function OrderDetail({
                 </dd>
               </div>
             )}
+            {hasLineVat && (
+              <div>
+                <dt className="text-xs text-muted-foreground">Total DPP</dt>
+                <dd className="text-sm font-medium">
+                  {rupiah(centsToDecimal(totalDppCents))}
+                </dd>
+              </div>
+            )}
             {order.tax_amount !== undefined && (
               <div>
-                <dt className="text-xs text-muted-foreground">Pajak</dt>
+                <dt className="text-xs text-muted-foreground">PPN</dt>
                 <dd className="text-sm font-medium">
                   {rupiah(order.tax_amount)}
                 </dd>
@@ -709,7 +765,33 @@ export function OrderDetail({
                                     label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
                                   />
                                   <StatusBadge status={invoice.payment_status} />
+                                  {invoice.tax_amount !== null &&
+                                    invoice.tax_amount !== undefined && (
+                                      <Badge
+                                        variant={
+                                          invoice.input_tax_creditable
+                                            ? "success"
+                                            : "outline"
+                                        }
+                                      >
+                                        {invoice.input_tax_creditable
+                                          ? "PPN Masukan Dikreditkan"
+                                          : "PPN Masukan Tidak Dikreditkan"}
+                                      </Badge>
+                                    )}
                                 </CardDescription>
+                                {(invoice.tax_invoice_number ||
+                                  invoice.tax_invoice_date) && (
+                                  <p className="text-xs text-muted-foreground tabular-nums">
+                                    Faktur Pajak:{" "}
+                                    <span className="font-medium text-foreground">
+                                      {invoice.tax_invoice_number ?? "-"}
+                                    </span>
+                                    {invoice.tax_invoice_date && (
+                                      <> · {tanggal(invoice.tax_invoice_date)}</>
+                                    )}
+                                  </p>
+                                )}
                               </div>
                               {invoice.has_attachment && (
                                 <CardAction>
@@ -729,6 +811,83 @@ export function OrderDetail({
                               )}
                             </CardHeader>
                             <CardContent className="flex flex-col gap-4">
+                              {(invoice.dpp !== null &&
+                                invoice.dpp !== undefined) ||
+                              (invoice.tax_amount !== null &&
+                                invoice.tax_amount !== undefined) ? (
+                                <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/20 px-3.5 py-2.5 text-xs tabular-nums sm:grid-cols-3">
+                                  <div>
+                                    <dt className="text-muted-foreground">DPP</dt>
+                                    <dd className="font-semibold text-foreground">
+                                      {rupiah(invoice.dpp)}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-muted-foreground">
+                                      PPN Masukan
+                                    </dt>
+                                    <dd className="font-semibold text-foreground">
+                                      {rupiah(invoice.tax_amount)}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-muted-foreground">
+                                      Masa pajak
+                                    </dt>
+                                    <dd className="font-medium text-foreground">
+                                      {(
+                                        invoice.tax_invoice_date ??
+                                        invoice.invoice_date ??
+                                        ""
+                                      ).slice(0, 7) || "-"}
+                                    </dd>
+                                  </div>
+                                </dl>
+                              ) : null}
+                              {invoice.tax_lines &&
+                                invoice.tax_lines.length > 0 && (
+                                  <div className="flex flex-col gap-1.5">
+                                    <p className="text-xs font-medium text-muted-foreground">
+                                      Rincian PPN per baris
+                                    </p>
+                                    <div className="flex flex-col gap-1">
+                                      {invoice.tax_lines.map((taxLine, idx) => (
+                                        <div
+                                          key={`${taxLine.purchase_order_item_id}-${idx}`}
+                                          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/75 bg-muted/15 px-3 py-1.5 text-xs"
+                                        >
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <span className="font-medium">
+                                              {itemNameById.get(
+                                                taxLine.item_id
+                                              ) ?? `Item #${taxLine.item_id}`}
+                                            </span>
+                                            <VatBadge
+                                              code={taxLine.tax_code}
+                                              compact
+                                            />
+                                            {taxLine.tax_reason && (
+                                              <span className="text-muted-foreground">
+                                                · {taxLine.tax_reason}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="flex items-center gap-3 tabular-nums text-muted-foreground">
+                                            <span>
+                                              DPP {rupiah(taxLine.dpp)}
+                                            </span>
+                                            <span>
+                                              PPN {rupiah(taxLine.tax_amount)}
+                                            </span>
+                                            <span className="font-medium text-foreground">
+                                              {rupiah(taxLine.gross)}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               <div className="flex flex-col gap-2">
                                 <dl className="grid grid-cols-3 gap-4 tabular-nums">
                                   <div>
@@ -831,7 +990,11 @@ export function OrderDetail({
                           {order.invoices && order.invoices.length > 0 && (
                             <Separator />
                           )}
-                          <InvoiceForm path={path + "/invoices"} save={save} />
+                          <InvoiceForm
+                            order={order}
+                            path={path + "/invoices"}
+                            save={save}
+                          />
                         </>
                       )}
                     </CardContent>

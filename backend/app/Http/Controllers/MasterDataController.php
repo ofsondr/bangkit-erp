@@ -112,7 +112,7 @@ class MasterDataController extends Controller
                 });
             })
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'default_uom', 'is_active']);
+            ->get(['id', 'sku', 'name', 'category', 'tax_code', 'default_uom', 'is_active']);
 
         return response()->json(['data' => $rows]);
     }
@@ -126,6 +126,7 @@ class MasterDataController extends Controller
             'sku' => strtoupper(trim($data['sku'])),
             'name' => trim($data['name']),
             'category' => $data['category'],
+            'tax_code' => $data['tax_code'] ?? null,
             'default_uom' => $data['default_uom'],
             'is_active' => $data['is_active'] ?? true,
             'created_at' => $now,
@@ -145,6 +146,7 @@ class MasterDataController extends Controller
             'sku' => strtoupper(trim($data['sku'])),
             'name' => trim($data['name']),
             'category' => $data['category'],
+            'tax_code' => $data['tax_code'] ?? null,
             'default_uom' => $data['default_uom'],
             'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
             'updated_at' => now(),

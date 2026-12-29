@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -25,9 +25,20 @@ import { Textarea } from "@/components/ui/textarea"
 import { FormCurrencyInput } from "@/components/layout/CurrencyInput"
 import { FormDatePicker } from "@/components/layout/DatePicker"
 import { ErrorMessage } from "@/components/layout/feedback"
-import { FormSelect } from "@/components/layout/OptionSelect"
+import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
+import { VatBadge } from "@/components/layout/VatBadge"
 import { AlertTriangle } from "reicon-react"
+import { useMasterData } from "@/features/master-data/queries"
 import { rupiah, tanggal, today } from "@/utils/format"
+import {
+  centsToDecimalString,
+  computeVatCents,
+  isVatCode,
+  parseDecimalToCents,
+  VAT_CODE_META,
+  VAT_OPTIONS,
+  type VatCode,
+} from "@/utils/vat"
 import { type List, type OrderSummary, useUnitData } from "@/features/p2p/queries"
 import {
   centsToDecimal,
@@ -36,6 +47,7 @@ import {
   type SalesOrder,
   type Shipment,
   useO2cSave,
+  useSalesOrderDetail,
 } from "./queries"
 
 const customerSchema = z.object({
@@ -684,6 +696,8 @@ const invoiceSchema = z
     shipment_id: z.string().min(1, "Pilih pengiriman."),
     date: z.iso.date("Pilih tanggal invoice."),
     due_date: z.iso.date("Pilih tanggal jatuh tempo."),
+    tax_invoice_number: z.string().trim().max(60, "Maksimal 60 karakter."),
+    tax_invoice_date: z.string(),
   })
   .refine((values) => values.due_date >= values.date, {
     path: ["due_date"],
@@ -708,7 +722,14 @@ export function CreateSalesInvoiceDialog({
   onCreated?: (invoiceId: number) => void
 }) {
   const save = useO2cSave(unit)
+  const master = useMasterData(unit, open)
+  const [lineOverrides, setLineOverrides] = useState<
+    Record<number, { tax_code: VatCode; tax_reason: string }>
+  >({})
+  const [overrideError, setOverrideError] = useState<string | null>(null)
+
   const {
+    register,
     control,
     handleSubmit,
     reset,
@@ -719,6 +740,8 @@ export function CreateSalesInvoiceDialog({
       shipment_id: presetShipment ? String(presetShipment.id) : "",
       date: today(),
       due_date: today(),
+      tax_invoice_number: "",
+      tax_invoice_date: "",
     },
   })
 
@@ -731,10 +754,20 @@ export function CreateSalesInvoiceDialog({
         shipment_id: presetShipment ? String(presetShipment.id) : "",
         date: defaultDate,
         due_date: defaultDate,
+        tax_invoice_number: "",
+        tax_invoice_date: "",
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, presetShipment?.id])
+
+  function handleInvoiceDialogOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setLineOverrides({})
+      setOverrideError(null)
+    }
+    onOpenChange(nextOpen)
+  }
 
   const selectedId = useWatch({ control, name: "shipment_id" })
   const activeShipment =
@@ -742,27 +775,103 @@ export function CreateSalesInvoiceDialog({
     pendingShipments.find((s) => String(s.id) === selectedId) ??
     null
 
+  const orderDetail = useSalesOrderDetail(
+    unit,
+    activeShipment?.sales_order_id ?? null,
+    open && Boolean(activeShipment)
+  )
+
+  const itemById = useMemo(
+    () => new Map((master.data?.items ?? []).map((item) => [item.id, item])),
+    [master.data?.items]
+  )
+
+  const soLines = useMemo(
+    () =>
+      Array.isArray(orderDetail.data?.data?.items)
+        ? orderDetail.data.data.items
+        : [],
+    [orderDetail.data]
+  )
+  const canOverrideVat =
+    soLines.length > 0 && soLines.every((line) => isVatCode(line.tax_code))
+
+  const vatPreview = useMemo(() => {
+    let subtotal = 0n
+    let dpp = 0n
+    let tax = 0n
+    for (const line of soLines) {
+      const sub = parseDecimalToCents(line.subtotal)
+      subtotal += sub
+      const override = lineOverrides[line.id]
+      if (override && override.tax_code !== line.tax_code) {
+        const calc = computeVatCents(sub, override.tax_code)
+        dpp += calc.dppCents
+        tax += calc.taxCents
+      } else if (isVatCode(line.tax_code)) {
+        dpp += parseDecimalToCents(line.dpp)
+        tax += parseDecimalToCents(line.tax_amount)
+      }
+    }
+    return { subtotal, dpp, tax, total: subtotal + tax }
+  }, [soLines, lineOverrides])
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={handleInvoiceDialogOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Terbitkan invoice AR</DialogTitle>
           <DialogDescription>
-            Membuat invoice piutang (AR) mengikuti total Sales Order. Pengiriman
-            yang sudah diretur tidak dapat ditagihkan.
+            Membuat invoice piutang (AR) beserta DPP, PPN keluaran, dan data
+            Faktur Pajak. Pengiriman yang sudah diretur tidak dapat ditagihkan.
           </DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
           onSubmit={handleSubmit((values) => {
+            setOverrideError(null)
+            const tax_overrides: {
+              sales_order_item_id: number
+              tax_code: VatCode
+              tax_reason: string
+            }[] = []
+            if (canOverrideVat) {
+              for (const line of soLines) {
+                const override = lineOverrides[line.id]
+                if (!override || override.tax_code === line.tax_code) continue
+                if (!override.tax_reason.trim()) {
+                  const info = itemById.get(line.item_id)
+                  setOverrideError(
+                    `Alasan override PPN wajib diisi untuk ${info?.name ?? `Item #${line.item_id}`}.`
+                  )
+                  return
+                }
+                tax_overrides.push({
+                  sales_order_item_id: line.id,
+                  tax_code: override.tax_code,
+                  tax_reason: override.tax_reason.trim(),
+                })
+              }
+            }
+
+            const body: Record<string, unknown> = {
+              date: values.date,
+              due_date: values.due_date,
+              tax_invoice_number: values.tax_invoice_number || null,
+              tax_invoice_date: values.tax_invoice_date || null,
+            }
+            if (tax_overrides.length > 0) {
+              body.tax_overrides = tax_overrides
+            }
+
             save.mutate(
               {
                 path: `/shipments/${values.shipment_id}/sales-invoices`,
-                body: { date: values.date, due_date: values.due_date },
+                body,
               },
               {
                 onSuccess: (result) => {
-                  onOpenChange(false)
+                  handleInvoiceDialogOpenChange(false)
                   onCreated?.(result.data.id)
                 },
               }
@@ -794,6 +903,10 @@ export function CreateSalesInvoiceDialog({
                     value: String(shipment.id),
                     label: `${shipment.number} · ${shipmentLabel(shipment)}`,
                   }))}
+                  afterChange={() => {
+                    setLineOverrides({})
+                    setOverrideError(null)
+                  }}
                 />
                 {errors.shipment_id && (
                   <FieldError errors={[errors.shipment_id]} />
@@ -829,8 +942,163 @@ export function CreateSalesInvoiceDialog({
                 {errors.due_date && <FieldError errors={[errors.due_date]} />}
               </Field>
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field data-invalid={!!errors.tax_invoice_number}>
+                <FieldLabel>Nomor Faktur Pajak (opsional)</FieldLabel>
+                <Input
+                  maxLength={60}
+                  placeholder="cth. 010.000-26.00000001"
+                  aria-invalid={!!errors.tax_invoice_number}
+                  {...register("tax_invoice_number")}
+                />
+                {errors.tax_invoice_number && (
+                  <FieldError errors={[errors.tax_invoice_number]} />
+                )}
+              </Field>
+
+              <Field>
+                <FieldLabel>Tanggal Faktur Pajak (opsional)</FieldLabel>
+                <FormDatePicker
+                  control={control}
+                  name="tax_invoice_date"
+                  label="Tanggal Faktur Pajak"
+                  placeholder="Sama dengan tanggal invoice jika kosong"
+                  clearable
+                />
+                <FieldDescription>
+                  Menentukan masa pajak PPN Keluaran di laporan Closing.
+                </FieldDescription>
+              </Field>
+            </div>
+
+            {canOverrideVat && (
+              <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/20 p-3.5">
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-xs font-semibold text-foreground">
+                    Klasifikasi PPN per baris (opsional override)
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Mengikuti kode pajak Sales Order. Ubah hanya jika diperlukan
+                    saat penerbitan faktur dengan mencantumkan alasan.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {soLines.map((line) => {
+                    const origCode = line.tax_code as VatCode
+                    const draft = lineOverrides[line.id]
+                    const activeCode = draft?.tax_code ?? origCode
+                    const isChanged = activeCode !== origCode
+                    const subCents = parseDecimalToCents(line.subtotal)
+                    const calc = computeVatCents(subCents, activeCode)
+                    const itemInfo = itemById.get(line.item_id)
+
+                    return (
+                      <div
+                        key={line.id}
+                        className="flex flex-col gap-2 rounded-md border border-border/80 bg-card p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-medium">
+                              {itemInfo
+                                ? `${itemInfo.sku} - ${itemInfo.name}`
+                                : `Item #${line.item_id}`}
+                            </span>
+                            <VatBadge code={activeCode} compact />
+                          </div>
+                          <div className="flex items-center gap-3 text-xs tabular-nums text-muted-foreground">
+                            <span>Subtotal {rupiah(line.subtotal)}</span>
+                            <span>
+                              DPP {rupiah(centsToDecimalString(calc.dppCents))}
+                            </span>
+                            <span className="font-semibold text-foreground">
+                              PPN {rupiah(centsToDecimalString(calc.taxCents))}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <OptionSelect
+                            label={`Kode PPN untuk item ${line.item_id}`}
+                            value={activeCode}
+                            options={VAT_OPTIONS}
+                            onChange={(val) => {
+                              setOverrideError(null)
+                              const nextCode = val as VatCode
+                              setLineOverrides((prev) => {
+                                if (nextCode === origCode) {
+                                  const next = { ...prev }
+                                  delete next[line.id]
+                                  return next
+                                }
+                                return {
+                                  ...prev,
+                                  [line.id]: {
+                                    tax_code: nextCode,
+                                    tax_reason: prev[line.id]?.tax_reason ?? "",
+                                  },
+                                }
+                              })
+                            }}
+                          />
+                          {isChanged && (
+                            <Input
+                              required
+                              maxLength={255}
+                              placeholder={`Alasan ubah dari ${VAT_CODE_META[origCode].shortLabel}…`}
+                              value={draft?.tax_reason ?? ""}
+                              onChange={(e) => {
+                                setOverrideError(null)
+                                setLineOverrides((prev) => ({
+                                  ...prev,
+                                  [line.id]: {
+                                    tax_code: activeCode,
+                                    tax_reason: e.target.value,
+                                  },
+                                }))
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+                <dl className="grid grid-cols-2 gap-3 rounded-md border border-border/80 bg-card px-3 py-2 text-xs tabular-nums sm:grid-cols-4">
+                  <div>
+                    <dt className="text-muted-foreground">Subtotal</dt>
+                    <dd className="font-medium">
+                      {rupiah(centsToDecimalString(vatPreview.subtotal))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Total DPP</dt>
+                    <dd className="font-medium">
+                      {rupiah(centsToDecimalString(vatPreview.dpp))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">PPN Keluaran</dt>
+                    <dd className="font-medium">
+                      {rupiah(centsToDecimalString(vatPreview.tax))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Total Invoice AR</dt>
+                    <dd className="font-semibold text-primary">
+                      {rupiah(centsToDecimalString(vatPreview.total))}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
           </FieldGroup>
 
+          {overrideError && (
+            <p role="alert" className="text-sm text-destructive">
+              {overrideError}
+            </p>
+          )}
           <ErrorMessage error={save.error} />
 
           <DialogFooter>
@@ -838,7 +1106,7 @@ export function CreateSalesInvoiceDialog({
               type="button"
               variant="outline"
               disabled={save.isPending}
-              onClick={() => onOpenChange(false)}
+              onClick={() => handleInvoiceDialogOpenChange(false)}
             >
               Batal
             </Button>

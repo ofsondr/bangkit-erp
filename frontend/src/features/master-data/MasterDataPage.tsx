@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { DataTable } from "@/components/layout/DataTable"
 import { ErrorMessage, EmptyState } from "@/components/layout/feedback"
 import { OptionSelect } from "@/components/layout/OptionSelect"
+import { VatBadge } from "@/components/layout/VatBadge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
@@ -39,6 +40,13 @@ import {
 } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { itemCategoryLabels, roleLabels } from "@/utils/format"
+import {
+  defaultItemTaxCode,
+  needsSkuVerificationNote,
+  POULTRY_EXEMPT_SKU_NOTE,
+  VAT_CODE_META,
+  VAT_OPTIONS,
+} from "@/utils/vat"
 
 type VendorRow = {
   id: number
@@ -58,6 +66,7 @@ type ItemRow = {
   sku: string
   name: string
   category: string
+  tax_code?: string | null
   default_uom: string
   is_active: boolean
 }
@@ -438,6 +447,7 @@ function ItemsTab() {
     sku: "",
     name: "",
     category: "FEED",
+    tax_code: "AUTO",
     default_uom: "Sak",
     is_active: true,
   })
@@ -448,17 +458,25 @@ function ItemsTab() {
   })
 
   const save = useMutation({
-    mutationFn: () =>
-      editing
-        ? putData(`/admin/items/${editing.id}`, form)
-        : postData("/admin/items", form),
+    mutationFn: () => {
+      const payload = {
+        ...form,
+        tax_code: form.tax_code === "AUTO" ? null : form.tax_code,
+      }
+      return editing
+        ? putData(`/admin/items/${editing.id}`, payload)
+        : postData("/admin/items", payload)
+    },
     onSuccess: async () => {
       toast.success(
         editing ? "Data item diperbarui" : "Item berhasil ditambahkan"
       )
       setOpen(false)
       await client.invalidateQueries({ queryKey: ["admin", "items"] })
-      await client.invalidateQueries({ queryKey: ["master"] })
+      await client.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          queryKey[0] === "master" || queryKey[2] === "master-data",
+      })
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
@@ -482,6 +500,23 @@ function ItemsTab() {
           {itemCategoryLabels[row.original.category] ?? row.original.category}
         </Badge>
       ),
+    },
+    {
+      id: "tax_code",
+      header: "Klasifikasi PPN",
+      cell: ({ row }) => {
+        const effectiveCode = defaultItemTaxCode(row.original)
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <VatBadge code={effectiveCode} compact />
+            {!row.original.tax_code && (
+              <span className="text-[11px] text-muted-foreground">
+                (Default)
+              </span>
+            )}
+          </div>
+        )
+      },
     },
     { accessorKey: "default_uom", header: "Satuan Default" },
     {
@@ -507,6 +542,7 @@ function ItemsTab() {
                 sku: row.original.sku,
                 name: row.original.name,
                 category: row.original.category,
+                tax_code: row.original.tax_code ?? "AUTO",
                 default_uom: row.original.default_uom,
                 is_active: Boolean(row.original.is_active),
               })
@@ -522,6 +558,11 @@ function ItemsTab() {
     },
   ]
 
+  const previewTaxCode =
+    form.tax_code === "AUTO"
+      ? defaultItemTaxCode({ category: form.category })
+      : form.tax_code
+
   return (
     <>
       <ErrorMessage error={query.error} />
@@ -530,7 +571,8 @@ function ItemsTab() {
           <div className="flex flex-col gap-1">
             <CardTitle>Katalog item</CardTitle>
             <CardDescription>
-              Daftar item operasional unggas bersama dan satuan default-nya.
+              Daftar item operasional unggas bersama, satuan default, dan
+              klasifikasi PPN per SKU.
             </CardDescription>
           </div>
           <CardAction>
@@ -541,6 +583,7 @@ function ItemsTab() {
                   sku: "",
                   name: "",
                   category: "FEED",
+                  tax_code: "AUTO",
                   default_uom: "Sak",
                   is_active: true,
                 })
@@ -559,6 +602,12 @@ function ItemsTab() {
             columns={columns}
             loading={query.isPending}
           />
+          <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-3 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">
+              Catatan verifikasi SKU:
+            </span>{" "}
+            {POULTRY_EXEMPT_SKU_NOTE}
+          </p>
         </CardContent>
       </Card>
 
@@ -567,7 +616,8 @@ function ItemsTab() {
           <DialogHeader>
             <DialogTitle>{editing ? "Ubah item" : "Tambah item"}</DialogTitle>
             <DialogDescription>
-              Atur kode SKU, kategori unggas, dan satuan default item.
+              Atur kode SKU, kategori unggas, satuan default, dan klasifikasi
+              PPN item.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -622,6 +672,24 @@ function ItemsTab() {
                   />
                 </Field>
               </div>
+              <Field>
+                <FieldLabel>Klasifikasi PPN</FieldLabel>
+                <OptionSelect
+                  label="Klasifikasi PPN item"
+                  value={form.tax_code}
+                  options={[
+                    {
+                      value: "AUTO",
+                      label: `Otomatis kategori (${VAT_CODE_META[defaultItemTaxCode({ category: form.category })].shortLabel})`,
+                    },
+                    ...VAT_OPTIONS,
+                  ]}
+                  onChange={(value) => setForm({ ...form, tax_code: value })}
+                />
+                {needsSkuVerificationNote(previewTaxCode, form.category) && (
+                  <FieldDescription>{POULTRY_EXEMPT_SKU_NOTE}</FieldDescription>
+                )}
+              </Field>
               <Field orientation="horizontal">
                 <Switch
                   id="item-active"

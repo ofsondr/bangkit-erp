@@ -9,11 +9,18 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import type { MasterData } from "@/features/master-data/queries"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { FormCurrencyInput } from "@/components/layout/CurrencyInput"
 import { FormDatePicker } from "@/components/layout/DatePicker"
 import { FormSelect } from "@/components/layout/OptionSelect"
 import { InfoTooltip } from "@/components/layout/PageGuide"
+import { VatBadge } from "@/components/layout/VatBadge"
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
@@ -24,6 +31,17 @@ import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { rupiah, today, unitLabel } from "@/utils/format"
+import {
+  centsToDecimalString,
+  computeVatCents,
+  defaultItemTaxCode,
+  isVatCode,
+  needsSkuVerificationNote,
+  POULTRY_EXEMPT_SKU_NOTE,
+  VAT_CODE_META,
+  VAT_CODES,
+  VAT_OPTIONS,
+} from "@/utils/vat"
 import {
   type Order,
   type PurchaseRequest,
@@ -47,7 +65,6 @@ const formSchema = z.object({
   expected_delivery_date: z.string(),
   legacy_po_ref: z.string().max(60),
   notes: z.string().max(4000),
-  tax_amount: price,
   items: z
     .array(
       z.object({
@@ -61,6 +78,8 @@ const formSchema = z.object({
           ),
         uom: z.enum(units),
         unit_price: price,
+        tax_code: z.enum(VAT_CODES),
+        tax_reason: z.string().max(255, "Alasan override maksimal 255 karakter."),
       })
     )
     .min(1),
@@ -72,6 +91,8 @@ const defaultLine: Fields["items"][number] = {
   qty: "1",
   uom: "Kg",
   unit_price: "0",
+  tax_code: "STANDARD",
+  tax_reason: "",
 }
 
 function parseScaled(value: string | null | undefined) {
@@ -84,10 +105,6 @@ function parseScaled(value: string | null | undefined) {
 function lineSubtotalCents(qty: string, unitPrice: string) {
   const scaled = parseScaled(qty) * parseScaled(unitPrice)
   return (scaled + 50n) / 100n
-}
-
-function centsToDecimal(cents: bigint) {
-  return `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`
 }
 
 export function OrderForm({
@@ -111,10 +128,12 @@ export function OrderForm({
   const seed = reviseOrder ?? duplicateFrom ?? null
   const isRevising = Boolean(reviseOrder)
 
+  const itemById = new Map(master.items.map((item) => [item.id, item]))
   const itemOptions = master.items.map((item) => ({
     value: String(item.id),
     label: item.name,
   }))
+
   const {
     register,
     control,
@@ -138,6 +157,22 @@ export function OrderForm({
                 path: ["payment_term_id"],
                 message: "Pilih termin pembayaran.",
               })
+            values.items.forEach((line, index) => {
+              const masterItem = itemById.get(Number(line.item_id))
+              if (!masterItem) return
+              const expectedDefault = defaultItemTaxCode(masterItem)
+              if (
+                line.tax_code !== expectedDefault &&
+                !line.tax_reason.trim()
+              ) {
+                context.addIssue({
+                  code: "custom",
+                  path: ["items", index, "tax_reason"],
+                  message:
+                    "Alasan perubahan pajak wajib diisi saat mengubah klasifikasi default item.",
+                })
+              }
+            })
           })
     ),
     defaultValues: {
@@ -153,14 +188,20 @@ export function OrderForm({
           : "",
       legacy_po_ref: isRevising ? (seed?.legacy_po_ref ?? "") : "",
       notes: seed?.notes ?? "",
-      tax_amount: seed?.tax_amount ?? "0",
       items: seed?.items.length
-        ? seed.items.map((line) => ({
-            item_id: String(line.item_id),
-            qty: line.qty,
-            uom: units.find((entry) => entry === line.uom) ?? "Kg",
-            unit_price: line.unit_price,
-          }))
+        ? seed.items.map((line) => {
+            const masterItem = itemById.get(line.item_id)
+            return {
+              item_id: String(line.item_id),
+              qty: line.qty,
+              uom: units.find((entry) => entry === line.uom) ?? "Kg",
+              unit_price: line.unit_price,
+              tax_code: isVatCode(line.tax_code)
+                ? line.tax_code
+                : defaultItemTaxCode(masterItem),
+              tax_reason: line.tax_reason ?? "",
+            }
+          })
         : [defaultLine],
     },
   })
@@ -170,7 +211,6 @@ export function OrderForm({
   })
   const selectedPrId = useWatch({ control, name: "purchase_request_id" })
   const watchedItems = useWatch({ control, name: "items" })
-  const watchedTax = useWatch({ control, name: "tax_amount" })
 
   const activePrId =
     !request && !isRevising && selectedPrId && selectedPrId !== "none"
@@ -187,32 +227,59 @@ export function OrderForm({
     const detail = prDetail.data?.data
     if (!detail || !detail.items.length) return
     replace(
-      detail.items.map((line) => ({
-        item_id: String(line.item_id),
-        qty: line.qty,
-        uom: units.find((entry) => entry === line.uom) ?? "Kg",
-        unit_price: "0",
-      }))
+      detail.items.map((line) => {
+        const masterItem = master.items.find((item) => item.id === line.item_id)
+        return {
+          item_id: String(line.item_id),
+          qty: line.qty,
+          uom: units.find((entry) => entry === line.uom) ?? "Kg",
+          unit_price: "0",
+          tax_code: defaultItemTaxCode(masterItem),
+          tax_reason: "",
+        }
+      })
     )
     if (detail.notes) {
       setValue("notes", detail.notes)
     }
-  }, [prDetail.data, replace, setValue])
+  }, [prDetail.data, master.items, replace, setValue])
 
-  const subtotalCents = watchedItems.reduce(
-    (sum, line) => sum + lineSubtotalCents(line.qty ?? "", line.unit_price ?? ""),
-    0n
+  const totals = watchedItems.reduce(
+    (acc, line) => {
+      const sub = lineSubtotalCents(line.qty ?? "", line.unit_price ?? "")
+      const calc = computeVatCents(sub, line.tax_code ?? "STANDARD")
+      return {
+        subtotal: acc.subtotal + calc.subtotalCents,
+        dpp: acc.dpp + calc.dppCents,
+        tax: acc.tax + calc.taxCents,
+        total: acc.total + calc.grossCents,
+      }
+    },
+    { subtotal: 0n, dpp: 0n, tax: 0n, total: 0n }
   )
-  const taxCents = parseScaled(watchedTax ?? "")
-  const totalCents = subtotalCents + taxCents
+
+  const hasExemptLine =
+    !request &&
+    watchedItems.some((line) => {
+      const item = itemById.get(Number(line.item_id))
+      return needsSkuVerificationNote(line.tax_code, item?.category)
+    })
 
   function submitOrder(values: Fields, resubmit = false) {
-    const items = values.items.map(({ item_id, qty, uom, unit_price }) => ({
-      item_id: Number(item_id),
-      qty,
-      uom,
-      ...(request ? {} : { unit_price }),
-    }))
+    const items = values.items.map(
+      ({ item_id, qty, uom, unit_price, tax_code, tax_reason }) => ({
+        item_id: Number(item_id),
+        qty,
+        uom,
+        ...(request
+          ? {}
+          : {
+              unit_price,
+              tax_code,
+              ...(tax_reason.trim() ? { tax_reason: tax_reason.trim() } : {}),
+            }),
+      })
+    )
 
     if (isRevising && reviseOrder) {
       save.mutate(
@@ -225,7 +292,6 @@ export function OrderForm({
             order_date: values.order_date,
             expected_delivery_date: values.expected_delivery_date || null,
             legacy_po_ref: values.legacy_po_ref || null,
-            tax_amount: values.tax_amount,
             notes: values.notes || null,
             resubmit,
             items,
@@ -239,14 +305,16 @@ export function OrderForm({
     const body = request
       ? { request_date: values.order_date, notes: values.notes, items }
       : {
-          ...values,
           vendor_id: Number(values.vendor_id),
           payment_term_id: Number(values.payment_term_id),
           purchase_request_id:
             values.purchase_request_id !== "none" && values.purchase_request_id
               ? Number(values.purchase_request_id)
               : null,
+          order_date: values.order_date,
           expected_delivery_date: values.expected_delivery_date || null,
+          legacy_po_ref: values.legacy_po_ref || null,
+          notes: values.notes || null,
           items,
         }
     save.mutate(
@@ -271,8 +339,8 @@ export function OrderForm({
           {request
             ? "Permintaan pembelian internal untuk persetujuan operasional."
             : isRevising
-              ? "Perbarui rincian, lalu simpan sebagai draf atau ajukan ulang."
-              : "Nomor dokumen dibuat otomatis sesuai format PT aktif."}
+              ? "Perbarui rincian item dan kode PPN, lalu simpan sebagai draf atau ajukan ulang."
+              : "Nomor dokumen dibuat otomatis sesuai format PT aktif. PPN dihitung otomatis per baris item."}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit((values) => submitOrder(values, false))}>
@@ -400,7 +468,15 @@ export function OrderForm({
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
-                <h3 className="text-sm font-semibold">Daftar item</h3>
+                <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                  Daftar item{!request ? " & pajak (PPN)" : ""}
+                  {!request && (
+                    <InfoTooltip
+                      label="Aturan PPN Indonesia"
+                      text="PPN Umum: 12% × DPP Nilai Lain (11/12) = 11% efektif. PPN Mewah: 12% × DPP penuh. PPN Dibebaskan (0%): default pakan, DOC, dan unggas hidup. Bukan Objek PPN: DPP & PPN Rp 0."
+                    />
+                  )}
+                </h3>
                 <p className="text-xs text-muted-foreground">
                   {fields.length} item dalam draf ini
                 </p>
@@ -421,11 +497,26 @@ export function OrderForm({
                 const lineError =
                   errors.items?.[index]?.item_id?.message ??
                   errors.items?.[index]?.qty?.message ??
-                  errors.items?.[index]?.unit_price?.message
+                  errors.items?.[index]?.unit_price?.message ??
+                  errors.items?.[index]?.tax_reason?.message
                 const currentLine = watchedItems[index]
+                const selectedItem = itemById.get(Number(currentLine?.item_id))
+                const defaultCode = selectedItem
+                  ? defaultItemTaxCode(selectedItem)
+                  : null
+                const isOverride = Boolean(
+                  !request &&
+                    defaultCode &&
+                    currentLine?.tax_code &&
+                    currentLine.tax_code !== defaultCode
+                )
                 const currentSubtotal = lineSubtotalCents(
                   currentLine?.qty ?? "",
                   currentLine?.unit_price ?? ""
+                )
+                const lineVat = computeVatCents(
+                  currentSubtotal,
+                  currentLine?.tax_code ?? "STANDARD"
                 )
 
                 return (
@@ -433,15 +524,34 @@ export function OrderForm({
                     key={field.id}
                     className="flex flex-col gap-3.5 rounded-xl border border-border/80 bg-muted/20 p-4"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        Item #{index + 1}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-muted-foreground">
+                          Item #{index + 1}
+                        </span>
+                        {!request && (
+                          <VatBadge code={currentLine?.tax_code} compact />
+                        )}
+                      </div>
                       <div className="flex items-center gap-3">
                         {!request && (
-                          <span className="text-xs font-medium text-foreground tabular-nums">
-                            {rupiah(centsToDecimal(currentSubtotal))}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums">
+                            <span className="text-muted-foreground">
+                              DPP{" "}
+                              <span className="font-medium text-foreground">
+                                {rupiah(centsToDecimalString(lineVat.dppCents))}
+                              </span>
+                            </span>
+                            <span className="text-muted-foreground">
+                              PPN{" "}
+                              <span className="font-medium text-foreground">
+                                {rupiah(centsToDecimalString(lineVat.taxCents))}
+                              </span>
+                            </span>
+                            <span className="font-semibold text-foreground">
+                              {rupiah(centsToDecimalString(lineVat.grossCents))}
+                            </span>
+                          </div>
                         )}
                         <Button
                           type="button"
@@ -455,7 +565,13 @@ export function OrderForm({
                         </Button>
                       </div>
                     </div>
-                    <FieldGroup className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,3fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(8rem,1.4fr)]">
+                    <FieldGroup
+                      className={
+                        request
+                          ? "grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,3fr)_minmax(5rem,1fr)_minmax(5rem,1fr)]"
+                          : "grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(11rem,2.4fr)_minmax(4.5rem,0.8fr)_minmax(5rem,0.9fr)_minmax(7.5rem,1.2fr)_minmax(11rem,1.7fr)]"
+                      }
+                    >
                       <Field data-invalid={!!errors.items?.[index]?.item_id}>
                         <FieldLabel>Item</FieldLabel>
                         <FormSelect
@@ -465,13 +581,20 @@ export function OrderForm({
                           placeholder="Pilih item"
                           options={itemOptions}
                           afterChange={(value) => {
-                            const preferred = master.items.find(
+                            const picked = master.items.find(
                               (item) => item.id === Number(value)
-                            )?.default_uom
+                            )
                             const known = units.find(
-                              (unit) => unit === preferred
+                              (unit) => unit === picked?.default_uom
                             )
                             if (known) setValue(`items.${index}.uom`, known)
+                            if (!request && picked) {
+                              setValue(
+                                `items.${index}.tax_code`,
+                                defaultItemTaxCode(picked)
+                              )
+                              setValue(`items.${index}.tax_reason`, "")
+                            }
                           }}
                         />
                       </Field>
@@ -497,20 +620,54 @@ export function OrderForm({
                         />
                       </Field>
                       {!request && (
-                        <Field
-                          data-invalid={!!errors.items?.[index]?.unit_price}
-                        >
-                          <FieldLabel>Harga satuan (Rp)</FieldLabel>
-                          <FormCurrencyInput
-                            control={control}
-                            name={`items.${index}.unit_price`}
-                            required
-                            placeholder="0"
-                            ariaLabel="Harga satuan dalam Rupiah"
-                          />
-                        </Field>
+                        <>
+                          <Field
+                            data-invalid={!!errors.items?.[index]?.unit_price}
+                          >
+                            <FieldLabel>Harga satuan (Rp)</FieldLabel>
+                            <FormCurrencyInput
+                              control={control}
+                              name={`items.${index}.unit_price`}
+                              required
+                              placeholder="0"
+                              ariaLabel="Harga satuan dalam Rupiah"
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel>Kode pajak (PPN)</FieldLabel>
+                            <FormSelect
+                              control={control}
+                              name={`items.${index}.tax_code`}
+                              label="Kode pajak"
+                              options={VAT_OPTIONS}
+                            />
+                          </Field>
+                        </>
                       )}
                     </FieldGroup>
+
+                    {!request && isOverride && (
+                      <Field
+                        data-invalid={!!errors.items?.[index]?.tax_reason}
+                        className="rounded-lg border border-warning-border bg-warning-surface/50 p-3"
+                      >
+                        <FieldLabel>
+                          Alasan perubahan pajak (override)
+                        </FieldLabel>
+                        <Input
+                          required
+                          maxLength={255}
+                          placeholder={`Default item adalah ${defaultCode ? VAT_CODE_META[defaultCode].shortLabel : "-"}. Jelaskan alasan perubahan klasifikasi…`}
+                          aria-invalid={!!errors.items?.[index]?.tax_reason}
+                          {...register(`items.${index}.tax_reason`)}
+                        />
+                        <FieldDescription>
+                          Wajib dicatat untuk jejak audit pajak saat kode PPN
+                          baris berbeda dari klasifikasi default SKU.
+                        </FieldDescription>
+                      </Field>
+                    )}
+
                     {lineError && (
                       <p role="alert" className="text-xs text-destructive">
                         {lineError}
@@ -520,27 +677,21 @@ export function OrderForm({
                 )
               })}
             </div>
+
+            {hasExemptLine && (
+              <p className="rounded-lg border border-border bg-muted/35 px-3.5 py-2.5 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Catatan verifikasi SKU:
+                </span>{" "}
+                {POULTRY_EXEMPT_SKU_NOTE}
+              </p>
+            )}
           </div>
 
           <Separator />
 
-          <FieldGroup className="grid gap-4 sm:grid-cols-2">
-            {!request && (
-              <Field data-invalid={!!errors.tax_amount}>
-                <FieldLabel>Pajak (Rp)</FieldLabel>
-                <FormCurrencyInput
-                  control={control}
-                  name="tax_amount"
-                  required
-                  placeholder="0"
-                  ariaLabel="Nominal pajak dalam Rupiah"
-                />
-                {errors.tax_amount && (
-                  <FieldError errors={[errors.tax_amount]} />
-                )}
-              </Field>
-            )}
-            <Field className={request ? "sm:col-span-2" : undefined}>
+          <FieldGroup>
+            <Field>
               <FieldLabel>Catatan</FieldLabel>
               <Textarea
                 placeholder="Jadwal pengiriman, instruksi penanganan, atau catatan pembayaran…"
@@ -555,17 +706,23 @@ export function OrderForm({
         </CardContent>
         <CardFooter className="flex-wrap items-center justify-between gap-4">
           {!request ? (
-            <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm tabular-nums">
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm tabular-nums">
               <div>
                 <dt className="text-xs text-muted-foreground">Subtotal</dt>
                 <dd className="font-medium">
-                  {rupiah(centsToDecimal(subtotalCents))}
+                  {rupiah(centsToDecimalString(totals.subtotal))}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Pajak</dt>
+                <dt className="text-xs text-muted-foreground">Total DPP</dt>
                 <dd className="font-medium">
-                  {rupiah(centsToDecimal(taxCents))}
+                  {rupiah(centsToDecimalString(totals.dpp))}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Total PPN</dt>
+                <dd className="font-medium">
+                  {rupiah(centsToDecimalString(totals.tax))}
                 </dd>
               </div>
               <div>
@@ -573,7 +730,7 @@ export function OrderForm({
                   Estimasi total
                 </dt>
                 <dd className="text-lg font-semibold tracking-[-0.02em] text-primary">
-                  {rupiah(centsToDecimal(totalCents))}
+                  {rupiah(centsToDecimalString(totals.total))}
                 </dd>
               </div>
             </dl>
