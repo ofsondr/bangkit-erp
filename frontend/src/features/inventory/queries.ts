@@ -1,0 +1,252 @@
+import { useMemo } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
+import { errorMessage, getData, postData } from "@/lib/api"
+import { hasFullAccess, type Role } from "@/lib/session"
+import { useMasterData } from "@/features/master-data/queries"
+import {
+  type Paginated,
+  paginatedItems,
+  paginatedMeta,
+} from "@/features/o2c/queries"
+
+export type StockBalance = {
+  business_unit_id: number
+  site: string
+  warehouse: string
+  item_id: number
+  uom: string
+  balance: string | number
+}
+
+export type StockBalanceRow = StockBalance & {
+  id: string
+}
+
+export type StockMovementKind =
+  | "PO_RECEIPT"
+  | "SO_DELIVERY"
+  | "SO_RETURN"
+  | "TRANSFER_OUT"
+  | "TRANSFER_IN"
+
+export type StockMovement = {
+  business_unit_id: number
+  site: string
+  warehouse: string
+  item_id: number
+  uom: string
+  qty: string | number
+  kind: StockMovementKind
+  document_id: number
+  line_id: number
+  movement_date: string
+}
+
+export type StockMovementRow = StockMovement & {
+  id: string
+}
+
+export type StockTransferPayload = {
+  reference: string
+  from_site: string
+  from_warehouse: string
+  to_site: string
+  to_warehouse: string
+  destination_unit_id: number
+  item_id: number
+  uom: string
+  qty: string
+}
+
+export type StockTransferResponse = {
+  id: number
+}
+
+export type ClosingEntryKind =
+  | "AR_INVOICE"
+  | "AR_RECEIPT"
+  | "AP_INVOICE"
+  | "AP_PAYMENT"
+
+export type ClosingTotal = {
+  kind: ClosingEntryKind
+  debit: string
+  credit: string
+  amount: string | number
+}
+
+export type ClosingEntry = {
+  business_unit_id: number
+  entry_date: string
+  kind: ClosingEntryKind
+  document_id: number
+  debit: string
+  credit: string
+  amount: string | number
+}
+
+export type ClosingEntryRow = ClosingEntry & {
+  id: string
+}
+
+export type ClosingReportResponse = {
+  period: string
+  totals: ClosingTotal[]
+  entries: Paginated<ClosingEntry>
+}
+
+export function canTransferStock(role: Role) {
+  return hasFullAccess(role) || role === "ADMIN_UNIT"
+}
+
+export function canCrossUnitTransfer(role: Role) {
+  return hasFullAccess(role)
+}
+
+export function parseNumeric(value: string | number | null | undefined): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0
+  if (typeof value !== "string") return 0
+  const parsed = Number(value.trim())
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+const qtyFormatter = new Intl.NumberFormat("id-ID", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+})
+
+export function formatQty(value: string | number | null | undefined) {
+  const num = parseNumeric(value)
+  return qtyFormatter.format(num)
+}
+
+export function formatSignedQty(value: string | number | null | undefined) {
+  const num = parseNumeric(value)
+  if (num > 0) return `+${qtyFormatter.format(num)}`
+  if (num < 0) return `-${qtyFormatter.format(Math.abs(num))}`
+  return "0"
+}
+
+export function generateUuid(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID()
+  }
+  const bytes = new Uint8Array(16)
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256)
+    }
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+export function useInventoryBalances(unit: number, page = 1, enabled = true) {
+  return useQuery({
+    queryKey: ["unit", unit, "inventory", "balances", page],
+    queryFn: ({ signal }) =>
+      getData<Paginated<StockBalance>>(
+        "/inventory/balances",
+        signal,
+        { page },
+        unit
+      ),
+    enabled,
+  })
+}
+
+export function useInventoryMovements(unit: number, page = 1, enabled = true) {
+  return useQuery({
+    queryKey: ["unit", unit, "inventory", "movements", page],
+    queryFn: ({ signal }) =>
+      getData<Paginated<StockMovement>>(
+        "/inventory/movements",
+        signal,
+        { page },
+        unit
+      ),
+    enabled,
+  })
+}
+
+export function useClosingReport(
+  unit: number,
+  period: string,
+  page = 1,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: ["unit", unit, "closing", "report", period, page],
+    queryFn: ({ signal }) =>
+      getData<ClosingReportResponse>(
+        "/closing/report",
+        signal,
+        { period, page },
+        unit
+      ),
+    enabled: enabled && /^\d{4}-\d{2}$/.test(period),
+  })
+}
+
+export function useCreateStockTransfer(unit: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: StockTransferPayload) =>
+      postData<StockTransferResponse>("/inventory/transfers", payload, unit),
+    onSuccess: async (result, payload) => {
+      toast.success(`Stock transfer #${result.id} recorded`)
+      const affectedUnits = new Set([unit, payload.destination_unit_id])
+      await client.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          queryKey[0] === "unit" &&
+          typeof queryKey[1] === "number" &&
+          affectedUnits.has(queryKey[1]) &&
+          queryKey[2] === "inventory",
+      })
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error))
+    },
+  })
+}
+
+export function useInventoryItemLookup(unit: number, enabled = true) {
+  const master = useMasterData(unit, enabled)
+
+  const itemById = useMemo(() => {
+    const map = new Map<
+      number,
+      { id: number; sku: string; name: string; default_uom: string }
+    >()
+    for (const item of master.data?.items ?? []) {
+      map.set(item.id, item)
+    }
+    return map
+  }, [master.data?.items])
+
+  function itemName(itemId: number) {
+    return itemById.get(itemId)?.name ?? `Item #${itemId}`
+  }
+
+  function itemSku(itemId: number) {
+    return itemById.get(itemId)?.sku ?? null
+  }
+
+  return {
+    master,
+    items: master.data?.items ?? [],
+    itemById,
+    itemName,
+    itemSku,
+  }
+}
+
+export { paginatedItems, paginatedMeta }

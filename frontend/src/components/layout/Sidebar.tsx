@@ -1,5 +1,6 @@
 import {
   Archive,
+  CalendarCheck,
   ChartBar,
   ClipboardList,
   Database,
@@ -12,6 +13,7 @@ import {
   Truck,
   Users,
   Wallet,
+  Warehouse,
 } from "reicon-react"
 import {
   Sidebar as SidebarRoot,
@@ -42,6 +44,22 @@ export const navigation = {
     group: "Finance",
     description: "Unpaid customer balances for the active PT.",
     icon: ChartBar,
+  },
+  closing: {
+    label: "Monthly Closing",
+    title: "Monthly Closing",
+    group: "Finance",
+    description:
+      "Monthly AR/AP gross closing summary for the active PT (POC mapping).",
+    icon: CalendarCheck,
+  },
+  inventory: {
+    label: "Inventory",
+    title: "Inventory & Stock",
+    group: "Operations",
+    description:
+      "Real-time stock balances, movement ledger, and transfers for the active PT.",
+    icon: Warehouse,
   },
   orders: {
     label: "Purchase Order",

@@ -76,6 +76,16 @@ const PaymentReceiptsPage = lazy(() =>
     default: module.PaymentReceiptsPage,
   }))
 )
+const InventoryPage = lazy(() =>
+  import("@/features/inventory/InventoryPage").then((module) => ({
+    default: module.InventoryPage,
+  }))
+)
+const ClosingPage = lazy(() =>
+  import("@/features/closing/ClosingPage").then((module) => ({
+    default: module.ClosingPage,
+  }))
+)
 
 export function Workspace({
   user,
@@ -203,6 +213,20 @@ export function Workspace({
             unitInfo={activeUnitInfo}
             role={user.role}
             onOpenSalesOrder={openSalesOrder}
+          />
+        ) : page === "closing" ? (
+          <ClosingPage
+            key={`closing-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+          />
+        ) : page === "inventory" ? (
+          <InventoryPage
+            key={`inventory-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            units={units}
+            role={user.role}
           />
         ) : page === "customers" ? (
           <CustomersPage

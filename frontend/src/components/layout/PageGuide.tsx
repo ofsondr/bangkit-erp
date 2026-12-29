@@ -58,6 +58,37 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
       "Once an AR invoice is paid in full, it automatically clears from AR Aging.",
     ],
   },
+  closing: {
+    title: "Monthly Closing Guide",
+    audience: "Owner, Finance Holding & Unit Teams",
+    summary:
+      "Review monthly AR and AP gross debit/credit activity for the active PT using temporary POC account mappings.",
+    steps: [
+      "Select the active PT in the top Business unit switcher and pick the target month (YYYY-MM).",
+      "Inspect the four KPI summary cards and period totals table grouped by AR Invoice, AR Receipt, AP Invoice, and AP Payment.",
+      "Click any summary card or use the filters to narrow down document-level entries below.",
+    ],
+    tips: [
+      "SALES_GROSS and PURCHASES_GROSS are temporary gross POC mappings computed from saved documents.",
+      "Opening balances, separate tax/VAT, COGS/HPP, bank reconciliation, permanent GL posting, and period locks are outside this POC.",
+    ],
+  },
+  inventory: {
+    title: "Inventory & Stock Guide",
+    audience: "Admin Unit, Owner, Admin & View-Only Roles",
+    summary:
+      "Track real-time stock balances per site and warehouse, audit signed stock movements, and execute direct stock transfers.",
+    steps: [
+      "Review real-time balances in the Stock balances tab, filter by site, warehouse, or negative balances, and verify available quantities.",
+      "Switch to Movement history to trace PO receipts, SO deliveries, returns, and stock transfers with signed quantities.",
+      "Click Transfer stock (or Transfer on any positive balance row) to move stock within the active PT or across PTs (Owner/Admin).",
+    ],
+    tips: [
+      "Admin Unit accounts can transfer stock between sites/warehouses within their active PT; cross-PT transfers require Owner or Admin access.",
+      "Negative balances appear honestly when Sales Order deliveries are recorded before opening stock or Purchase Order receipts.",
+      "Each transfer carries a unique UUID reference so retrying the same request never duplicates the movement.",
+    ],
+  },
   orders: {
     title: "Purchase Order Guide",
     audience: "Admin Unit, Approver, Finance & Owner",

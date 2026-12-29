@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
 const empty: never[] = []
 const skeletonWidths = ["w-3/4", "w-2/3", "w-5/6", "w-1/2", "w-3/5"]
 
-export function DataTable<T extends { id: number }>({
+export function DataTable<T extends { id: string | number }>({
   rows,
   columns,
   loading = false,
