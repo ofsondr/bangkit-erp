@@ -7,6 +7,7 @@ use Database\Seeders\DemoTransactionsSeeder;
 use Database\Seeders\OrderToCashDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class DemoSeedersTest extends TestCase
@@ -15,18 +16,19 @@ class DemoSeedersTest extends TestCase
 
     public function test_demo_seeders_create_four_real_entities_and_idempotent_transactions(): void
     {
-        putenv('BANGKIT_DEMO_PASSWORD=DemoPassword123!');
+        $this->seed(DemoSeeder::class);
+        $this->seed(DemoTransactionsSeeder::class);
+        $this->seed(DemoTransactionsSeeder::class);
+        $this->seed(OrderToCashDemoSeeder::class);
+        $this->seed(OrderToCashDemoSeeder::class);
+        $this->assertDatabaseCount('sales_orders', 1);
+        $this->assertDatabaseHas('sales_invoices', ['total_amount' => 175000, 'paid_amount' => 50000]);
 
-        try {
-            $this->seed(DemoSeeder::class);
-            $this->seed(DemoTransactionsSeeder::class);
-            $this->seed(DemoTransactionsSeeder::class);
-            $this->seed(OrderToCashDemoSeeder::class);
-            $this->seed(OrderToCashDemoSeeder::class);
-            $this->assertDatabaseCount('sales_orders', 1);
-            $this->assertDatabaseHas('sales_invoices', ['total_amount' => 175000, 'paid_amount' => 50000]);
-        } finally {
-            putenv('BANGKIT_DEMO_PASSWORD');
+        $this->assertDatabaseHas('users', ['email' => 'superuser@bangkit.example', 'role' => 'SUPERADMIN', 'business_unit_id' => null]);
+        $this->assertDatabaseHas('users', ['email' => 'owner@bangkit.example', 'role' => 'OWNER']);
+        $this->assertDatabaseCount('users', 11);
+        foreach (DB::table('users')->pluck('password') as $hash) {
+            $this->assertTrue(Hash::check('superadmin', $hash));
         }
 
         $this->assertSame([

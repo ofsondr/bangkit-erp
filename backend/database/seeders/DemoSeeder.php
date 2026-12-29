@@ -15,14 +15,9 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('DemoSeeder memerlukan database lokal yang belum memiliki Business Unit.');
         }
 
-        $password = getenv('BANGKIT_DEMO_PASSWORD') ?: $this->command?->secret('Kata sandi akun demo (minimal 12 karakter)');
-        if (! is_string($password) || strlen($password) < 12) {
-            throw new RuntimeException('Kata sandi demo minimal 12 karakter.');
-        }
-
-        DB::transaction(function () use ($password): void {
+        DB::transaction(function (): void {
             $now = now();
-            $hash = Hash::make($password);
+            $hash = Hash::make('superadmin');
             $units = [
                 'BSSP' => [
                     'name' => 'PT Bangkit Setia Sentosa Primatama',
@@ -111,6 +106,15 @@ class DemoSeeder extends Seeder
             }
 
             DB::table('users')->insert([
+                [
+                    'name' => 'Superuser',
+                    'email' => 'superuser@bangkit.example',
+                    'role' => 'SUPERADMIN',
+                    'business_unit_id' => null,
+                    'password' => $hash,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
                 [
                     'name' => 'Owner Holding',
                     'email' => 'owner@bangkit.example',
