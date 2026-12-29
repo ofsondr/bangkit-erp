@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Procurement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -41,6 +42,26 @@ class ProcureToPayTest extends TestCase
             'sku' => 'P01', 'name' => 'Pakan', 'category' => 'FEED', 'default_uom' => 'Sak',
         ]);
         $this->term = DB::table('payment_terms')->insertGetId(['name' => 'Net 30', 'days' => 30]);
+    }
+
+    public function test_tax_defaults_overrides_and_partial_invoice_rounding(): void
+    {
+        $unit = DB::table('business_units')->find($this->units['PTA']);
+        $actor = $this->account('ADMIN_UNIT', 'PTA');
+        $service = app(Procurement::class);
+        $payload = ['vendor_id' => $this->vendor, 'payment_term_id' => $this->term,
+            'order_date' => '2026-12-01', 'items' => [['item_id' => $this->item, 'qty' => 1,
+                'uom' => 'Sak', 'unit_price' => '120', 'tax_code' => 'STANDARD']]];
+        $this->actingAs($actor)->postJson('/api/v1/purchase-orders', $payload, $this->headers('PTA'))->assertUnprocessable();
+        $payload['items'][0]['tax_reason'] = 'Feed supplement outside exemption';
+        $id = $service->createOrder($unit, $actor, $payload);
+        $this->assertDatabaseHas('purchase_order_items', ['purchase_order_id' => $id, 'dpp' => 110, 'tax_amount' => 13.2]);
+        DB::table('purchase_orders')->where('id', $id)->update(['status' => 'APPROVED']);
+        foreach (['50.00', '83.20'] as $index => $gross) {
+            $service->invoice($unit, $id, ['invoice_number' => 'T'.$index, 'invoice_date' => '2026-12-01', 'total_amount' => $gross]);
+        }
+        $this->assertEquals(13.2, DB::table('vendor_invoices')->where('purchase_order_id', $id)->sum('tax_amount'));
+        $this->assertEquals(110, DB::table('vendor_invoices')->where('purchase_order_id', $id)->sum('dpp'));
     }
 
     public function test_numbering_respects_unit_format_and_period_and_scopes_order_lists(): void
@@ -90,6 +111,29 @@ class ProcureToPayTest extends TestCase
         $this->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'cancel'], $b)->assertNotFound();
         $this->actingAs($adminA)->getJson("/api/v1/intercompany-inbox/{$id}", $a)->assertNotFound();
         $this->assertDatabaseHas('audit_logs', ['auditable_id' => $id, 'action' => 'APPROVED', 'user_id' => $approvalD->id]);
+    }
+
+    public function test_sales_invoice_override_and_tax_month_are_scoped_to_the_entity(): void
+    {
+        $headers = $this->headers('PTA');
+        $this->actingAs($this->account('ADMIN_UNIT', 'PTA'));
+        $customer = $this->postJson('/api/v1/customers', ['name' => 'Customer'], $headers)->assertCreated()->json('data.id');
+        $date = ['date' => '2026-11-30'];
+        $order = $this->postJson('/api/v1/sales-orders', $date + ['customer_id' => $customer, 'items' => [
+            ['item_id' => $this->item, 'qty' => 1, 'unit_price' => 120, 'uom' => 'Sak'],
+        ]], $headers)->assertCreated()->json('data.id');
+        $line = DB::table('sales_order_items')->where('sales_order_id', $order)->firstOrFail();
+        $this->assertSame('EXEMPT', $line->tax_code);
+        $shipment = $this->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $headers)->assertCreated()->json('data.id');
+        $invoice = $this->postJson("/api/v1/shipments/{$shipment}/sales-invoices", $date + [
+            'due_date' => '2026-12-30', 'tax_invoice_date' => '2026-12-01', 'tax_invoice_number' => 'DEMO-1',
+            'tax_overrides' => [['sales_order_item_id' => $line->id, 'tax_code' => 'LUXURY', 'tax_reason' => 'Test classification']],
+        ], $headers)->assertCreated()->json('data');
+        $this->assertEquals(14.4, $invoice['tax_amount']);
+        $this->assertEquals(134.4, $invoice['total_amount']);
+        $this->assertEquals(120, $invoice['dpp']);
+        $this->getJson('/api/v1/closing/report?period=2026-12', $headers)->assertOk()->assertJsonPath('vat.net', '14.40');
+        $this->getJson('/api/v1/closing/report?period=2026-11', $headers)->assertOk()->assertJsonPath('vat.net', '0.00');
     }
 
     public function test_external_sale_can_be_returned_in_full_before_invoicing(): void

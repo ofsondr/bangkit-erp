@@ -78,7 +78,7 @@ class Procurement
                 ]);
             }
 
-            [$items, $subtotal, $tax, $total] = $this->calculateLines($data['items'], $data['tax_amount'] ?? '0.00');
+            [$items, $subtotal, $tax, $total] = $this->calculateLines($data['items']);
             unset($data['items']);
 
             $order = [
@@ -116,7 +116,7 @@ class Procurement
             $vendor = $this->resolveVendor($unit, (int) $data['vendor_id']);
             $this->assertPaymentTerm((int) $data['payment_term_id']);
 
-            [$items, $subtotal, $tax, $total] = $this->calculateLines($data['items'], $data['tax_amount'] ?? '0.00');
+            [$items, $subtotal, $tax, $total] = $this->calculateLines($data['items']);
             unset($data['items'], $data['resubmit']);
 
             $nextStatus = $resubmit ? 'PENDING_APPROVAL' : 'DRAFT';
@@ -267,6 +267,58 @@ class Procurement
                 $this->invalid('total_amount', 'The invoice amount exceeds the remaining purchase order amount.');
             }
 
+            $lines = DB::table('purchase_order_items')->where('purchase_order_id', $orderId)->orderBy('id')->get();
+            $allocations = collect($data['allocations'] ?? [])->keyBy('purchase_order_item_id');
+            unset($data['allocations']);
+            if ($lines->isNotEmpty() && $lines->every(fn ($line) => $line->tax_code !== null)) {
+                $prior = [];
+                foreach ((clone $invoices)->where('purchase_order_id', $orderId)->pluck('tax_lines') as $snapshot) {
+                    foreach (json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR) as $part) {
+                        $key = $part['purchase_order_item_id'];
+                        $prior[$key] = bcadd($prior[$key] ?? '0', (string) $part['gross'], 2);
+                    }
+                }
+                $full = bccomp(bcadd((string) $billed, (string) $data['total_amount'], 2), (string) $order->total_amount, 2) === 0;
+                if (! $full && $lines->count() > 1 && $allocations->isEmpty()) {
+                    $this->invalid('allocations', 'Specify billed gross amounts per PO line for a partial mixed invoice.');
+                }
+                $parts = [];
+                $sum = '0';
+                foreach ($lines as $line) {
+                    $gross = bcadd((string) $line->subtotal, (string) $line->tax_amount, 2);
+                    $before = $prior[$line->id] ?? '0';
+                    $amount = $allocations->isNotEmpty() ? ($allocations->get($line->id)['gross'] ?? '0')
+                        : ($full ? bcsub($gross, $before, 2) : $data['total_amount']);
+                    if (bccomp((string) $amount, '0', 2) === 0) {
+                        continue;
+                    }
+                    $after = bcadd($before, (string) $amount, 2);
+                    if (bccomp($after, $gross, 2) > 0) {
+                        $this->invalid('allocations', 'Billed amount exceeds the remaining PO line.');
+                    }
+                    $share = static fn ($value, $position) => bcdiv(bcadd(bcmul((string) $value, $position, 4), bcmul($gross, '0.005', 5), 5), $gross, 2);
+                    $part = ['purchase_order_item_id' => $line->id, 'item_id' => $line->item_id,
+                        'tax_code' => $line->tax_code, 'tax_reason' => $line->tax_reason, 'gross' => (string) $amount,
+                        'tax_amount' => bcsub($share($line->tax_amount, $after), $share($line->tax_amount, $before), 2),
+                        'dpp' => bcsub($share($line->dpp, $after), $share($line->dpp, $before), 2)];
+                    $allocation = $allocations->get($line->id);
+                    if (isset($allocation['tax_code'])) {
+                        $part['subtotal'] = $allocation['subtotal'];
+                        $part['tax_reason'] = $allocation['tax_reason'];
+                        $part = IndonesianVat::amounts($part, $allocation['tax_code']);
+                        if (bccomp(bcadd((string) $part['subtotal'], $part['tax_amount'], 2), (string) $amount, 2) !== 0) {
+                            $this->invalid('allocations', 'Tax override must reconcile to the billed gross amount.');
+                        }
+                    }
+                    $parts[] = $part;
+                    $sum = bcadd($sum, (string) $amount, 2);
+                }
+                if (bccomp($sum, (string) $data['total_amount'], 2) !== 0 || $allocations->keys()->diff($lines->pluck('id'))->isNotEmpty()) {
+                    $this->invalid('allocations', 'Allocation must match this purchase order and the invoice total.');
+                }
+                $data += IndonesianVat::invoiceFields($parts);
+            }
+
             $days = DB::table('payment_terms')->where('id', $order->payment_term_id)->value('days');
 
             return $this->insert('vendor_invoices', [
@@ -374,17 +426,19 @@ class Procurement
     /**
      * @return array{0: array<int, array<string, mixed>>, 1: string, 2: string, 3: string}
      */
-    private function calculateLines(array $items, string $taxInput): array
+    private function calculateLines(array $items): array
     {
         $subtotal = '0.00';
+        $tax = '0.00';
 
         foreach ($items as &$item) {
             $item['subtotal'] = bcadd(bcmul((string) $item['qty'], (string) $item['unit_price'], 4), '0.005', 2);
+            $item = IndonesianVat::line($item);
+            $tax = bcadd($tax, $item['tax_amount'], 2);
             $subtotal = bcadd($subtotal, $item['subtotal'], 2);
         }
         unset($item);
 
-        $tax = (string) $taxInput;
         $total = bcadd($subtotal, $tax, 2);
         if (bccomp($total, '9999999999999.99', 2) > 0) {
             $this->invalid('items', 'The purchase order total exceeds the supported amount.');

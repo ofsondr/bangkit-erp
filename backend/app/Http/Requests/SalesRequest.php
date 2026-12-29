@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\IndonesianVat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,11 +24,19 @@ class SalesRequest extends FormRequest
         return match ($this->route()->getName()) {
             'customer' => ['name' => 'required|string|max:150'],
             'order' => ['date' => $date, 'customer_id' => 'required|integer', 'items' => 'required|array|min:1|max:200',
-                'items.*' => 'array:item_id,qty,uom,unit_price', 'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
+                'items.*' => 'array:item_id,qty,uom,unit_price,tax_code,tax_reason', 'items.*.tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
+                'items.*.tax_reason' => 'nullable|string|max:255',
+                'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
                 'items.*.qty' => 'required|numeric|decimal:0,2|gt:0|max:9999999999.99', 'items.*.uom' => 'required|string|max:20', 'items.*.unit_price' => $money],
             'ship' => ['site' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'warehouse' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'date' => $date],
             'sale-return' => ['date' => $date, 'reason' => 'required|string|max:255'],
-            'invoice' => ['date' => $date, 'due_date' => [...$date, 'after_or_equal:date']],
+            'invoice' => [
+                'tax_overrides' => 'sometimes|list|min:1|max:200',
+                'tax_overrides.*' => 'array:sales_order_item_id,tax_code,tax_reason',
+                'tax_overrides.*.sales_order_item_id' => 'required|integer|distinct',
+                'tax_overrides.*.tax_code' => ['required', Rule::in(IndonesianVat::CODES)],
+                'tax_overrides.*.tax_reason' => 'required|string|max:255',
+                'tax_invoice_date' => 'nullable|date_format:Y-m-d', 'tax_invoice_number' => 'nullable|string|max:60', 'date' => $date, 'due_date' => [...$date, 'after_or_equal:date']],
             'receipt' => ['date' => $date, 'amount' => $money],
             default => ['date' => $date],
         };

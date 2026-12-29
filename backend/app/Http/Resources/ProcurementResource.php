@@ -14,7 +14,11 @@ class ProcurementResource extends JsonResource
             'attachment_path', 'proof_path', 'raw_payload', 'bank_info', 'bank_account',
         ]);
 
-        foreach (['subtotal', 'tax_amount', 'total_amount', 'paid_amount', 'amount', 'qty', 'qty_received', 'unit_price', 'balance'] as $field) {
+        if (isset($data['tax_lines'])) {
+            $data['tax_lines'] = json_decode($data['tax_lines'], true, flags: JSON_THROW_ON_ERROR);
+        }
+
+        foreach (['dpp', 'subtotal', 'tax_amount', 'total_amount', 'paid_amount', 'amount', 'qty', 'qty_received', 'unit_price', 'balance'] as $field) {
             if (isset($data[$field])) {
                 $data[$field] = (string) $data[$field];
             }

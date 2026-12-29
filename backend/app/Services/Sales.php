@@ -37,7 +37,7 @@ class Sales
                     $key = ['business_unit_id' => $unit->id, 'linked_business_unit_id' => $buyer->id];
                     DB::table('customers')->upsert([[...$key, 'name' => $buyer->name, 'created_at' => now(), 'updated_at' => now()]], array_keys($key), ['name']);
                     $customer = DB::table('customers')->where($key)->value('id');
-                    $lines = DB::table('purchase_order_items')->where('purchase_order_id', $id)->get(['item_id', 'qty', 'uom', 'unit_price', 'subtotal'])->map(fn ($line) => (array) $line);
+                    $lines = DB::table('purchase_order_items')->where('purchase_order_id', $id)->get(['item_id', 'qty', 'uom', 'unit_price', 'subtotal', 'tax_code', 'dpp', 'tax_amount', 'tax_reason'])->map(fn ($line) => (array) $line);
                     $source = $id;
                     $tax = BigDecimal::of((string) $po->tax_amount);
                 } else {
@@ -46,8 +46,13 @@ class Sales
                     $lines = collect($data['items'])->map(function ($line) {
                         $line['subtotal'] = (string) BigDecimal::of((string) $line['qty'])->multipliedBy((string) $line['unit_price'])->toScale(2, RoundingMode::HalfUp);
 
-                        return $line;
+                        return IndonesianVat::line($line);
                     });
+                }
+                if ($source === null) {
+                    foreach ($lines as $line) {
+                        $tax = $tax->plus($line['tax_amount']);
+                    }
                 }
                 $total = $tax;
                 foreach ($lines as $line) {
@@ -87,6 +92,28 @@ class Sales
                 } elseif (! $shipment) {
                     $fields['total_amount'] = $scoped('sales_orders')->find($parent->sales_order_id)->total_amount;
                     $fields['due_date'] = $data['due_date'];
+                    $lines = DB::table('sales_order_items')->where('sales_order_id', $parent->sales_order_id)->orderBy('id')->get();
+                    $overrides = collect($data['tax_overrides'] ?? [])->keyBy('sales_order_item_id');
+                    abort_if($overrides->keys()->diff($lines->pluck('id'))->isNotEmpty(), 422, 'Tax override must belong to this sale.');
+                    abort_if($overrides->isNotEmpty() && $lines->contains(fn ($line) => $line->tax_code === null), 422, 'Unclassified legacy sale.');
+                    if ($lines->isNotEmpty() && $lines->every(fn ($line) => $line->tax_code !== null)) {
+                        $parts = [];
+                        $net = '0.00';
+                        foreach ($lines as $line) {
+                            $part = (array) $line;
+                            if ($override = $overrides->get($line->id)) {
+                                $part['tax_reason'] = $override['tax_reason'];
+                                $part = IndonesianVat::amounts($part, $override['tax_code']);
+                            }
+                            $parts[] = $part;
+                            $net = bcadd($net, (string) $line->subtotal, 2);
+                        }
+                        $fields += IndonesianVat::invoiceFields($parts);
+                        $fields['total_amount'] = bcadd($net, $fields['tax_amount'], 2);
+                        abort_if(bccomp($fields['total_amount'], '9999999999999.99', 2) > 0, 422, 'Invoice exceeds supported range.');
+                    }
+                    $fields['tax_invoice_number'] = $data['tax_invoice_number'] ?? null;
+                    $fields['tax_invoice_date'] = $data['tax_invoice_date'] ?? null;
                 }
                 $type = match ($action) {
                     'ship' => 'DO','sale-return' => 'RT',default => 'AR'

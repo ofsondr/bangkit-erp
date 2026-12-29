@@ -190,6 +190,7 @@ class DemoSeeder extends Seeder
                     'sku' => $sku,
                     'name' => $name,
                     'category' => $category,
+                    'tax_code' => in_array($category, ['FEED', 'DOC', 'LIVE_BIRD', 'SBB_SBL'], true) ? 'EXEMPT' : 'STANDARD',
                     'default_uom' => $uom,
                     'created_at' => $now,
                     'updated_at' => $now,

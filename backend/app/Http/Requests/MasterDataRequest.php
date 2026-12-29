@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\IndonesianVat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -33,6 +34,7 @@ class MasterDataRequest extends FormRequest
             'admin.items.store' => [
                 'sku' => ['required', 'string', 'max:50', Rule::unique('items', 'sku')],
                 'name' => ['required', 'string', 'max:150'],
+                'tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
                 'category' => ['required', Rule::in(['FEED', 'DOC', 'OVK', 'LIVE_BIRD', 'SBB_SBL', 'PACKAGING', 'LOGISTICS', 'OTHER'])],
                 'default_uom' => ['required', Rule::in(['Sak', 'Kg', 'Box', 'Ekor', 'Pcs', 'Trip'])],
                 'is_active' => ['sometimes', 'boolean'],
@@ -40,6 +42,7 @@ class MasterDataRequest extends FormRequest
             'admin.items.update' => [
                 'sku' => ['required', 'string', 'max:50', Rule::unique('items', 'sku')->ignore($this->route('item'))],
                 'name' => ['required', 'string', 'max:150'],
+                'tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
                 'category' => ['required', Rule::in(['FEED', 'DOC', 'OVK', 'LIVE_BIRD', 'SBB_SBL', 'PACKAGING', 'LOGISTICS', 'OTHER'])],
                 'default_uom' => ['required', Rule::in(['Sak', 'Kg', 'Box', 'Ekor', 'Pcs', 'Trip'])],
                 'is_active' => ['sometimes', 'boolean'],

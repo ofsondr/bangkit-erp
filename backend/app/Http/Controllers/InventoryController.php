@@ -62,7 +62,19 @@ class InventoryController extends Controller
         $query = DB::table('closing_entries')->where('business_unit_id', $request->attributes->get('businessUnit')->id)
             ->whereBetween('entry_date', [$start->toDateString(), $start->endOfMonth()->toDateString()]);
 
-        return ['period' => $data['period'], 'totals' => (clone $query)->select('kind', 'debit', 'credit')->selectRaw('SUM(amount) AS amount')->groupBy('kind', 'debit', 'credit')->get(),
+        $vat = fn ($table, $date) => DB::table($table)
+            ->where('business_unit_id', $request->attributes->get('businessUnit')->id)
+            ->whereBetween(DB::raw("COALESCE(tax_invoice_date, $date)"), [$start->toDateString(), $start->endOfMonth()->toDateString()]);
+        $sales = $vat('sales_invoices', 'date');
+        $purchases = $vat('vendor_invoices', 'invoice_date');
+        $output = (string) (clone $sales)->sum('tax_amount');
+        $input = (string) (clone $purchases)->where('input_tax_creditable', true)->sum('tax_amount');
+
+        return ['vat' => ['output' => $output, 'input_creditable' => $input,
+            'input_total' => (string) (clone $purchases)->sum('tax_amount'),
+            'net' => bcsub($output, $input, 2),
+            'unclassified_invoices' => $sales->whereNull('tax_amount')->count() + $purchases->whereNull('tax_amount')->count()],
+            'period' => $data['period'], 'totals' => (clone $query)->select('kind', 'debit', 'credit')->selectRaw('SUM(amount) AS amount')->groupBy('kind', 'debit', 'credit')->get(),
             'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString()];
     }
 }

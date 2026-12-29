@@ -51,7 +51,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'PARTIAL',
                     'legacy_ref' => 'MAC-BSSP-26-0811',
                     'notes' => 'Pengiriman pakan fase starter & finisher untuk Kandang Cileungsi Blok A.',
-                    'tax' => '0.00',
                     'with_pr' => true,
                     'lines' => [
                         ['FEED-BR1', '300', 'Sak', '415000'],
@@ -67,7 +66,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'OPEN',
                     'legacy_ref' => null,
                     'notes' => 'Chick-in siklus Desember Kandang 3, wajib sertifikat kesehatan DOC.',
-                    'tax' => '0.00',
                     'with_pr' => false,
                     'lines' => [
                         ['DOC-FS', '120', 'Box', '680000'],
@@ -82,7 +80,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'RECEIPT_PARTIAL',
                     'legacy_ref' => null,
                     'notes' => 'Pengadaan plastik vacuum ukuran 1 kg dan karton master cold storage.',
-                    'tax' => '2112000.00',
                     'with_pr' => false,
                     'lines' => [
                         ['PACK-VAC', '400', 'Box', '48000'],
@@ -97,7 +94,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'OPEN',
                     'legacy_ref' => null,
                     'notes' => 'Armada truk pendingin suhu -18C untuk pengiriman karkas ke hub distribusi.',
-                    'tax' => '0.00',
                     'with_pr' => false,
                     'lines' => [
                         ['LOG-COLD', '18', 'Trip', '1850000'],
@@ -112,7 +108,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'PAID',
                     'legacy_ref' => 'MAC-BSSP-26-0794',
                     'notes' => 'Stok vaksin ND-IB dan suplemen elektrolit kandang.',
-                    'tax' => '1732500.00',
                     'with_pr' => false,
                     'lines' => [
                         ['OVK-NDIB', '350', 'Pcs', '45000'],
@@ -127,7 +122,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'PARTIAL',
                     'legacy_ref' => null,
                     'notes' => 'PO Intercompany suplai karkas SBB dan SBL untuk kontrak HORECA Jabodetabek.',
-                    'tax' => '0.00',
                     'with_pr' => false,
                     'lines' => [
                         ['SBB', '2000', 'Kg', '33500'],
@@ -143,7 +137,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'OPEN',
                     'legacy_ref' => null,
                     'notes' => 'PO Intercompany panen Live Bird ukuran 1.4-1.6 kg untuk pasar induk.',
-                    'tax' => '0.00',
                     'with_pr' => false,
                     'lines' => [
                         ['LIVE-BIRD', '1400', 'Ekor', '24500'],
@@ -158,7 +151,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'APPROVED_ONLY',
                     'legacy_ref' => null,
                     'notes' => 'PO Intercompany persiapan stok SBL potongan supermarket minggu depan.',
-                    'tax' => '0.00',
                     'with_pr' => false,
                     'lines' => [
                         ['SBL', '1200', 'Kg', '36800'],
@@ -173,7 +165,6 @@ class DemoTransactionsSeeder extends Seeder
                     'state' => 'PENDING',
                     'legacy_ref' => null,
                     'notes' => 'Menunggu persetujuan Manager RPA untuk penambahan stok karton ekspor.',
-                    'tax' => '0.00',
                     'with_pr' => false,
                     'lines' => [
                         ['PACK-VAC', '250', 'Box', '48000'],
@@ -228,7 +219,6 @@ class DemoTransactionsSeeder extends Seeder
                     'order_date' => $orderDate->toDateString(),
                     'expected_delivery_date' => $orderDate->addDays(4)->toDateString(),
                     'legacy_po_ref' => $scenario['legacy_ref'],
-                    'tax_amount' => $scenario['tax'],
                     'notes' => $tag,
                     'items' => $orderItems,
                 ]);
@@ -260,6 +250,9 @@ class DemoTransactionsSeeder extends Seeder
                 $total = (string) DB::table('purchase_orders')->where('id', $order)->value('total_amount');
                 $invoice = $procurement->invoice($unit, $order, [
                     'invoice_number' => 'INV/'.$scenario['ref'],
+                    'input_tax_creditable' => true,
+                    'tax_invoice_date' => $invoiceDate->toDateString(),
+                    'tax_invoice_number' => 'DEMO/'.$scenario['ref'],
                     'invoice_date' => $invoiceDate->toDateString(),
                     'total_amount' => $total,
                 ]);

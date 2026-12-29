@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\IndonesianVat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,9 @@ class ProcurementRequest extends FormRequest
             'tax_amount' => ['sometimes', 'required', ...$money],
             'notes' => ['nullable', 'string', 'max:4000'],
             'items' => ['required', 'list', 'min:1', 'max:100'],
-            'items.*' => ['required', 'array:item_id,qty,uom,unit_price,description'],
+            'items.*' => ['required', 'array:item_id,qty,uom,unit_price,tax_code,tax_reason,description'],
+            'items.*.tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
+            'items.*.tax_reason' => 'nullable|string|max:255',
             'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
             'items.*.qty' => ['required', ...$quantity],
             'items.*.uom' => ['required', $uom],
@@ -66,7 +69,15 @@ class ProcurementRequest extends FormRequest
                 'items.*.qty_received' => ['required', ...$quantity],
             ],
             'invoices.store' => [
-                'invoice_number' => ['required', 'string', 'max:100'],
+                'allocations' => 'sometimes|list|min:1|max:100',
+                'allocations.*' => 'array:purchase_order_item_id,gross,tax_code,tax_reason,subtotal',
+                'allocations.*.purchase_order_item_id' => 'required|integer|distinct',
+                'allocations.*.tax_code' => ['sometimes', Rule::in(IndonesianVat::CODES)],
+                'allocations.*.tax_reason' => 'required_with:allocations.*.tax_code|string|max:255',
+                'allocations.*.subtotal' => ['required_with:allocations.*.tax_code', ...$money],
+                'allocations.*.gross' => ['required', 'min:0.01', ...$money],
+                'input_tax_creditable' => 'sometimes|boolean',
+                'tax_invoice_date' => 'nullable|date_format:Y-m-d', 'tax_invoice_number' => 'nullable|string|max:60', 'invoice_number' => ['required', 'string', 'max:100'],
                 'invoice_date' => ['required', 'date_format:Y-m-d'],
                 'total_amount' => ['required', 'min:0.01', ...$money],
                 'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
