@@ -1,0 +1,619 @@
+import { useEffect } from "react"
+import { Plus, Save, Send, Trash2 } from "reicon-react"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import type { MasterData } from "@/features/master-data/queries"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { FormCurrencyInput } from "@/components/layout/CurrencyInput"
+import { FormDatePicker } from "@/components/layout/DatePicker"
+import { FormSelect } from "@/components/layout/OptionSelect"
+import { InfoTooltip } from "@/components/layout/PageGuide"
+import { Separator } from "@/components/ui/separator"
+import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useFieldArray, useForm, useWatch } from "react-hook-form"
+import { z } from "zod"
+import { Button } from "@/components/ui/button"
+import { ErrorMessage } from "@/components/layout/feedback"
+import { rupiah, today, unitLabel } from "@/utils/format"
+import {
+  type Order,
+  type PurchaseRequest,
+  type PurchaseRequestDetail,
+  useSave,
+  useUnitData,
+} from "./queries"
+
+const units = ["Sak", "Kg", "Box", "Ekor", "Pcs", "Trip"] as const
+const price = z
+  .string()
+  .regex(
+    /^\d{1,13}(\.\d{1,2})?$/,
+    "Enter an amount with up to two decimal places."
+  )
+const formSchema = z.object({
+  vendor_id: z.string(),
+  payment_term_id: z.string(),
+  purchase_request_id: z.string(),
+  order_date: z.iso.date(),
+  expected_delivery_date: z.string(),
+  legacy_po_ref: z.string().max(60),
+  notes: z.string().max(4000),
+  tax_amount: price,
+  items: z
+    .array(
+      z.object({
+        item_id: z.string().min(1, "Select an item."),
+        qty: z
+          .string()
+          .regex(/^\d{1,10}(\.\d{1,2})?$/, "Enter a valid quantity.")
+          .refine(
+            (value) => Number(value) > 0,
+            "The quantity must be greater than zero."
+          ),
+        uom: z.enum(units),
+        unit_price: price,
+      })
+    )
+    .min(1),
+})
+
+type Fields = z.infer<typeof formSchema>
+const defaultLine: Fields["items"][number] = {
+  item_id: "",
+  qty: "1",
+  uom: "Kg",
+  unit_price: "0",
+}
+
+function parseScaled(value: string) {
+  if (!/^\d{1,13}(\.\d{1,2})?$/.test(value)) return 0n
+  const [whole, fraction = ""] = value.split(".")
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"))
+}
+
+function lineSubtotalCents(qty: string, unitPrice: string) {
+  const scaled = parseScaled(qty) * parseScaled(unitPrice)
+  return (scaled + 50n) / 100n
+}
+
+function centsToDecimal(cents: bigint) {
+  return `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`
+}
+
+export function OrderForm({
+  unit,
+  master,
+  requests,
+  onSaved,
+  request = false,
+  duplicateFrom,
+  reviseOrder,
+}: {
+  unit: number
+  master: MasterData
+  requests: PurchaseRequest[]
+  onSaved: (id: number) => void
+  request?: boolean
+  duplicateFrom?: Order | null
+  reviseOrder?: Order | null
+}) {
+  const save = useSave(unit)
+  const seed = reviseOrder ?? duplicateFrom ?? null
+  const isRevising = Boolean(reviseOrder)
+
+  const itemOptions = master.items.map((item) => ({
+    value: String(item.id),
+    label: item.name,
+  }))
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<Fields>({
+    resolver: zodResolver(
+      request
+        ? formSchema
+        : formSchema.superRefine((values, context) => {
+            if (!values.vendor_id)
+              context.addIssue({
+                code: "custom",
+                path: ["vendor_id"],
+                message: "Select a vendor.",
+              })
+            if (!values.payment_term_id)
+              context.addIssue({
+                code: "custom",
+                path: ["payment_term_id"],
+                message: "Select payment terms.",
+              })
+          })
+    ),
+    defaultValues: {
+      vendor_id: seed?.vendor_id ? String(seed.vendor_id) : "",
+      payment_term_id: seed?.payment_term_id
+        ? String(seed.payment_term_id)
+        : "",
+      purchase_request_id: "none",
+      order_date: isRevising && seed?.order_date ? seed.order_date : today(),
+      expected_delivery_date:
+        isRevising && seed?.expected_delivery_date
+          ? seed.expected_delivery_date
+          : "",
+      legacy_po_ref: isRevising ? (seed?.legacy_po_ref ?? "") : "",
+      notes: seed?.notes ?? "",
+      tax_amount: seed?.tax_amount ?? "0",
+      items: seed?.items.length
+        ? seed.items.map((line) => ({
+            item_id: String(line.item_id),
+            qty: line.qty,
+            uom: units.find((entry) => entry === line.uom) ?? "Kg",
+            unit_price: line.unit_price,
+          }))
+        : [defaultLine],
+    },
+  })
+  const { fields, append, remove, replace } = useFieldArray({
+    name: "items",
+    control,
+  })
+  const selectedPrId = useWatch({ control, name: "purchase_request_id" })
+  const watchedItems = useWatch({ control, name: "items" })
+  const watchedTax = useWatch({ control, name: "tax_amount" })
+
+  const activePrId =
+    !request && !isRevising && selectedPrId && selectedPrId !== "none"
+      ? Number(selectedPrId)
+      : null
+  const prDetail = useUnitData<{ data: PurchaseRequestDetail }>(
+    unit,
+    `/purchase-requests/${activePrId}`,
+    1,
+    activePrId !== null
+  )
+
+  useEffect(() => {
+    const detail = prDetail.data?.data
+    if (!detail || !detail.items.length) return
+    replace(
+      detail.items.map((line) => ({
+        item_id: String(line.item_id),
+        qty: line.qty,
+        uom: units.find((entry) => entry === line.uom) ?? "Kg",
+        unit_price: "0",
+      }))
+    )
+    if (detail.notes) {
+      setValue("notes", detail.notes)
+    }
+  }, [prDetail.data, replace, setValue])
+
+  const subtotalCents = watchedItems.reduce(
+    (sum, line) => sum + lineSubtotalCents(line.qty ?? "", line.unit_price ?? ""),
+    0n
+  )
+  const taxCents = parseScaled(watchedTax ?? "")
+  const totalCents = subtotalCents + taxCents
+
+  function submitOrder(values: Fields, resubmit = false) {
+    const items = values.items.map(({ item_id, qty, uom, unit_price }) => ({
+      item_id: Number(item_id),
+      qty,
+      uom,
+      ...(request ? {} : { unit_price }),
+    }))
+
+    if (isRevising && reviseOrder) {
+      save.mutate(
+        {
+          path: `/purchase-orders/${reviseOrder.id}`,
+          method: "put",
+          body: {
+            vendor_id: Number(values.vendor_id),
+            payment_term_id: Number(values.payment_term_id),
+            order_date: values.order_date,
+            expected_delivery_date: values.expected_delivery_date || null,
+            legacy_po_ref: values.legacy_po_ref || null,
+            tax_amount: values.tax_amount,
+            notes: values.notes || null,
+            resubmit,
+            items,
+          },
+        },
+        { onSuccess: (result) => onSaved(result.data.id) }
+      )
+      return
+    }
+
+    const body = request
+      ? { request_date: values.order_date, notes: values.notes, items }
+      : {
+          ...values,
+          vendor_id: Number(values.vendor_id),
+          payment_term_id: Number(values.payment_term_id),
+          purchase_request_id:
+            values.purchase_request_id !== "none" && values.purchase_request_id
+              ? Number(values.purchase_request_id)
+              : null,
+          expected_delivery_date: values.expected_delivery_date || null,
+          items,
+        }
+    save.mutate(
+      { path: request ? "/purchase-requests" : "/purchase-orders", body },
+      { onSuccess: (result) => onSaved(result.data.id) }
+    )
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          {request
+            ? "Draft Purchase Request"
+            : isRevising
+              ? `Revise ${reviseOrder?.po_number}`
+              : duplicateFrom
+                ? `Duplicate from ${duplicateFrom.po_number}`
+                : "Draft Purchase Order"}
+        </CardTitle>
+        <CardDescription>
+          {request
+            ? "Create an internal purchasing request for operational approval."
+            : isRevising
+              ? "Update vendor, terms, or line items and save as draft or resubmit for approval."
+              : "Document numbering is generated automatically according to the active PT format."}
+        </CardDescription>
+      </CardHeader>
+      <form onSubmit={handleSubmit((values) => submitOrder(values, false))}>
+        <CardContent className="flex flex-col gap-6">
+          <FieldGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {!request && (
+              <>
+                <Field data-invalid={!!errors.vendor_id}>
+                  <FieldLabel className="inline-flex items-center gap-1.5">
+                    Vendor
+                    <InfoTooltip
+                      label="About vendor selection"
+                      text="Internal PT vendors appear automatically when creating a PO from PT Bangkit Mitra Unggas (Distribution)."
+                    />
+                  </FieldLabel>
+                  <FormSelect
+                    control={control}
+                    name="vendor_id"
+                    label="Vendor"
+                    placeholder="Select a vendor"
+                    options={master.vendors.map((vendor) => ({
+                      value: String(vendor.id),
+                      label:
+                        vendor.name +
+                        (vendor.is_internal ? " (Intercompany)" : ""),
+                    }))}
+                  />
+                  {errors.vendor_id && (
+                    <FieldError errors={[errors.vendor_id]} />
+                  )}
+                </Field>
+                <Field data-invalid={!!errors.payment_term_id}>
+                  <FieldLabel className="inline-flex items-center gap-1.5">
+                    Payment terms
+                    <InfoTooltip
+                      label="About payment terms"
+                      text="Used to calculate the invoice due date automatically (invoice date plus TOP days)."
+                    />
+                  </FieldLabel>
+                  <FormSelect
+                    control={control}
+                    name="payment_term_id"
+                    label="Payment terms"
+                    placeholder="Select payment terms"
+                    options={master.payment_terms.map((term) => ({
+                      value: String(term.id),
+                      label: term.name,
+                    }))}
+                  />
+                  {errors.payment_term_id && (
+                    <FieldError errors={[errors.payment_term_id]} />
+                  )}
+                </Field>
+                {!isRevising && (
+                  <Field>
+                    <FieldLabel className="inline-flex items-center gap-1.5">
+                      Request reference
+                      <InfoTooltip
+                        label="About request reference"
+                        text="Optional. Selecting an approved PR automatically fills the line items below and marks the PR as Converted."
+                      />
+                    </FieldLabel>
+                    <FormSelect
+                      control={control}
+                      name="purchase_request_id"
+                      label="Request reference"
+                      placeholder="No request"
+                      options={[
+                        { value: "none", label: "No request" },
+                        ...requests
+                          .filter((row) => row.status === "APPROVED")
+                          .map((row) => ({
+                            value: String(row.id),
+                            label: row.pr_number,
+                          })),
+                      ]}
+                    />
+                  </Field>
+                )}
+              </>
+            )}
+            <Field data-invalid={!!errors.order_date}>
+              <FieldLabel>Date</FieldLabel>
+              <FormDatePicker
+                control={control}
+                name="order_date"
+                label="Date"
+                placeholder="Select date"
+              />
+              {errors.order_date && <FieldError errors={[errors.order_date]} />}
+            </Field>
+            {!request && (
+              <>
+                <Field>
+                  <FieldLabel>Expected delivery</FieldLabel>
+                  <FormDatePicker
+                    control={control}
+                    name="expected_delivery_date"
+                    label="Expected delivery"
+                    placeholder="Optional delivery date"
+                    clearable
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel className="inline-flex items-center gap-1.5">
+                    Legacy PO number
+                    <InfoTooltip
+                      label="About legacy PO reference"
+                      text="Optional reference for open POs migrated from the previous Excel/Macro system at cut-off."
+                    />
+                  </FieldLabel>
+                  <Input
+                    placeholder="Optional cut-off reference"
+                    {...register("legacy_po_ref")}
+                    maxLength={60}
+                  />
+                </Field>
+              </>
+            )}
+          </FieldGroup>
+
+          <ErrorMessage error={prDetail.error} />
+          <Separator />
+
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <h3 className="text-sm font-semibold">Line items</h3>
+                <p className="text-xs text-muted-foreground">
+                  {fields.length} {fields.length === 1 ? "item" : "items"} in
+                  this draft
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={fields.length >= 100}
+                onClick={() => append(defaultLine)}
+              >
+                <Plus aria-hidden data-icon="inline-start" /> Add item
+              </Button>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {fields.map((field, index) => {
+                const lineError =
+                  errors.items?.[index]?.item_id?.message ??
+                  errors.items?.[index]?.qty?.message ??
+                  errors.items?.[index]?.unit_price?.message
+                const currentLine = watchedItems[index]
+                const currentSubtotal = lineSubtotalCents(
+                  currentLine?.qty ?? "",
+                  currentLine?.unit_price ?? ""
+                )
+
+                return (
+                  <div
+                    key={field.id}
+                    className="flex flex-col gap-3 rounded-lg border bg-muted/25 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        Item #{index + 1}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {!request && (
+                          <span className="text-xs font-medium text-foreground tabular-nums">
+                            {rupiah(centsToDecimal(currentSubtotal))}
+                          </span>
+                        )}
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Remove item ${index + 1}`}
+                          disabled={fields.length === 1}
+                          onClick={() => remove(index)}
+                        >
+                          <Trash2 aria-hidden className="text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                    <FieldGroup className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,3fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(8rem,1.4fr)]">
+                      <Field data-invalid={!!errors.items?.[index]?.item_id}>
+                        <FieldLabel>Item</FieldLabel>
+                        <FormSelect
+                          control={control}
+                          name={`items.${index}.item_id`}
+                          label="Item"
+                          placeholder="Select an item"
+                          options={itemOptions}
+                          afterChange={(value) => {
+                            const preferred = master.items.find(
+                              (item) => item.id === Number(value)
+                            )?.default_uom
+                            const known = units.find(
+                              (unit) => unit === preferred
+                            )
+                            if (known) setValue(`items.${index}.uom`, known)
+                          }}
+                        />
+                      </Field>
+                      <Field data-invalid={!!errors.items?.[index]?.qty}>
+                        <FieldLabel>Quantity</FieldLabel>
+                        <Input
+                          required
+                          inputMode="decimal"
+                          aria-invalid={!!errors.items?.[index]?.qty}
+                          {...register(`items.${index}.qty`)}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel>Unit</FieldLabel>
+                        <FormSelect
+                          control={control}
+                          name={`items.${index}.uom`}
+                          label="Unit of measure"
+                          options={units.map((unit) => ({
+                            value: unit,
+                            label: unitLabel(unit),
+                          }))}
+                        />
+                      </Field>
+                      {!request && (
+                        <Field
+                          data-invalid={!!errors.items?.[index]?.unit_price}
+                        >
+                          <FieldLabel>Unit price (IDR)</FieldLabel>
+                          <FormCurrencyInput
+                            control={control}
+                            name={`items.${index}.unit_price`}
+                            required
+                            placeholder="0"
+                            ariaLabel="Unit price in IDR"
+                          />
+                        </Field>
+                      )}
+                    </FieldGroup>
+                    {lineError && (
+                      <p role="alert" className="text-xs text-destructive">
+                        {lineError}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          <Separator />
+
+          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+            {!request && (
+              <Field data-invalid={!!errors.tax_amount}>
+                <FieldLabel>Tax (IDR)</FieldLabel>
+                <FormCurrencyInput
+                  control={control}
+                  name="tax_amount"
+                  required
+                  placeholder="0"
+                  ariaLabel="Tax amount in IDR"
+                />
+                {errors.tax_amount && (
+                  <FieldError errors={[errors.tax_amount]} />
+                )}
+              </Field>
+            )}
+            <Field className={request ? "sm:col-span-2" : undefined}>
+              <FieldLabel>Notes</FieldLabel>
+              <Textarea
+                placeholder="Delivery schedule, handling instructions, or payment remarks…"
+                {...register("notes")}
+                rows={2}
+                maxLength={4000}
+              />
+            </Field>
+          </FieldGroup>
+
+          <ErrorMessage error={save.error} />
+        </CardContent>
+        <CardFooter className="flex-wrap items-center justify-between gap-4">
+          {!request ? (
+            <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm tabular-nums">
+              <div>
+                <dt className="text-xs text-muted-foreground">Subtotal</dt>
+                <dd className="font-medium">
+                  {rupiah(centsToDecimal(subtotalCents))}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Tax</dt>
+                <dd className="font-medium">
+                  {rupiah(centsToDecimal(taxCents))}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Estimated total
+                </dt>
+                <dd className="text-base font-semibold text-primary">
+                  {rupiah(centsToDecimal(totalCents))}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <span />
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="submit"
+              variant={isRevising ? "outline" : "default"}
+              disabled={save.isPending || !master.items.length}
+            >
+              {save.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Save aria-hidden data-icon="inline-start" />
+              )}
+              {save.isPending
+                ? "Saving…"
+                : isRevising
+                  ? "Save as draft"
+                  : "Save draft"}
+            </Button>
+            {isRevising && (
+              <Button
+                type="button"
+                disabled={save.isPending || !master.items.length}
+                onClick={handleSubmit((values) => submitOrder(values, true))}
+              >
+                {save.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <Send aria-hidden data-icon="inline-start" />
+                )}
+                Save &amp; resubmit
+              </Button>
+            )}
+          </div>
+        </CardFooter>
+      </form>
+    </Card>
+  )
+}

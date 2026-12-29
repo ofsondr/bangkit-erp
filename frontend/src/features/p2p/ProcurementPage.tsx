@@ -1,0 +1,579 @@
+import { useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import type { ColumnDef } from "@tanstack/react-table"
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Download,
+  FileText,
+  Plus,
+  Refresh,
+  Search,
+  X,
+} from "reicon-react"
+import { toast } from "sonner"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { ConfirmAction } from "@/components/layout/ConfirmAction"
+import { DataTable } from "@/components/layout/DataTable"
+import {
+  EmptyState,
+  ErrorMessage,
+  Pagination,
+} from "@/components/layout/feedback"
+import { OptionSelect } from "@/components/layout/OptionSelect"
+import { StatusBadge } from "@/components/layout/StatusBadge"
+import { WorkspaceLoading } from "@/components/layout/WorkspaceLoading"
+import { PendingApprovalsWidget } from "@/features/dashboard/PendingApprovalsWidget"
+import { useMasterData } from "@/features/master-data/queries"
+import { downloadBlob, errorMessage } from "@/lib/api"
+import { hasFullAccess, type Role } from "@/lib/session"
+import { cn } from "@/lib/utils"
+import { rupiah, tanggal, today } from "@/utils/format"
+import { OrderDetail } from "./OrderDetail"
+import { OrderForm } from "./OrderForm"
+import { RequestDetail } from "./RequestDetail"
+import {
+  type List,
+  type Order,
+  type OrderSummary,
+  type PurchaseRequest,
+  type PurchaseRequestDetail,
+  useSave,
+  useUnitData,
+} from "./queries"
+
+export function ProcurementPage({
+  unit,
+  role,
+  mode,
+  initialSelected = null,
+}: {
+  unit: number
+  role: Role
+  mode: "orders" | "requests" | "inbox"
+  initialSelected?: number | null
+}) {
+  const [page, setPage] = useState(1)
+  const [selected, setSelected] = useState<number | null>(initialSelected)
+  const [creating, setCreating] = useState(false)
+  const [duplicateFrom, setDuplicateFrom] = useState<Order | null>(null)
+  const [reviseOrder, setReviseOrder] = useState<Order | null>(null)
+  const [draftSearch, setDraftSearch] = useState("")
+  const [search, setSearch] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+
+  const listPath = {
+    orders: "/purchase-orders",
+    requests: "/purchase-requests",
+    inbox: "/intercompany-inbox",
+  }[mode]
+
+  const queryParams =
+    mode === "orders"
+      ? {
+          search: search || undefined,
+          status: statusFilter === "all" ? undefined : statusFilter,
+        }
+      : mode === "requests" && statusFilter !== "all"
+        ? { status: statusFilter }
+        : undefined
+
+  const query = useUnitData<List<OrderSummary | PurchaseRequest>>(
+    unit,
+    listPath,
+    page,
+    true,
+    queryParams
+  )
+  const orderDetail = useUnitData<{ data: Order }>(
+    unit,
+    listPath + "/" + selected,
+    1,
+    selected !== null && mode !== "requests"
+  )
+  const requestDetail = useUnitData<{ data: PurchaseRequestDetail }>(
+    unit,
+    listPath + "/" + selected,
+    1,
+    selected !== null && mode === "requests"
+  )
+  const formActive = creating || Boolean(duplicateFrom) || Boolean(reviseOrder)
+  const master = useMasterData(unit, formActive)
+  const requests = useUnitData<List<PurchaseRequest>>(
+    unit,
+    "/purchase-requests",
+    1,
+    creating && mode === "orders" && !duplicateFrom && !reviseOrder,
+    { status: "APPROVED", per_page: 100 }
+  )
+  const save = useSave(unit)
+  const exportCsv = useMutation({
+    mutationFn: () =>
+      downloadBlob(
+        "/purchase-orders/export",
+        `purchase-orders-${today()}.csv`,
+        queryParams,
+        unit
+      ),
+    onSuccess: () => toast.success("Purchase orders exported to CSV"),
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const canCreate =
+    mode !== "inbox" && (role === "ADMIN_UNIT" || hasFullAccess(role))
+  const canApprove = role === "APPROVER" || hasFullAccess(role)
+  const hasFilters = Boolean(search) || statusFilter !== "all"
+
+  const columns: ColumnDef<OrderSummary | PurchaseRequest>[] = [
+    {
+      id: "number",
+      header: "Document number",
+      cell: ({ row: { original } }) => (
+        <span className="font-semibold">
+          {"po_number" in original ? original.po_number : original.pr_number}
+        </span>
+      ),
+    },
+    {
+      id: "partner",
+      header: mode === "inbox" ? "Buyer" : "Vendor",
+      cell: ({ row: { original } }) =>
+        "po_number" in original && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span>{original.vendor_name ?? original.buyer_name}</span>
+            {(original.is_intercompany || mode === "inbox") && (
+              <Badge variant="intercompany">Intercompany</Badge>
+            )}
+          </div>
+        ),
+    },
+    {
+      id: "requester",
+      header: "Requested by",
+      cell: ({ row: { original } }) =>
+        !("po_number" in original) && (
+          <span>
+            {original.requester_name ?? "-"}
+            {original.items_count !== undefined
+              ? ` (${original.items_count} ${original.items_count === 1 ? "item" : "items"})`
+              : ""}
+          </span>
+        ),
+    },
+    {
+      id: "date",
+      header: "Date",
+      cell: ({ row: { original } }) =>
+        tanggal(
+          "po_number" in original ? original.order_date : original.request_date
+        ),
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    },
+    {
+      id: "total",
+      header: () => <div className="text-right">Total</div>,
+      cell: ({ row: { original } }) =>
+        "po_number" in original && (
+          <div className="text-right font-medium tabular-nums">
+            {rupiah(original.total_amount)}
+          </div>
+        ),
+    },
+    {
+      id: "actions",
+      header: () => <div className="text-right">Actions</div>,
+      cell: ({ row: { original } }) => {
+        if ("po_number" in original) {
+          return (
+            <div className="flex justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelected(original.id)}
+              >
+                Open <ArrowUpRight aria-hidden data-icon="inline-end" />
+              </Button>
+            </div>
+          )
+        }
+
+        const actions =
+          original.status === "DRAFT" && canCreate
+            ? [["submit", "Submit"]]
+            : original.status === "SUBMITTED" && canApprove
+              ? [
+                  ["approve", "Approve"],
+                  ["reject", "Reject"],
+                ]
+              : []
+
+        return (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelected(original.id)}
+            >
+              Open <ArrowUpRight aria-hidden data-icon="inline-end" />
+            </Button>
+            {actions.map(([action, label]) => {
+              const transition = {
+                path: `/purchase-requests/${original.id}/transition`,
+                body: { action },
+              }
+              if (action === "reject") {
+                return (
+                  <ConfirmAction
+                    key={action}
+                    label={label}
+                    title="Reject purchase request?"
+                    description={`${original.pr_number} will be marked as rejected.`}
+                    disabled={save.isPending}
+                    onConfirm={() => save.mutateAsync(transition)}
+                  />
+                )
+              }
+              return (
+                <Button
+                  key={action}
+                  variant="outline"
+                  size="sm"
+                  disabled={save.isPending}
+                  onClick={() => save.mutate(transition)}
+                >
+                  {label}
+                </Button>
+              )
+            })}
+          </div>
+        )
+      },
+    },
+  ]
+
+  function closeForm() {
+    setCreating(false)
+    setDuplicateFrom(null)
+    setReviseOrder(null)
+  }
+
+  if (formActive)
+    return (
+      <>
+        <Button className="self-start" variant="outline" onClick={closeForm}>
+          <ArrowLeft aria-hidden data-icon="inline-start" />
+          {reviseOrder ? "Back to order" : "Back to list"}
+        </Button>
+        <ErrorMessage error={master.error ?? requests.error} />
+        {master.isPending && (
+          <WorkspaceLoading label="Loading purchase options…" />
+        )}
+        {master.data && (
+          <OrderForm
+            unit={unit}
+            master={master.data}
+            requests={requests.data?.data ?? []}
+            request={mode === "requests"}
+            duplicateFrom={duplicateFrom}
+            reviseOrder={reviseOrder}
+            onSaved={(id) => {
+              closeForm()
+              setSelected(id)
+            }}
+          />
+        )}
+      </>
+    )
+
+  if (selected !== null) {
+    const activeError =
+      mode === "requests" ? requestDetail.error : orderDetail.error
+    const activePending =
+      mode === "requests" ? requestDetail.isPending : orderDetail.isPending
+
+    return (
+      <>
+        <Button
+          data-screen-only
+          className="self-start"
+          variant="outline"
+          onClick={() => setSelected(null)}
+        >
+          <ArrowLeft aria-hidden data-icon="inline-start" /> Back to list
+        </Button>
+        <ErrorMessage error={activeError} />
+        {activePending && <WorkspaceLoading label="Loading document…" />}
+        {mode === "requests" && requestDetail.data && (
+          <RequestDetail
+            unit={unit}
+            request={requestDetail.data.data}
+            role={role}
+          />
+        )}
+        {mode !== "requests" && orderDetail.data && (
+          <OrderDetail
+            unit={unit}
+            order={orderDetail.data.data}
+            role={role}
+            inbox={mode === "inbox"}
+            onDuplicate={
+              mode === "orders"
+                ? (source) => {
+                    setSelected(null)
+                    setDuplicateFrom(source)
+                  }
+                : undefined
+            }
+            onRevise={
+              mode === "orders"
+                ? (source) => {
+                    setReviseOrder(source)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </>
+    )
+  }
+
+  const listLabel =
+    mode === "orders"
+      ? "Purchase orders"
+      : mode === "requests"
+        ? "Purchase requests"
+        : "Incoming intercompany orders"
+
+  const statusOptions =
+    mode === "orders"
+      ? [
+          { value: "all", label: "All statuses" },
+          { value: "DRAFT", label: "Draft" },
+          { value: "PENDING_APPROVAL", label: "Awaiting approval" },
+          { value: "APPROVED", label: "Approved" },
+          { value: "PARTIAL_RECEIVED", label: "Partially received" },
+          { value: "RECEIVED", label: "Received in full" },
+          { value: "REJECTED", label: "Rejected" },
+          { value: "CANCELLED", label: "Cancelled" },
+        ]
+      : [
+          { value: "all", label: "All statuses" },
+          { value: "DRAFT", label: "Draft" },
+          { value: "SUBMITTED", label: "Awaiting approval" },
+          { value: "APPROVED", label: "Approved" },
+          { value: "CONVERTED", label: "Converted to PO" },
+          { value: "REJECTED", label: "Rejected" },
+        ]
+
+  return (
+    <>
+      {mode === "orders" && role === "APPROVER" && (
+        <PendingApprovalsWidget
+          onOpenOrder={(_, orderId) => setSelected(orderId)}
+        />
+      )}
+      <ErrorMessage error={query.error ?? save.error ?? exportCsv.error} />
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-1">
+            <CardTitle>{listLabel}</CardTitle>
+            <CardDescription>
+              {query.data
+                ? `${query.data.meta.total.toLocaleString("en-US")} ${query.data.meta.total === 1 ? "document" : "documents"} · Click any row to open`
+                : "Documents for the active business unit"}
+            </CardDescription>
+          </div>
+          <CardAction>
+            {mode !== "inbox" && (
+              <form
+                className="flex flex-wrap items-center gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  setSearch(draftSearch.trim())
+                  setPage(1)
+                }}
+              >
+                {mode === "orders" && (
+                  <InputGroup className="w-56">
+                    <InputGroupInput
+                      type="search"
+                      aria-label="Search PO number, vendor, or legacy reference"
+                      maxLength={100}
+                      placeholder="PO number or vendor…"
+                      value={draftSearch}
+                      onChange={(event) => setDraftSearch(event.target.value)}
+                    />
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupButton
+                        type="submit"
+                        size="icon-xs"
+                        aria-label="Search"
+                      >
+                        <Search aria-hidden />
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  </InputGroup>
+                )}
+                <OptionSelect
+                  label="Filter by status"
+                  className="w-40"
+                  value={statusFilter}
+                  options={statusOptions}
+                  onChange={(value) => {
+                    setStatusFilter(value || "all")
+                    setPage(1)
+                  }}
+                />
+                {hasFilters && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setDraftSearch("")
+                      setSearch("")
+                      setStatusFilter("all")
+                      setPage(1)
+                    }}
+                  >
+                    <X aria-hidden data-icon="inline-start" />
+                    Clear
+                  </Button>
+                )}
+              </form>
+            )}
+            {mode === "orders" && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={exportCsv.isPending}
+                      onClick={() => exportCsv.mutate()}
+                    />
+                  }
+                >
+                  {exportCsv.isPending ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : (
+                    <Download aria-hidden data-icon="inline-start" />
+                  )}
+                  Export CSV
+                </TooltipTrigger>
+                <TooltipContent>
+                  Export filtered POs for this PT to CSV
+                </TooltipContent>
+              </Tooltip>
+            )}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={query.isFetching}
+                    onClick={() => void query.refetch()}
+                    aria-label="Refresh list"
+                  />
+                }
+              >
+                <Refresh
+                  aria-hidden
+                  className={cn(query.isFetching && "animate-spin")}
+                />
+              </TooltipTrigger>
+              <TooltipContent>Refresh list</TooltipContent>
+            </Tooltip>
+            {canCreate && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus aria-hidden data-icon="inline-start" />
+                {mode === "requests" ? "New request" : "New purchase order"}
+              </Button>
+            )}
+          </CardAction>
+        </CardHeader>
+        <CardContent flush>
+          <DataTable
+            rows={query.data?.data}
+            loading={query.isPending}
+            onRowClick={(row) => setSelected(row.id)}
+            columns={
+              mode === "requests"
+                ? columns.filter(({ id }) => id !== "partner" && id !== "total")
+                : columns.filter(({ id }) => id !== "requester")
+            }
+          />
+          {query.data?.data.length === 0 && (
+            <EmptyState
+              icon={FileText}
+              title={hasFilters ? "No matching documents" : "No documents yet"}
+              description={
+                hasFilters
+                  ? "Try clearing your search or selecting another status."
+                  : mode === "inbox"
+                    ? "Approved intercompany orders from PT Bangkit Mitra Unggas will appear here."
+                    : "Documents for the active business unit will appear here."
+              }
+              action={
+                hasFilters ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setDraftSearch("")
+                      setSearch("")
+                      setStatusFilter("all")
+                      setPage(1)
+                    }}
+                  >
+                    Reset filters
+                  </Button>
+                ) : canCreate ? (
+                  <Button onClick={() => setCreating(true)}>
+                    <Plus aria-hidden data-icon="inline-start" />
+                    {mode === "requests" ? "New request" : "New purchase order"}
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
+        </CardContent>
+        {query.data && query.data.meta.last_page > 1 && (
+          <CardFooter className="justify-end">
+            <Pagination
+              page={page}
+              lastPage={query.data.meta.last_page}
+              change={setPage}
+            />
+          </CardFooter>
+        )}
+      </Card>
+    </>
+  )
+}

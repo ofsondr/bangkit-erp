@@ -1,0 +1,234 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class ProcureToPayTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $units;
+
+    private int $vendor;
+
+    private int $internalVendor;
+
+    private int $item;
+
+    private int $term;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (['PTA' => 'FARM', 'PTB' => 'RPA', 'PTD' => 'DISTRIBUTION'] as $code => $type) {
+            $this->units[$code] = DB::table('business_units')->insertGetId([
+                'code' => $code, 'name' => $code, 'type' => $type,
+                'po_number_format' => $code === 'PTD' ? 'D/{year}/{seq}' : '{seq}/PO/{roman_month}/{year}',
+                'seq_reset_period' => $code === 'PTD' ? 'YEARLY' : 'MONTHLY',
+            ]);
+        }
+
+        $this->vendor = DB::table('vendors')->insertGetId(['code' => 'EXT', 'name' => 'Vendor Pakan']);
+        $this->internalVendor = DB::table('vendors')->insertGetId([
+            'code' => 'INT', 'name' => 'PT B', 'is_internal' => true, 'linked_business_unit_id' => $this->units['PTB'],
+        ]);
+        $this->item = DB::table('items')->insertGetId([
+            'sku' => 'P01', 'name' => 'Pakan', 'category' => 'FEED', 'default_uom' => 'Sak',
+        ]);
+        $this->term = DB::table('payment_terms')->insertGetId(['name' => 'Net 30', 'days' => 30]);
+    }
+
+    public function test_numbering_respects_unit_format_and_period_and_scopes_order_lists(): void
+    {
+        $adminA = $this->account('ADMIN_UNIT', 'PTA');
+        $adminB = $this->account('ADMIN_UNIT', 'PTB');
+        $owner = $this->account('OWNER');
+        $a = $this->headers('PTA');
+        $b = $this->headers('PTB');
+
+        $this->getJson('/api/v1/purchase-orders', $a)->assertUnauthorized();
+        $this->actingAs($adminA)->getJson('/api/v1/purchase-orders')->assertUnprocessable();
+        $this->actingAs($adminA)->postJson('/api/v1/purchase-orders', $this->orderPayload(), $b)->assertForbidden();
+        $idA = $this->actingAs($adminA)->postJson('/api/v1/purchase-orders', $this->orderPayload(), $a)->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/purchase-orders', $this->orderPayload(), $a)->assertCreated();
+        $this->postJson('/api/v1/purchase-orders', $this->orderPayload(date: '2027-01-02'), $a)->assertCreated();
+        $idB = $this->actingAs($adminB)->postJson('/api/v1/purchase-orders', $this->orderPayload(), $b)->assertCreated()->json('data.id');
+        $this->assertSame([
+            '0001/PO/XII/2026', '0002/PO/XII/2026', '0001/PO/I/2027', '0001/PO/XII/2026',
+        ], DB::table('purchase_orders')->orderBy('id')->pluck('po_number')->all());
+        $this->getJson("/api/v1/purchase-orders/{$idA}", $b)->assertNotFound();
+        $this->getJson('/api/v1/purchase-orders', $b)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $idB);
+        $this->actingAs($owner)->getJson('/api/v1/purchase-orders', $a)->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson('/api/v1/purchase-orders?search=0002&status=DRAFT', $a)->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.po_number', '0002/PO/XII/2026');
+    }
+
+    public function test_intercompany_inbox_is_read_only_and_only_shows_issued_orders_to_the_linked_unit(): void
+    {
+        $adminA = $this->account('ADMIN_UNIT', 'PTA');
+        $adminB = $this->account('ADMIN_UNIT', 'PTB');
+        $adminD = $this->account('ADMIN_UNIT', 'PTD');
+        $approvalD = $this->account('APPROVER', 'PTD');
+        $a = $this->headers('PTA');
+        $b = $this->headers('PTB');
+        $d = $this->headers('PTD');
+
+        $this->actingAs($adminA)->postJson('/api/v1/purchase-orders', $this->orderPayload($this->internalVendor), $a)->assertUnprocessable();
+        $id = $this->actingAs($adminD)->postJson('/api/v1/purchase-orders', $this->orderPayload($this->internalVendor), $d)->assertCreated()->json('data.id');
+        $this->getJson("/api/v1/purchase-orders/{$id}", $d)->assertOk()->assertJsonPath('data.po_number', 'D/2026/0001');
+        $this->actingAs($adminB)->getJson('/api/v1/intercompany-inbox', $b)->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($adminD)->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'submit'], $d)->assertOk();
+        $this->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'approve'], $d)->assertForbidden();
+        $this->actingAs($approvalD)->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'approve'], $d)->assertOk();
+        $this->actingAs($adminB)->getJson("/api/v1/intercompany-inbox/{$id}", $b)->assertOk()->assertJsonPath('data.id', $id);
+        $this->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'cancel'], $b)->assertNotFound();
+        $this->actingAs($adminA)->getJson("/api/v1/intercompany-inbox/{$id}", $a)->assertNotFound();
+        $this->assertDatabaseHas('audit_logs', ['auditable_id' => $id, 'action' => 'APPROVED', 'user_id' => $approvalD->id]);
+    }
+
+    public function test_partial_receipts_and_payments_preserve_invoice_balance_and_aging(): void
+    {
+        $admin = $this->account('ADMIN_UNIT', 'PTA');
+        $approval = $this->account('APPROVER', 'PTA');
+        $owner = $this->account('OWNER');
+        $a = $this->headers('PTA');
+
+        $id = $this->actingAs($admin)->postJson('/api/v1/purchase-orders', $this->orderPayload(), $a)->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'submit'], $a)->assertOk();
+        $this->actingAs($approval)->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'approve'], $a)->assertOk();
+        $this->actingAs($admin);
+        $line = $this->getJson("/api/v1/purchase-orders/{$id}", $a)->assertOk()->json('data.items.0.id');
+        $invoice = $this->postJson("/api/v1/purchase-orders/{$id}/invoices", [
+            'invoice_number' => 'IN-1', 'invoice_date' => '2026-12-20', 'total_amount' => '100.00',
+        ], $a)->assertCreated()->json('data.id');
+        $payment = ['payment_date' => '2027-01-01', 'payment_method' => 'TRANSFER', 'amount' => '30.25'];
+        $this->postJson("/api/v1/invoices/{$invoice}/payments", $payment, $a)->assertUnprocessable();
+
+        foreach (['1', '2', '1'] as $qty) {
+            $response = $this->postJson("/api/v1/purchase-orders/{$id}/goods-receipts", [
+                'received_date' => '2026-12-21', 'items' => [['purchase_order_item_id' => $line, 'qty_received' => $qty]],
+            ], $a);
+            $response->assertStatus($qty === '2' ? 422 : 201);
+        }
+
+        $this->postJson("/api/v1/invoices/{$invoice}/payments", $payment, $a)->assertCreated();
+        $this->assertDatabaseHas('vendor_invoices', ['id' => $invoice, 'due_date' => '2027-01-19', 'payment_status' => 'PARTIAL']);
+        $this->getJson('/api/v1/dashboard/ap-aging?flow=external')->assertForbidden();
+        $this->actingAs($owner)->getJson('/api/v1/dashboard/ap-aging?flow=external')->assertOk()
+            ->assertJsonPath('data.0.balance', '69.75')
+            ->assertJsonPath('data.0.po_number', '0001/PO/XII/2026');
+        $this->getJson('/api/v1/dashboard/ap-aging?flow=intercompany')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($admin)->postJson("/api/v1/invoices/{$invoice}/payments", [...$payment, 'amount' => '69.76'], $a)->assertUnprocessable();
+        $this->postJson("/api/v1/invoices/{$invoice}/payments", [...$payment, 'amount' => '69.75'], $a)->assertCreated();
+        $this->assertDatabaseHas('vendor_invoices', ['id' => $invoice, 'payment_status' => 'PAID']);
+        $this->getJson("/api/v1/purchase-orders/{$id}", $a)->assertOk()
+            ->assertJsonPath('data.creator_name', $admin->name)
+            ->assertJsonPath('data.approver_name', $approval->name)
+            ->assertJsonCount(6, 'data.audit_logs');
+    }
+
+    public function test_purchase_request_detail_and_status_filter_respect_unit_scope(): void
+    {
+        $adminA = $this->account('ADMIN_UNIT', 'PTA');
+        $approverA = $this->account('APPROVER', 'PTA');
+        $adminB = $this->account('ADMIN_UNIT', 'PTB');
+        $a = $this->headers('PTA');
+        $b = $this->headers('PTB');
+
+        $prId = $this->actingAs($adminA)->postJson('/api/v1/purchase-requests', [
+            'request_date' => '2026-12-20',
+            'notes' => 'Kebutuhan pakan kandang 1',
+            'items' => [['item_id' => $this->item, 'qty' => '50.25', 'uom' => 'Sak']],
+        ], $a)->assertCreated()->json('data.id');
+
+        $this->getJson("/api/v1/purchase-requests/{$prId}", $a)->assertOk()
+            ->assertJsonPath('data.requester_name', $adminA->name)
+            ->assertJsonPath('data.items.0.qty', '50.25')
+            ->assertJsonPath('data.items.0.uom', 'Sak');
+        $this->actingAs($adminB)->getJson("/api/v1/purchase-requests/{$prId}", $b)->assertNotFound();
+
+        $this->actingAs($adminA)->postJson("/api/v1/purchase-requests/{$prId}/transition", ['action' => 'submit'], $a)->assertOk();
+        $this->actingAs($approverA)->postJson("/api/v1/purchase-requests/{$prId}/transition", ['action' => 'approve'], $a)->assertOk();
+        $this->actingAs($adminA)->getJson('/api/v1/purchase-requests?status=APPROVED&per_page=100', $a)->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $prId);
+    }
+
+    public function test_multiple_approval_steps_require_different_actors(): void
+    {
+        $admin = $this->account('ADMIN_UNIT', 'PTA');
+        $first = $this->account('APPROVER', 'PTA');
+        $second = $this->account('APPROVER', 'PTA');
+        $headers = $this->headers('PTA');
+        DB::table('business_units')->where('id', $this->units['PTA'])->update(['po_approval_steps' => 2]);
+
+        $id = $this->actingAs($admin)->postJson('/api/v1/purchase-orders', $this->orderPayload(), $headers)->assertCreated()->json('data.id');
+        $path = "/api/v1/purchase-orders/{$id}";
+        $this->postJson($path.'/transition', ['action' => 'submit'], $headers)->assertOk();
+        $this->actingAs($first)->postJson($path.'/transition', ['action' => 'approve'], $headers)->assertOk();
+        $this->getJson($path, $headers)->assertOk()->assertJsonPath('data.status', 'PENDING_APPROVAL')->assertJsonPath('data.approval_count', 1);
+        $this->postJson($path.'/transition', ['action' => 'approve'], $headers)->assertUnprocessable();
+        $this->actingAs($second)->postJson($path.'/transition', ['action' => 'approve'], $headers)->assertOk();
+        $this->getJson($path, $headers)->assertOk()->assertJsonPath('data.status', 'APPROVED')->assertJsonPath('data.approved_by', $second->id);
+    }
+
+    public function test_company_inquiry_is_public_and_validates_products(): void
+    {
+        $admin = $this->account('ADMIN_UNIT', 'PTA');
+        $owner = $this->account('OWNER');
+        $lead = ['name' => 'Pembeli', 'email' => 'customer@example.com', 'product' => 'SBB', 'message' => 'Mohon info minimum order.'];
+        $this->postJson('/api/v1/leads', [...$lead, 'product' => 'UNKNOWN'])->assertUnprocessable();
+        $this->postJson('/api/v1/leads', $lead)->assertCreated();
+        $this->assertDatabaseHas('leads', $lead);
+        $this->actingAs($admin)->getJson('/api/v1/leads')->assertForbidden();
+        $this->actingAs($owner)->getJson('/api/v1/leads?product=SBB')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.email', 'customer@example.com');
+    }
+
+    public function test_global_administrators_can_manage_orders_and_view_all_business_units(): void
+    {
+        foreach (['SUPERADMIN', 'ADMIN'] as $role) {
+            $this->actingAs($this->account($role))
+                ->getJson('/api/v1/session')->assertOk()->assertJsonCount(3, 'business_units')->assertJsonPath('user.role', $role);
+            $this->getJson('/api/v1/dashboard/ap-aging?flow=external')->assertOk();
+            $this->getJson('/api/v1/legacy-purchase-orders')->assertOk();
+
+            foreach (['PTA', 'PTB'] as $unit) {
+                $headers = $this->headers($unit);
+                $id = $this->postJson('/api/v1/purchase-orders', $this->orderPayload(), $headers)->assertCreated()->json('data.id');
+                $this->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'submit'], $headers)->assertOk();
+                $this->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'approve'], $headers)->assertOk();
+            }
+        }
+    }
+
+    private function account(string $role, ?string $unit = null): User
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['is_active' => true, 'role' => $role, 'business_unit_id' => $unit === null ? null : $this->units[$unit]])->save();
+
+        return $user;
+    }
+
+    private function headers(string $unit): array
+    {
+        return ['X-Business-Unit-Id' => (string) $this->units[$unit]];
+    }
+
+    private function orderPayload(?int $vendor = null, string $date = '2026-12-20'): array
+    {
+        return [
+            'vendor_id' => $vendor ?? $this->vendor,
+            'payment_term_id' => $this->term,
+            'order_date' => $date,
+            'items' => [['item_id' => $this->item, 'qty' => '2.00', 'uom' => 'Sak', 'unit_price' => '50.00']],
+        ];
+    }
+}

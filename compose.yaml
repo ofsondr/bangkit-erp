@@ -1,0 +1,34 @@
+name: bangkit-one
+services:
+  backend:
+    build: ./backend
+    environment:
+      APP_URL: http://localhost:${BANGKIT_ONE_PORT:-8088}
+      APP_NAME: Bangkit One
+    env_file:
+      - ./backend/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    expose:
+      - "8000"
+    volumes:
+      - backend-storage:/app/storage/app
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        FRONTEND_SOURCE: ${BANGKIT_FRONTEND_SOURCE:-compiled}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BANGKIT_ONE_PORT:-8088}:80"
+
+volumes:
+  backend-storage:

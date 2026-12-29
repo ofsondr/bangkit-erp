@@ -1,0 +1,144 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ArrowUpRight, Check, ClipboardCheck } from "reicon-react"
+import { toast } from "sonner"
+import { ErrorMessage } from "@/components/layout/feedback"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
+import { getData, postData } from "@/lib/api"
+import { rupiah, tanggal } from "@/utils/format"
+
+type PendingApprovalRow = {
+  id: number
+  business_unit_id: number
+  po_number: string
+  order_date: string
+  total_amount: string
+  is_intercompany: boolean
+  approval_count: number
+  required_approvals: number
+  business_unit_code: string
+  business_unit_name: string
+  vendor_name: string
+  creator_name: string
+}
+
+export function PendingApprovalsWidget({
+  onOpenOrder,
+}: {
+  onOpenOrder: (unitId: number, orderId: number) => void
+}) {
+  const client = useQueryClient()
+  const query = useQuery({
+    queryKey: ["pending-approvals"],
+    queryFn: ({ signal }) =>
+      getData<{ data: PendingApprovalRow[] }>(
+        "/dashboard/pending-approvals",
+        signal
+      ),
+  })
+
+  const quickApprove = useMutation({
+    mutationFn: (row: PendingApprovalRow) =>
+      postData(
+        `/purchase-orders/${row.id}/transition`,
+        { action: "approve" },
+        row.business_unit_id
+      ),
+    onSuccess: async (_, row) => {
+      toast.success(`Approved ${row.po_number}`)
+      await client.invalidateQueries({ queryKey: ["pending-approvals"] })
+      await client.invalidateQueries({ queryKey: ["unit"] })
+      await client.invalidateQueries({ queryKey: ["dashboard-summary"] })
+      await client.invalidateQueries({ queryKey: ["notifications"] })
+    },
+  })
+
+  if (query.isPending) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Pending approvals</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          <Skeleton className="h-12 w-full" />
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const rows = query.data?.data ?? []
+  if (rows.length === 0) return null
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          <ClipboardCheck aria-hidden className="size-4 text-primary" />
+          <CardTitle>Awaiting your approval</CardTitle>
+          <Badge variant="warning">{rows.length}</Badge>
+        </div>
+        <CardDescription>
+          Purchase orders waiting for review and sign-off.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2.5">
+        <ErrorMessage error={query.error ?? quickApprove.error} />
+        {rows.map((row) => (
+          <div
+            key={row.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/25 px-3.5 py-2.5"
+          >
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{row.po_number}</span>
+                <Badge variant="outline">{row.business_unit_code}</Badge>
+                {row.is_intercompany && (
+                  <Badge variant="intercompany">Intercompany</Badge>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {row.vendor_name} · {tanggal(row.order_date)} · by{" "}
+                {row.creator_name} ({row.approval_count}/
+                {row.required_approvals})
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-sm font-semibold tabular-nums">
+                {rupiah(row.total_amount)}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onOpenOrder(row.business_unit_id, row.id)}
+              >
+                Review
+                <ArrowUpRight aria-hidden data-icon="inline-end" />
+              </Button>
+              <Button
+                size="sm"
+                disabled={quickApprove.isPending}
+                onClick={() => quickApprove.mutate(row)}
+              >
+                {quickApprove.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <Check aria-hidden data-icon="inline-start" />
+                )}
+                Approve
+              </Button>
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
