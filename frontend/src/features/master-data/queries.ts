@@ -3,7 +3,15 @@ import { getData } from "@/lib/api"
 import type { VatCode } from "@/utils/vat"
 
 export type MasterData = {
-  vendors: { id: number; name: string; is_internal: boolean }[]
+  vendors: {
+    id: number
+    code: string
+    name: string
+    npwp?: string | null
+    is_pkp?: boolean
+    default_tax_code?: VatCode | null
+    is_internal: boolean
+  }[]
   items: {
     id: number
     sku: string

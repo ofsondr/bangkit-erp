@@ -15,7 +15,31 @@ class Sales
         return DB::transaction(function () use ($unit, $actor, $action, $data, $id) {
             $scoped = fn (string $table) => DB::table($table)->where('business_unit_id', $unit->id);
             if ($action === 'customer') {
-                $id = DB::table('customers')->insertGetId(['business_unit_id' => $unit->id, 'name' => $data['name'], 'created_at' => now(), 'updated_at' => now()]);
+                $isInternal = (bool) ($data['is_internal'] ?? false);
+                $linkedUnitId = $isInternal && ! empty($data['linked_business_unit_id']) ? (int) $data['linked_business_unit_id'] : null;
+                $code = isset($data['code']) && trim((string) $data['code']) !== '' ? strtoupper(trim((string) $data['code'])) : null;
+                if ($linkedUnitId !== null) {
+                    abort_if($linkedUnitId === (int) $unit->id, 422, 'PT terkait tidak boleh sama dengan unit bisnis aktif.');
+                    abort_if($scoped('customers')->where('linked_business_unit_id', $linkedUnitId)->exists(), 422, 'Pelanggan internal untuk PT terkait ini sudah terdaftar.');
+                }
+                if ($code !== null) {
+                    abort_if($scoped('customers')->where('code', $code)->exists(), 422, 'Kode pelanggan sudah digunakan pada unit bisnis ini.');
+                }
+                $id = DB::table('customers')->insertGetId([
+                    'business_unit_id' => $unit->id,
+                    'code' => $code,
+                    'name' => trim($data['name']),
+                    'npwp' => isset($data['npwp']) && trim((string) $data['npwp']) !== '' ? trim((string) $data['npwp']) : null,
+                    'is_pkp' => (bool) ($data['is_pkp'] ?? false),
+                    'default_tax_code' => $data['default_tax_code'] ?? null,
+                    'phone' => isset($data['phone']) && trim((string) $data['phone']) !== '' ? trim((string) $data['phone']) : null,
+                    'address' => isset($data['address']) && trim((string) $data['address']) !== '' ? trim((string) $data['address']) : null,
+                    'is_internal' => $isInternal,
+                    'linked_business_unit_id' => $linkedUnitId,
+                    'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
                 return $scoped('customers')->find($id);
             }
@@ -35,14 +59,26 @@ class Sales
                     abort_unless(in_array($po->status, ['APPROVED', 'PARTIAL_RECEIVED', 'RECEIVED'], true) && $date >= $po->order_date, 422, 'An approved PO dated on or before the sale is required.');
                     $buyer = DB::table('business_units')->find($po->business_unit_id);
                     $key = ['business_unit_id' => $unit->id, 'linked_business_unit_id' => $buyer->id];
-                    DB::table('customers')->upsert([[...$key, 'name' => $buyer->name, 'created_at' => now(), 'updated_at' => now()]], array_keys($key), ['name']);
+                    DB::table('customers')->upsert([[
+                        ...$key,
+                        'code' => 'INT-'.$buyer->code,
+                        'name' => $buyer->name,
+                        'npwp' => $buyer->npwp,
+                        'is_pkp' => (bool) ($buyer->is_pkp ?? false),
+                        'default_tax_code' => $buyer->default_tax_code ?? null,
+                        'address' => $buyer->address,
+                        'is_internal' => true,
+                        'is_active' => true,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]], array_keys($key), ['name', 'npwp', 'is_pkp', 'default_tax_code', 'address', 'is_internal']);
                     $customer = DB::table('customers')->where($key)->value('id');
                     $lines = DB::table('purchase_order_items')->where('purchase_order_id', $id)->get(['item_id', 'qty', 'uom', 'unit_price', 'subtotal', 'tax_code', 'dpp', 'tax_amount', 'tax_reason'])->map(fn ($line) => (array) $line);
                     $source = $id;
                     $tax = BigDecimal::of((string) $po->tax_amount);
                 } else {
                     $customer = $data['customer_id'];
-                    abort_unless($scoped('customers')->whereNull('linked_business_unit_id')->find($customer), 404);
+                    abort_unless($scoped('customers')->where('is_internal', false)->whereNull('linked_business_unit_id')->where('is_active', true)->find($customer), 404);
                     $lines = collect($data['items'])->map(function ($line) {
                         $line['subtotal'] = (string) BigDecimal::of((string) $line['qty'])->multipliedBy((string) $line['unit_price'])->toScale(2, RoundingMode::HalfUp);
 

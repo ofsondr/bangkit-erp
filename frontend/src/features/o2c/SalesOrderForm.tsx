@@ -116,7 +116,11 @@ export function SalesOrderForm({
 
   const itemById = new Map(master.items.map((item) => [item.id, item]))
   const externalCustomers = customers.filter(
-    (c) => c.linked_business_unit_id === null
+    (c) =>
+      !c.is_internal &&
+      c.linked_business_unit_id === null &&
+      c.is_active !== false &&
+      c.is_active !== 0
   )
   const itemOptions = master.items.map((item) => ({
     value: String(item.id),

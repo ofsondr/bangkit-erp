@@ -30,7 +30,7 @@ class ProcurementController extends Controller
             });
 
         return response()->json([
-            'vendors' => $vendors->orderBy('name')->get(['id', 'code', 'name', 'is_internal']),
+            'vendors' => $vendors->orderBy('name')->get(['id', 'code', 'name', 'npwp', 'is_pkp', 'default_tax_code', 'is_internal']),
             'items' => DB::table('items')->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'category', 'tax_code', 'default_uom']),
             'payment_terms' => DB::table('payment_terms')->orderBy('days')->get(['id', 'name', 'days']),
         ]);

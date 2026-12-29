@@ -37,8 +37,16 @@ export function paginatedMeta(page?: Paginated<unknown> | null): PaginationMeta 
 export type Customer = {
   id: number
   business_unit_id: number
+  code?: string | null
   name: string
+  npwp?: string | null
+  is_pkp?: boolean | number
+  default_tax_code?: string | null
+  phone?: string | null
+  address?: string | null
+  is_internal?: boolean | number
   linked_business_unit_id: number | null
+  is_active?: boolean | number
   created_at: string
   updated_at: string
 }
@@ -272,7 +280,8 @@ export function useO2cSave(unit: number) {
       )
       await client.invalidateQueries({
         predicate: ({ queryKey }) =>
-          queryKey[0] === "unit" && queryKey[1] === unit,
+          (queryKey[0] === "unit" && queryKey[1] === unit) ||
+          (queryKey[0] === "admin" && queryKey[1] === "customers"),
       })
     },
     onError: (error) => {

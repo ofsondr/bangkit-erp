@@ -38,6 +38,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'business_unit_id' => 'integer',
+            'is_internal' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

@@ -191,7 +191,7 @@ export function Workspace({
         ) : page === "archive" ? (
           <ArchivePage />
         ) : page === "master" ? (
-          <MasterDataPage role={user.role} units={units} />
+          <MasterDataPage role={user.role} units={units} activeUnit={unit} />
         ) : unit === null ? (
           <Card>
             <CardContent>Akun ini belum memiliki PT aktif.</CardContent>

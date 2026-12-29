@@ -92,7 +92,8 @@ export const navigation = {
     label: "Pelanggan",
     title: "Daftar Pelanggan",
     group: "Order to Cash",
-    description: "Pembeli eksternal dan intercompany untuk PT aktif.",
+    description:
+      "Pembeli eksternal dan internal antar-PT beserta profil PPN untuk PT aktif.",
     icon: Users,
   },
   salesOrders: {
@@ -134,7 +135,8 @@ export const navigation = {
     label: "Master Data",
     title: "Master Data & Pengguna",
     group: "Administrasi",
-    description: "Vendor, item, termin pembayaran, profil PT, dan pengguna.",
+    description:
+      "Pelanggan, vendor, item & PPN, termin pembayaran, profil PT, dan pengguna.",
     icon: Database,
   },
 } as const

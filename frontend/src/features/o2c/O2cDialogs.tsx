@@ -28,6 +28,16 @@ import { ErrorMessage } from "@/components/layout/feedback"
 import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
 import { VatBadge } from "@/components/layout/VatBadge"
 import { AlertTriangle } from "reicon-react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
+import { errorMessage, putData } from "@/lib/api"
+import type { BusinessUnit } from "@/lib/session"
+import {
+  InternalToggleBox,
+  TaxFieldsSection,
+} from "@/features/master-data/MasterDataFields"
+import { TAX_INHERIT_VALUE } from "@/features/master-data/types"
+import { Switch } from "@/components/ui/switch"
 import { useMasterData } from "@/features/master-data/queries"
 import { rupiah, tanggal, today } from "@/utils/format"
 import {
@@ -42,6 +52,7 @@ import {
 import { type List, type OrderSummary, useUnitData } from "@/features/p2p/queries"
 import {
   centsToDecimal,
+  type Customer,
   invoiceRemainingCents,
   type SalesInvoice,
   type SalesOrder,
@@ -50,60 +61,185 @@ import {
   useSalesOrderDetail,
 } from "./queries"
 
+const NO_LINKED_UNIT = "NONE"
+
 const customerSchema = z.object({
+  code: z.string().trim().max(30, "Maksimal 30 karakter."),
   name: z
     .string()
     .trim()
     .min(1, "Masukkan nama pelanggan.")
     .max(150, "Maksimal 150 karakter."),
+  npwp: z.string().trim().max(30, "Maksimal 30 karakter."),
+  is_pkp: z.boolean(),
+  default_tax_code: z.string(),
+  phone: z.string().trim().max(30, "Maksimal 30 karakter."),
+  address: z.string().trim().max(1000, "Maksimal 1.000 karakter."),
+  is_internal: z.boolean(),
+  linked_business_unit_id: z.string(),
+  is_active: z.boolean(),
 })
 
 export function CreateCustomerDialog({
   unit,
+  units = [],
+  allowInternal = false,
+  editing = null,
   open,
   onOpenChange,
   onCreated,
 }: {
   unit: number
+  units?: BusinessUnit[]
+  allowInternal?: boolean
+  editing?: Customer | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated?: (customerId: number) => void
 }) {
+  const client = useQueryClient()
   const save = useO2cSave(unit)
+  const update = useMutation({
+    mutationFn: ({ id, body }: { id: number; body: unknown }) =>
+      putData<{ data: { id: number } }>(`/admin/customers/${id}`, body),
+    onSuccess: async () => {
+      toast.success("Data pelanggan diperbarui")
+      await client.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          (queryKey[0] === "unit" && queryKey[1] === unit) ||
+          (queryKey[0] === "admin" && queryKey[1] === "customers"),
+      })
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(customerSchema),
-    defaultValues: { name: "" },
+    defaultValues: {
+      code: "",
+      name: "",
+      npwp: "",
+      is_pkp: false,
+      default_tax_code: TAX_INHERIT_VALUE,
+      phone: "",
+      address: "",
+      is_internal: false,
+      linked_business_unit_id: NO_LINKED_UNIT,
+      is_active: true,
+    },
   })
+
+  const isInternal = useWatch({ control, name: "is_internal" })
+  const isPkp = useWatch({ control, name: "is_pkp" })
+  const npwpValue = useWatch({ control, name: "npwp" })
+  const defaultTaxCode = useWatch({ control, name: "default_tax_code" })
+  const linkedUnitId = useWatch({ control, name: "linked_business_unit_id" })
+  const isActive = useWatch({ control, name: "is_active" })
 
   useEffect(() => {
     if (open) {
       save.reset()
-      reset({ name: "" })
+      update.reset()
+      if (editing) {
+        reset({
+          code: editing.code ?? "",
+          name: editing.name,
+          npwp: editing.npwp ?? "",
+          is_pkp: Boolean(editing.is_pkp),
+          default_tax_code: editing.default_tax_code ?? TAX_INHERIT_VALUE,
+          phone: editing.phone ?? "",
+          address: editing.address ?? "",
+          is_internal: Boolean(
+            editing.is_internal || editing.linked_business_unit_id !== null
+          ),
+          linked_business_unit_id: editing.linked_business_unit_id
+            ? String(editing.linked_business_unit_id)
+            : NO_LINKED_UNIT,
+          is_active:
+            editing.is_active === undefined ? true : Boolean(editing.is_active),
+        })
+      } else {
+        reset({
+          code: "",
+          name: "",
+          npwp: "",
+          is_pkp: false,
+          default_tax_code: TAX_INHERIT_VALUE,
+          phone: "",
+          address: "",
+          is_internal: false,
+          linked_business_unit_id: NO_LINKED_UNIT,
+          is_active: true,
+        })
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, editing?.id])
+
+  const pending = save.isPending || update.isPending
+  const linkableUnits = units.filter((u) => u.id !== unit)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Pelanggan baru</DialogTitle>
+          <DialogTitle>
+            {editing ? "Ubah pelanggan" : "Pelanggan baru"}
+          </DialogTitle>
           <DialogDescription>
-            Tambahkan pembeli eksternal untuk PT aktif.
+            {editing
+              ? "Perbarui identitas, penanda internal antar-PT, serta profil NPWP dan PPN pelanggan."
+              : "Tambahkan pelanggan beserta informasi NPWP, status PKP, dan kode PPN default untuk PT aktif."}
           </DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
           onSubmit={handleSubmit((values) => {
+            const payload = {
+              business_unit_id: unit,
+              code: values.code || null,
+              name: values.name,
+              npwp: values.npwp || null,
+              is_pkp: values.is_pkp,
+              default_tax_code:
+                values.default_tax_code === TAX_INHERIT_VALUE
+                  ? null
+                  : values.default_tax_code,
+              phone: values.phone || null,
+              address: values.address || null,
+              is_internal: allowInternal ? values.is_internal : false,
+              linked_business_unit_id:
+                allowInternal &&
+                values.is_internal &&
+                values.linked_business_unit_id !== NO_LINKED_UNIT
+                  ? Number(values.linked_business_unit_id)
+                  : null,
+              is_active: values.is_active,
+            }
+
+            if (editing) {
+              update.mutate(
+                { id: editing.id, body: payload },
+                {
+                  onSuccess: () => {
+                    onOpenChange(false)
+                  },
+                }
+              )
+              return
+            }
+
             save.mutate(
               {
                 path: "/customers",
-                body: { name: values.name },
+                body: payload,
                 successMessage: `Pelanggan "${values.name}" ditambahkan`,
               },
               {
@@ -115,33 +251,144 @@ export function CreateCustomerDialog({
             )
           })}
         >
-          <FieldGroup>
-            <Field data-invalid={!!errors.name}>
-              <FieldLabel htmlFor="customer-name">Nama pelanggan</FieldLabel>
-              <Input
-                id="customer-name"
-                required
-                maxLength={150}
-                placeholder="cth. Restoran Nusantara"
-                aria-invalid={!!errors.name}
-                {...register("name")}
+          <FieldGroup className="flex flex-col gap-4">
+            {units.length > 0 && (
+              <InternalToggleBox
+                id="o2c-customer-internal"
+                checked={isInternal}
+                disabled={!allowInternal}
+                label="Pelanggan Internal (Antar-PT)"
+                description="Centang jika pelanggan ini merupakan entitas internal Bangkit Group untuk transaksi intercompany."
+                lockedHint="Hanya administrator Holding yang dapat menandai pelanggan internal antar-PT."
+                onCheckedChange={(checked) => {
+                  setValue("is_internal", checked)
+                  if (!checked) {
+                    setValue("linked_business_unit_id", NO_LINKED_UNIT)
+                  }
+                }}
               />
-              {errors.name && <FieldError errors={[errors.name]} />}
+            )}
+
+            {allowInternal && isInternal && linkableUnits.length > 0 && (
+              <Field>
+                <FieldLabel>Tautkan ke PT internal (opsional)</FieldLabel>
+                <OptionSelect
+                  label="Tautkan ke PT internal"
+                  value={linkedUnitId}
+                  options={[
+                    { value: NO_LINKED_UNIT, label: "Tanpa tautan PT spesifik" },
+                    ...linkableUnits.map((u) => ({
+                      value: String(u.id),
+                      label: `${u.code} - ${u.name}`,
+                    })),
+                  ]}
+                  onChange={(value) => {
+                    setValue("linked_business_unit_id", value)
+                    const matched = linkableUnits.find(
+                      (u) => String(u.id) === value
+                    )
+                    if (matched) {
+                      setValue("code", `INT-${matched.code}`)
+                      setValue("name", matched.name)
+                    }
+                  }}
+                />
+              </Field>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field data-invalid={!!errors.code}>
+                <FieldLabel htmlFor="customer-code">
+                  Kode pelanggan (opsional)
+                </FieldLabel>
+                <Input
+                  id="customer-code"
+                  maxLength={30}
+                  className="font-mono"
+                  placeholder={isInternal ? "cth. INT-BMU" : "cth. CUST-001"}
+                  aria-invalid={!!errors.code}
+                  {...register("code")}
+                />
+                {errors.code && <FieldError errors={[errors.code]} />}
+              </Field>
+              <Field data-invalid={!!errors.name}>
+                <FieldLabel htmlFor="customer-name">Nama pelanggan</FieldLabel>
+                <Input
+                  id="customer-name"
+                  required
+                  maxLength={150}
+                  placeholder="cth. Restoran Nusantara"
+                  aria-invalid={!!errors.name}
+                  {...register("name")}
+                />
+                {errors.name && <FieldError errors={[errors.name]} />}
+              </Field>
+            </div>
+
+            <TaxFieldsSection
+              idPrefix="o2c-customer"
+              npwp={npwpValue}
+              isPkp={isPkp}
+              defaultTaxCode={defaultTaxCode}
+              pkpDescription="Centang jika pelanggan berstatus PKP dan memerlukan penerbitan Faktur Pajak Keluaran."
+              onNpwpChange={(v) => setValue("npwp", v)}
+              onPkpChange={(v) => setValue("is_pkp", v)}
+              onDefaultTaxCodeChange={(v) => setValue("default_tax_code", v)}
+            />
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field data-invalid={!!errors.phone}>
+                <FieldLabel htmlFor="customer-phone">Telepon</FieldLabel>
+                <Input
+                  id="customer-phone"
+                  maxLength={30}
+                  placeholder="cth. 021-7209415"
+                  aria-invalid={!!errors.phone}
+                  {...register("phone")}
+                />
+                {errors.phone && <FieldError errors={[errors.phone]} />}
+              </Field>
+              <Field orientation="horizontal" className="self-end pb-1.5">
+                <Switch
+                  id="o2c-customer-active"
+                  checked={isActive}
+                  onCheckedChange={(checked) => setValue("is_active", checked)}
+                />
+                <FieldLabel htmlFor="o2c-customer-active">
+                  Pelanggan aktif
+                </FieldLabel>
+              </Field>
+            </div>
+
+            <Field data-invalid={!!errors.address}>
+              <FieldLabel htmlFor="customer-address">Alamat</FieldLabel>
+              <Textarea
+                id="customer-address"
+                rows={2}
+                placeholder="Alamat pengiriman atau alamat faktur pelanggan"
+                aria-invalid={!!errors.address}
+                {...register("address")}
+              />
+              {errors.address && <FieldError errors={[errors.address]} />}
             </Field>
           </FieldGroup>
-          <ErrorMessage error={save.error} />
+          <ErrorMessage error={save.error ?? update.error} />
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              disabled={save.isPending}
+              disabled={pending}
               onClick={() => onOpenChange(false)}
             >
               Batal
             </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Menyimpan…" : "Tambah Pelanggan"}
+            <Button type="submit" disabled={pending}>
+              {pending && <Spinner data-icon="inline-start" />}
+              {pending
+                ? "Menyimpan…"
+                : editing
+                  ? "Simpan Perubahan"
+                  : "Tambah Pelanggan"}
             </Button>
           </DialogFooter>
         </form>

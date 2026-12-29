@@ -54,6 +54,10 @@ Route::middleware('web')->group(function (): void {
         Route::get('business-units/{businessUnit}/logo', [MasterDataController::class, 'unitLogo'])->whereNumber('businessUnit');
 
         Route::prefix('admin')->controller(MasterDataController::class)->group(function (): void {
+            Route::get('customers', 'customers');
+            Route::post('customers', 'storeCustomer')->name('admin.customers.store');
+            Route::put('customers/{customer}', 'updateCustomer')->name('admin.customers.update')->whereNumber('customer');
+
             Route::get('vendors', 'vendors');
             Route::post('vendors', 'storeVendor')->name('admin.vendors.store');
             Route::put('vendors/{vendor}', 'updateVendor')->name('admin.vendors.update')->whereNumber('vendor');

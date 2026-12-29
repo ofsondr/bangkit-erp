@@ -14,6 +14,10 @@ class SalesController extends Controller
 {
     public function store(SalesRequest $request, Sales $sales, ?int $id = null)
     {
+        if ($request->route()->getName() === 'customer' && $request->boolean('is_internal') && ! $request->user()->hasFullAccess()) {
+            abort(403, 'Pelanggan internal antar-PT hanya dapat dibuat oleh administrator Holding.');
+        }
+
         $doc = $sales->post($request->attributes->get('businessUnit'), $request->user()->id, $request->route()->getName(), $request->validated(), $id);
 
         return (new ProcurementResource($doc))->response()->setStatusCode(201);

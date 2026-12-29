@@ -22,7 +22,18 @@ class SalesRequest extends FormRequest
         $money = ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999999.99'];
 
         return match ($this->route()->getName()) {
-            'customer' => ['name' => 'required|string|max:150'],
+            'customer' => [
+                'code' => 'nullable|string|max:30',
+                'name' => 'required|string|max:150',
+                'npwp' => 'nullable|string|max:30',
+                'is_pkp' => 'sometimes|boolean',
+                'default_tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
+                'phone' => 'nullable|string|max:30',
+                'address' => 'nullable|string|max:1000',
+                'is_internal' => 'sometimes|boolean',
+                'linked_business_unit_id' => 'nullable|integer|exists:business_units,id',
+                'is_active' => 'sometimes|boolean',
+            ],
             'order' => ['date' => $date, 'customer_id' => 'required|integer', 'items' => 'required|array|min:1|max:200',
                 'items.*' => 'array:item_id,qty,uom,unit_price,tax_code,tax_reason', 'items.*.tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
                 'items.*.tax_reason' => 'nullable|string|max:255',

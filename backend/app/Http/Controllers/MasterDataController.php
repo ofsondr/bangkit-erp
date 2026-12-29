@@ -13,6 +13,156 @@ use Illuminate\Validation\ValidationException;
 
 class MasterDataController extends Controller
 {
+    public function customers(Request $request): JsonResponse
+    {
+        $this->authorizeMasterRead($request);
+        $user = $request->user();
+        $search = trim((string) $request->query('search', ''));
+        $unitFilter = $request->query('business_unit_id');
+
+        $rows = DB::table('customers')
+            ->join('business_units as owner_unit', 'owner_unit.id', '=', 'customers.business_unit_id')
+            ->leftJoin('business_units as linked_unit', 'linked_unit.id', '=', 'customers.linked_business_unit_id')
+            ->when(! $user->hasHoldingAccess(), fn ($query) => $query->where('customers.business_unit_id', $user->business_unit_id))
+            ->when($user->hasHoldingAccess() && is_numeric($unitFilter), fn ($query) => $query->where('customers.business_unit_id', (int) $unitFilter))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($sub) use ($search): void {
+                    $sub->whereLike('customers.code', "%{$search}%")
+                        ->orWhereLike('customers.name', "%{$search}%")
+                        ->orWhereLike('customers.npwp', "%{$search}%");
+                });
+            })
+            ->orderByDesc('customers.is_internal')
+            ->orderBy('customers.name')
+            ->get([
+                'customers.id',
+                'customers.business_unit_id',
+                'owner_unit.code as business_unit_code',
+                'owner_unit.name as business_unit_name',
+                'customers.code',
+                'customers.name',
+                'customers.npwp',
+                'customers.is_pkp',
+                'customers.default_tax_code',
+                'customers.phone',
+                'customers.address',
+                'customers.is_internal',
+                'customers.linked_business_unit_id',
+                'linked_unit.code as linked_unit_code',
+                'linked_unit.name as linked_unit_name',
+                'customers.is_active',
+                'customers.created_at',
+            ])
+            ->map(function (object $row): object {
+                $row->is_pkp = (bool) $row->is_pkp;
+                $row->is_internal = (bool) ($row->is_internal || $row->linked_business_unit_id !== null);
+                $row->is_active = (bool) $row->is_active;
+
+                return $row;
+            });
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function storeCustomer(MasterDataRequest $request): JsonResponse
+    {
+        $this->authorizeMasterWrite($request);
+        $user = $request->user();
+        $data = $request->validated();
+
+        $unitId = $user->hasHoldingAccess()
+            ? (isset($data['business_unit_id']) ? (int) $data['business_unit_id'] : null)
+            : (int) $user->business_unit_id;
+
+        if (! $unitId) {
+            throw ValidationException::withMessages(['business_unit_id' => 'Pilih unit bisnis pemilik pelanggan.']);
+        }
+
+        $isInternal = (bool) ($data['is_internal'] ?? false);
+        if ($isInternal && ! $user->hasFullAccess()) {
+            abort(403, 'Pelanggan internal antar-PT hanya dapat dibuat oleh administrator Holding.');
+        }
+
+        $linkedUnitId = $isInternal && ! empty($data['linked_business_unit_id'])
+            ? (int) $data['linked_business_unit_id']
+            : null;
+        $code = $this->normalizeCode($data['code'] ?? null);
+
+        $this->validateCustomerConstraints($unitId, $code, $linkedUnitId);
+
+        $now = now();
+        $id = DB::table('customers')->insertGetId([
+            'business_unit_id' => $unitId,
+            'code' => $code,
+            'name' => trim($data['name']),
+            'npwp' => $this->nullableTrim($data['npwp'] ?? null),
+            'is_pkp' => (bool) ($data['is_pkp'] ?? false),
+            'default_tax_code' => $data['default_tax_code'] ?? null,
+            'phone' => $this->nullableTrim($data['phone'] ?? null),
+            'address' => $this->nullableTrim($data['address'] ?? null),
+            'is_internal' => $isInternal,
+            'linked_business_unit_id' => $linkedUnitId,
+            'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return response()->json(['data' => ['id' => $id]], 201);
+    }
+
+    public function updateCustomer(MasterDataRequest $request, int $customer): JsonResponse
+    {
+        $this->authorizeMasterWrite($request);
+        $user = $request->user();
+        $existing = DB::table('customers')->find($customer);
+        abort_unless($existing, 404);
+
+        if (! $user->hasHoldingAccess() && (int) $existing->business_unit_id !== (int) $user->business_unit_id) {
+            abort(403, 'Anda hanya dapat mengubah pelanggan pada unit bisnis Anda.');
+        }
+
+        $data = $request->validated();
+        $existingInternal = (bool) ($existing->is_internal || $existing->linked_business_unit_id !== null);
+        $requestedInternal = array_key_exists('is_internal', $data) ? (bool) $data['is_internal'] : $existingInternal;
+
+        if (($existingInternal || $requestedInternal) && ! $user->hasFullAccess()) {
+            abort(403, 'Pelanggan internal antar-PT hanya dapat diubah oleh administrator Holding.');
+        }
+
+        $unitId = $user->hasHoldingAccess() && ! empty($data['business_unit_id'])
+            ? (int) $data['business_unit_id']
+            : (int) $existing->business_unit_id;
+
+        $isInternal = $user->hasFullAccess() ? $requestedInternal : $existingInternal;
+        $linkedUnitId = $isInternal
+            ? (array_key_exists('linked_business_unit_id', $data)
+                ? ($data['linked_business_unit_id'] ? (int) $data['linked_business_unit_id'] : null)
+                : ($existing->linked_business_unit_id ? (int) $existing->linked_business_unit_id : null))
+            : null;
+        $code = array_key_exists('code', $data)
+            ? $this->normalizeCode($data['code'])
+            : $existing->code;
+
+        $this->validateCustomerConstraints($unitId, $code, $linkedUnitId, $customer);
+
+        DB::table('customers')->where('id', $customer)->update([
+            'business_unit_id' => $unitId,
+            'code' => $code,
+            'name' => trim($data['name']),
+            'npwp' => $this->nullableTrim($data['npwp'] ?? null),
+            'is_pkp' => array_key_exists('is_pkp', $data) ? (bool) $data['is_pkp'] : (bool) $existing->is_pkp,
+            'default_tax_code' => $data['default_tax_code'] ?? null,
+            'phone' => $this->nullableTrim($data['phone'] ?? null),
+            'address' => $this->nullableTrim($data['address'] ?? null),
+            'is_internal' => $isInternal,
+            'linked_business_unit_id' => $linkedUnitId,
+            'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : (bool) $existing->is_active,
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['data' => ['id' => $customer]]);
+    }
+
     public function vendors(Request $request): JsonResponse
     {
         $this->authorizeMasterRead($request);
@@ -23,7 +173,8 @@ class MasterDataController extends Controller
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($sub) use ($search): void {
                     $sub->whereLike('vendors.code', "%{$search}%")
-                        ->orWhereLike('vendors.name', "%{$search}%");
+                        ->orWhereLike('vendors.name', "%{$search}%")
+                        ->orWhereLike('vendors.npwp', "%{$search}%");
                 });
             })
             ->orderByDesc('vendors.is_internal')
@@ -33,14 +184,24 @@ class MasterDataController extends Controller
                 'vendors.code',
                 'vendors.name',
                 'vendors.npwp',
+                'vendors.is_pkp',
+                'vendors.default_tax_code',
                 'vendors.address',
                 'vendors.phone',
                 'vendors.bank_account',
                 'vendors.is_internal',
                 'vendors.linked_business_unit_id',
                 'business_units.code as linked_unit_code',
+                'business_units.name as linked_unit_name',
                 'vendors.is_active',
-            ]);
+            ])
+            ->map(function (object $row): object {
+                $row->is_pkp = (bool) $row->is_pkp;
+                $row->is_internal = (bool) $row->is_internal;
+                $row->is_active = (bool) $row->is_active;
+
+                return $row;
+            });
 
         return response()->json(['data' => $rows]);
     }
@@ -49,16 +210,28 @@ class MasterDataController extends Controller
     {
         $this->authorizeMasterWrite($request);
         $data = $request->validated();
+        $isInternal = (bool) ($data['is_internal'] ?? false);
+
+        if ($isInternal && ! $request->user()->hasFullAccess()) {
+            abort(403, 'Internal group vendors can only be created by Holding administrators.');
+        }
+
+        $linkedUnitId = $isInternal && ! empty($data['linked_business_unit_id'])
+            ? (int) $data['linked_business_unit_id']
+            : null;
+
         $now = now();
         $id = DB::table('vendors')->insertGetId([
             'code' => strtoupper(trim($data['code'])),
             'name' => trim($data['name']),
-            'npwp' => $data['npwp'] ?? null,
-            'address' => $data['address'] ?? null,
-            'phone' => $data['phone'] ?? null,
-            'bank_account' => $data['bank_account'] ?? null,
-            'is_internal' => false,
-            'linked_business_unit_id' => null,
+            'npwp' => $this->nullableTrim($data['npwp'] ?? null),
+            'is_pkp' => (bool) ($data['is_pkp'] ?? false),
+            'default_tax_code' => $data['default_tax_code'] ?? null,
+            'address' => $this->nullableTrim($data['address'] ?? null),
+            'phone' => $this->nullableTrim($data['phone'] ?? null),
+            'bank_account' => $this->nullableTrim($data['bank_account'] ?? null),
+            'is_internal' => $isInternal,
+            'linked_business_unit_id' => $linkedUnitId,
             'is_active' => $data['is_active'] ?? true,
             'created_at' => $now,
             'updated_at' => $now,
@@ -73,22 +246,40 @@ class MasterDataController extends Controller
         $existing = DB::table('vendors')->find($vendor);
         abort_unless($existing, 404);
 
-        if ($existing->is_internal && ! $request->user()->hasFullAccess()) {
+        $data = $request->validated();
+        $requestedInternal = array_key_exists('is_internal', $data)
+            ? (bool) $data['is_internal']
+            : (bool) $existing->is_internal;
+
+        if (((bool) $existing->is_internal || $requestedInternal) && ! $request->user()->hasFullAccess()) {
             abort(403, 'Internal group vendors can only be edited by Holding administrators.');
         }
 
-        $data = $request->validated();
         $updates = [
             'name' => trim($data['name']),
-            'npwp' => $data['npwp'] ?? null,
-            'address' => $data['address'] ?? null,
-            'phone' => $data['phone'] ?? null,
-            'bank_account' => $data['bank_account'] ?? null,
+            'npwp' => $this->nullableTrim($data['npwp'] ?? null),
+            'is_pkp' => array_key_exists('is_pkp', $data) ? (bool) $data['is_pkp'] : (bool) $existing->is_pkp,
+            'default_tax_code' => $data['default_tax_code'] ?? null,
+            'address' => $this->nullableTrim($data['address'] ?? null),
+            'phone' => $this->nullableTrim($data['phone'] ?? null),
+            'bank_account' => $this->nullableTrim($data['bank_account'] ?? null),
             'updated_at' => now(),
         ];
 
         if (! $existing->is_internal) {
             $updates['code'] = strtoupper(trim($data['code']));
+            if (array_key_exists('is_active', $data)) {
+                $updates['is_active'] = (bool) $data['is_active'];
+            }
+        }
+
+        if ($request->user()->hasFullAccess()) {
+            $updates['is_internal'] = $requestedInternal;
+            $updates['linked_business_unit_id'] = $requestedInternal
+                ? (array_key_exists('linked_business_unit_id', $data)
+                    ? ($data['linked_business_unit_id'] ? (int) $data['linked_business_unit_id'] : null)
+                    : ($existing->linked_business_unit_id ? (int) $existing->linked_business_unit_id : null))
+                : null;
             if (array_key_exists('is_active', $data)) {
                 $updates['is_active'] = (bool) $data['is_active'];
             }
@@ -112,7 +303,12 @@ class MasterDataController extends Controller
                 });
             })
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'tax_code', 'default_uom', 'is_active']);
+            ->get(['id', 'sku', 'name', 'category', 'tax_code', 'default_uom', 'is_active'])
+            ->map(function (object $row): object {
+                $row->is_active = (bool) $row->is_active;
+
+                return $row;
+            });
 
         return response()->json(['data' => $rows]);
     }
@@ -208,6 +404,8 @@ class MasterDataController extends Controller
                 'name',
                 'type',
                 'npwp',
+                'is_pkp',
+                'default_tax_code',
                 'address',
                 'logo_path',
                 'bank_info',
@@ -219,6 +417,8 @@ class MasterDataController extends Controller
             ->map(function (object $unit): object {
                 $unit->bank_info = $unit->bank_info ? json_decode($unit->bank_info, true) : null;
                 $unit->logo_url = $unit->logo_path ? "/api/v1/business-units/{$unit->id}/logo" : null;
+                $unit->is_pkp = (bool) $unit->is_pkp;
+                $unit->is_active = (bool) $unit->is_active;
                 unset($unit->logo_path);
 
                 return $unit;
@@ -253,10 +453,17 @@ class MasterDataController extends Controller
             $logoPath = $stored;
         }
 
+        $isPkp = array_key_exists('is_pkp', $data) ? (bool) $data['is_pkp'] : (bool) $existing->is_pkp;
+        $defaultTaxCode = array_key_exists('default_tax_code', $data)
+            ? ($data['default_tax_code'] ?: null)
+            : $existing->default_tax_code;
+
         DB::table('business_units')->where('id', $businessUnit)->update([
             'name' => trim($data['name']),
-            'npwp' => $data['npwp'] ?? null,
-            'address' => $data['address'] ?? null,
+            'npwp' => $this->nullableTrim($data['npwp'] ?? null),
+            'is_pkp' => $isPkp,
+            'default_tax_code' => $defaultTaxCode,
+            'address' => $this->nullableTrim($data['address'] ?? null),
             'bank_info' => $bankInfo,
             'logo_path' => $logoPath,
             'po_approval_steps' => (int) $data['po_approval_steps'],
@@ -264,15 +471,24 @@ class MasterDataController extends Controller
             'updated_at' => now(),
         ]);
 
+        $syncPayload = [
+            'name' => trim($data['name']),
+            'npwp' => $this->nullableTrim($data['npwp'] ?? null),
+            'is_pkp' => $isPkp,
+            'default_tax_code' => $defaultTaxCode,
+            'address' => $this->nullableTrim($data['address'] ?? null),
+            'updated_at' => now(),
+        ];
+
         DB::table('vendors')
             ->where('is_internal', true)
             ->where('linked_business_unit_id', $businessUnit)
-            ->update([
-                'name' => trim($data['name']),
-                'npwp' => $data['npwp'] ?? null,
-                'address' => $data['address'] ?? null,
-                'updated_at' => now(),
-            ]);
+            ->update($syncPayload);
+
+        DB::table('customers')
+            ->where('is_internal', true)
+            ->where('linked_business_unit_id', $businessUnit)
+            ->update($syncPayload);
 
         return response()->json(['data' => ['id' => $businessUnit]]);
     }
@@ -297,12 +513,19 @@ class MasterDataController extends Controller
                 'users.name',
                 'users.email',
                 'users.role',
+                'users.is_internal',
                 'users.business_unit_id',
                 'business_units.code as business_unit_code',
                 'business_units.name as business_unit_name',
                 'users.is_active',
                 'users.created_at',
-            ]);
+            ])
+            ->map(function (object $row): object {
+                $row->is_internal = (bool) $row->is_internal;
+                $row->is_active = (bool) $row->is_active;
+
+                return $row;
+            });
 
         return response()->json(['data' => $rows]);
     }
@@ -321,6 +544,7 @@ class MasterDataController extends Controller
         $user->forceFill([
             'role' => $data['role'],
             'business_unit_id' => $unitId,
+            'is_internal' => array_key_exists('is_internal', $data) ? (bool) $data['is_internal'] : true,
             'is_active' => $data['is_active'] ?? true,
         ])->save();
 
@@ -335,6 +559,7 @@ class MasterDataController extends Controller
 
         $data = $request->validated();
         $nextActive = array_key_exists('is_active', $data) ? (bool) $data['is_active'] : (bool) $target->is_active;
+        $nextInternal = array_key_exists('is_internal', $data) ? (bool) $data['is_internal'] : (bool) $target->is_internal;
         $nextRole = $data['role'];
 
         if ((int) $target->id === (int) $request->user()->id) {
@@ -353,6 +578,7 @@ class MasterDataController extends Controller
         $target->forceFill([
             'role' => $nextRole,
             'business_unit_id' => $unitId,
+            'is_internal' => $nextInternal,
             'is_active' => $nextActive,
         ]);
 
@@ -364,6 +590,57 @@ class MasterDataController extends Controller
         $target->save();
 
         return response()->json(['data' => ['id' => $target->id]]);
+    }
+
+    private function validateCustomerConstraints(int $unitId, ?string $code, ?int $linkedUnitId, ?int $ignoreId = null): void
+    {
+        if ($linkedUnitId !== null) {
+            if ($linkedUnitId === $unitId) {
+                throw ValidationException::withMessages([
+                    'linked_business_unit_id' => 'PT terkait tidak boleh sama dengan unit bisnis pemilik pelanggan.',
+                ]);
+            }
+
+            $duplicateLink = DB::table('customers')
+                ->where('business_unit_id', $unitId)
+                ->where('linked_business_unit_id', $linkedUnitId)
+                ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
+                ->exists();
+
+            if ($duplicateLink) {
+                throw ValidationException::withMessages([
+                    'linked_business_unit_id' => 'Pelanggan internal untuk PT terkait ini sudah terdaftar pada unit bisnis tersebut.',
+                ]);
+            }
+        }
+
+        if ($code !== null) {
+            $duplicateCode = DB::table('customers')
+                ->where('business_unit_id', $unitId)
+                ->where('code', $code)
+                ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
+                ->exists();
+
+            if ($duplicateCode) {
+                throw ValidationException::withMessages([
+                    'code' => 'Kode pelanggan sudah digunakan pada unit bisnis ini.',
+                ]);
+            }
+        }
+    }
+
+    private function normalizeCode(?string $code): ?string
+    {
+        $trimmed = trim((string) $code);
+
+        return $trimmed === '' ? null : strtoupper($trimmed);
+    }
+
+    private function nullableTrim(?string $value): ?string
+    {
+        $trimmed = trim((string) $value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     private function resolveUserUnit(string $role, ?int $unitId): ?int
