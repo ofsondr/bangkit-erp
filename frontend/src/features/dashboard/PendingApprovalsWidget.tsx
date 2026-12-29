@@ -12,7 +12,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import { getData, postData } from "@/lib/api"
 import { rupiah, tanggal } from "@/utils/format"
 
@@ -125,14 +124,13 @@ export function PendingApprovalsWidget({
               </Button>
               <Button
                 size="sm"
+                loading={
+                  quickApprove.isPending && quickApprove.variables?.id === row.id
+                }
                 disabled={quickApprove.isPending}
                 onClick={() => quickApprove.mutate(row)}
               >
-                {quickApprove.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <Check aria-hidden data-icon="inline-start" />
-                )}
+                <Check aria-hidden data-icon="inline-start" />
                 Setujui
               </Button>
             </div>

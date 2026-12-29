@@ -1,5 +1,6 @@
 import {
   Archive,
+  BookOpen,
   CalendarCheck,
   ChartBar,
   ClipboardList,
@@ -87,7 +88,7 @@ export const navigation = {
     title: "Panduan Order to Cash",
     group: "Order to Cash",
     description: "Panduan singkat alur penjualan dari pesanan hingga pelunasan.",
-    icon: ClipboardList,
+    icon: BookOpen,
   },
   customers: {
     label: "Pelanggan",

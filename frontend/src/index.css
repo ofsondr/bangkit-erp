@@ -231,7 +231,7 @@
     box-shadow: none;
   }
   [data-slot="card"] [data-slot="label"] {
-    @apply grid content-start gap-1.5 text-sm font-medium;
+    @apply grid content-start gap-2 text-sm font-medium;
   }
   [data-slot="tabs-trigger"] {
     @apply px-3;
@@ -253,6 +253,13 @@
   }
   .page-enter {
     animation: page-enter 110ms ease-out both;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 

@@ -28,7 +28,10 @@ export function MasterDataPage({
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-6">
-      <TabsList aria-label="Bagian master data" className="flex-wrap">
+      <TabsList
+        aria-label="Bagian master data"
+        className="h-auto flex-wrap rounded-xl sm:rounded-full"
+      >
         <TabsTrigger value="customers">Pelanggan</TabsTrigger>
         <TabsTrigger value="vendors">Vendor</TabsTrigger>
         <TabsTrigger value="items">Item &amp; PPN</TabsTrigger>

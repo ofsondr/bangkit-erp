@@ -4,7 +4,6 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { Archive, Download, Search, Upload, X } from "@/components/icons"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 import {
   Card,
   CardAction,
@@ -133,7 +132,7 @@ export function ArchivePage() {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle className="inline-flex items-center gap-1.5">
+            <CardTitle className="inline-flex items-center gap-2">
               Riwayat PO lama
               <InfoTooltip
                 label="Tentang pencarian arsip"
@@ -178,7 +177,6 @@ export function ArchivePage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   onClick={() => {
                     setDraft("")
                     setSearch("")
@@ -192,19 +190,13 @@ export function ArchivePage() {
             </form>
             <Button
               variant="outline"
-              size="sm"
-              disabled={downloadTemplate.isPending}
+              loading={downloadTemplate.isPending}
               onClick={() => downloadTemplate.mutate()}
             >
-              {downloadTemplate.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <Download aria-hidden data-icon="inline-start" />
-              )}
+              <Download aria-hidden data-icon="inline-start" />
               Templat CSV
             </Button>
             <Button
-              size="sm"
               onClick={() => {
                 importCsv.reset()
                 setCsvFile(null)

@@ -36,7 +36,7 @@ Seluruh nilai di dokumen ini **terkunci** pada `frontend/src/index.css` dan komp
 - **Aturan pemakaian**:
   - Sidebar terbuka: `<Brand collapseWithSidebar compact />` (`Layers` `size-5` dalam kotak `size-8 rounded-lg` + wordmark `Bangkit ERP`).
   - Sidebar diciutkan (*collapsed*): tampilkan hanya `<BrandMark />` terpusat.
-  - Halaman login panel gelap/navy: `<Brand tone="inverse" />`.
+  - Halaman login: layout satu kolom terpusat yang tenang dan profesional (`<Brand />` + kartu masuk `max-w-md` datar).
   - Kop dokumen cetak PO/SO: gunakan logo custom PT jika tersedia, fallback ke `bangkit-brand.svg`.
 
 ---
@@ -118,7 +118,7 @@ Hanya gunakan token kelipatan 4px (mikro) dan 8px (struktur):
 - **Horizontal gutter (`--workspace-gutter`)**: `16px` (`1rem`, mobile) → `24px` (`1.5rem`, `sm:`) → `32px` (`2rem`, `lg:`). Diterapkan seragam pada isi Topbar, konten `<section>`, dan `<footer>`.
 - **Topbar**: `sticky top-0 z-10 h-16` (`64px`), `border-b border-border bg-card`.
 - **Main Section**: `flex-1 flex-col gap-6 px-(--workspace-gutter) py-6 sm:py-8`.
-- **Footer**: `mt-auto border-t border-border/80 bg-card/60` dengan isi `mx-auto max-w-7xl px-(--workspace-gutter) py-4 text-xs text-muted-foreground`. Selalu menempel rapi di dasar viewport (via `SidebarInset` `min-h-svh flex flex-col`) pada halaman pendek maupun panjang.
+- **Footer**: `mt-auto border-t border-border bg-card` dengan isi `mx-auto max-w-7xl px-(--workspace-gutter) py-4 text-xs text-muted-foreground`. Selalu menempel rapi di dasar viewport (via `SidebarInset` `min-h-svh flex flex-col`) pada halaman pendek maupun panjang.
 
 ### Card Padding (`card.tsx` & `MetricCard.tsx`)
 

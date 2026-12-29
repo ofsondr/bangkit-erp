@@ -28,7 +28,6 @@ import {
 import { OptionSelect } from "@/components/layout/OptionSelect"
 import { InfoTooltip } from "@/components/layout/PageGuide"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { DataTable } from "@/components/layout/DataTable"
 import { DueDateBadge } from "@/components/layout/StatusBadge"
@@ -265,7 +264,6 @@ export function AgingPage({
                   render={
                     <Button
                       variant="outline"
-                      size="sm"
                       onClick={() => void copyWhatsAppSummary()}
                     />
                   }
@@ -283,17 +281,12 @@ export function AgingPage({
                   render={
                     <Button
                       variant="outline"
-                      size="sm"
-                      disabled={exportCsv.isPending}
+                      loading={exportCsv.isPending}
                       onClick={() => exportCsv.mutate()}
                     />
                   }
                 >
-                  {exportCsv.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <Download aria-hidden data-icon="inline-start" />
-                  )}
+                  <Download aria-hidden data-icon="inline-start" />
                   Ekspor CSV
                 </TooltipTrigger>
                 <TooltipContent>
@@ -330,11 +323,11 @@ export function AgingPage({
               <CardHeader>
                 <CardTitle>Total sisa tagihan</CardTitle>
                 <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <DollarCircle aria-hidden className="size-4" />
                     {scope}
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <CalendarDays aria-hidden className="size-4" />
                     {tanggal(today())}
                   </span>

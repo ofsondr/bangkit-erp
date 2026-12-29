@@ -31,6 +31,7 @@ export function AppShell({
   page,
   pages,
   select,
+  activeUnitLabel,
   unitSwitcher,
   notifications,
   loggingOut,
@@ -42,6 +43,7 @@ export function AppShell({
   page: Page
   pages: Page[]
   select: (page: Page) => void
+  activeUnitLabel?: string
   unitSwitcher: ReactNode
   notifications?: ReactNode
   loggingOut: boolean
@@ -49,7 +51,8 @@ export function AppShell({
   children: ReactNode
 }) {
   const current = navigation[page]
-  const { theme, setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
   const initials = title
     .trim()
     .split(/\s+/)
@@ -67,8 +70,8 @@ export function AppShell({
             data-screen-only
             className="sticky top-0 z-10 flex h-16 shrink-0 items-center border-b border-border bg-card"
           >
-            <div className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-4 px-(--workspace-gutter)">
-              <div className="flex min-w-0 items-center gap-3">
+            <div className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-2 px-(--workspace-gutter) sm:gap-4">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                 <SidebarTrigger
                   aria-label="Buka atau tutup navigasi"
                   className="-ml-1"
@@ -89,7 +92,7 @@ export function AppShell({
                   </BreadcrumbList>
                 </Breadcrumb>
               </div>
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-1 sm:gap-2">
                 {unitSwitcher}
                 {notifications}
                 <Tooltip>
@@ -99,30 +102,24 @@ export function AppShell({
                         type="button"
                         size="icon"
                         variant="ghost"
-                        aria-label="Ganti tema tampilan"
-                        onClick={() =>
-                          setTheme(
-                            document.documentElement.classList.contains("dark")
-                              ? "light"
-                              : "dark"
-                          )
+                        aria-label={
+                          isDark
+                            ? "Ubah ke mode terang"
+                            : "Ubah ke mode gelap"
                         }
+                        onClick={() => setTheme(isDark ? "light" : "dark")}
                       />
                     }
                   >
-                    {theme === "dark" ? (
-                      <Sun aria-hidden />
-                    ) : (
-                      <Moon aria-hidden />
-                    )}
+                    {isDark ? <Sun aria-hidden /> : <Moon aria-hidden />}
                   </TooltipTrigger>
                   <TooltipContent>
-                    Ubah ke mode {theme === "dark" ? "terang" : "gelap"}
+                    Ubah ke mode {isDark ? "terang" : "gelap"}
                   </TooltipContent>
                 </Tooltip>
-                <Separator orientation="vertical" className="h-5" />
-                <div className="flex min-w-0 items-center gap-2 pl-1">
-                  <Avatar>
+                <Separator orientation="vertical" className="hidden h-5 sm:block" />
+                <div className="flex min-w-0 items-center gap-2 sm:pl-1">
+                  <Avatar className="hidden sm:flex">
                     <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
                       {initials}
                     </AvatarFallback>
@@ -179,11 +176,12 @@ export function AppShell({
           </section>
           <footer
             data-screen-only
-            className="mt-auto border-t border-border/80 bg-card/60"
+            className="mt-auto border-t border-border bg-card"
           >
-            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-(--workspace-gutter) py-4 text-xs text-muted-foreground">
+            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-(--workspace-gutter) py-4 text-xs text-muted-foreground">
               <span>Bangkit ERP · Sistem Operasional Multi-Entitas</span>
               <span>
+                {activeUnitLabel ? `${activeUnitLabel} · ` : ""}
                 {current.group} · {current.label}
               </span>
             </div>

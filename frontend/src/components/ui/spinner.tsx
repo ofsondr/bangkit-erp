@@ -11,7 +11,7 @@ function Spinner({
     <Loader
       data-slot="spinner"
       role="status"
-      aria-label="Loading"
+      aria-label="Memuat"
       className={cn("size-4 animate-spin", className)}
       {...props}
     />

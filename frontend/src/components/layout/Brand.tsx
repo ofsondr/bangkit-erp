@@ -16,7 +16,7 @@ export function BrandMark({
       className={cn(
         "grid size-8 shrink-0 place-items-center rounded-lg",
         inverse
-          ? "bg-white/14 text-primary-foreground ring-1 ring-white/18"
+          ? "bg-brand-panel-foreground/15 text-brand-panel-foreground ring-1 ring-brand-panel-foreground/20"
           : "bg-primary text-primary-foreground",
         className
       )}
@@ -64,7 +64,7 @@ export function Brand({
             className={cn(
               "truncate font-semibold tracking-tight",
               compact ? "text-(length:--text-nav)" : "text-base",
-              inverse ? "text-primary-foreground" : "text-foreground"
+              inverse ? "text-brand-panel-foreground" : "text-foreground"
             )}
           >
             Bangkit
@@ -72,7 +72,7 @@ export function Brand({
               className={cn(
                 "ml-1 font-normal",
                 inverse
-                  ? "text-primary-foreground/75"
+                  ? "text-brand-panel-foreground/75"
                   : "text-muted-foreground"
               )}
             >
@@ -84,11 +84,11 @@ export function Brand({
               className={cn(
                 "mt-1 truncate text-xs font-medium tracking-wide uppercase",
                 inverse
-                  ? "text-primary-foreground/65"
+                  ? "text-brand-panel-foreground/65"
                   : "text-muted-foreground"
               )}
             >
-              Enterprise Multi-Unit
+              Sistem Multi-Entitas
             </span>
           )}
         </div>

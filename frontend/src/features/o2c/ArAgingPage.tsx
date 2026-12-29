@@ -321,7 +321,7 @@ export function ArAgingPage({
               {unitInfo ? unitInfo.name : "PT Aktif"}
             </span>
             <span className="text-muted-foreground">·</span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <span className="inline-flex items-center gap-2 text-muted-foreground">
               <CalendarDays aria-hidden className="size-3.5" />
               Per {tanggal(asOf)}
             </span>
@@ -332,7 +332,6 @@ export function ArAgingPage({
                 render={
                   <Button
                     variant="outline"
-                    size="sm"
                     disabled={!aging.data}
                     onClick={() => void copyWhatsAppSummary()}
                   />
@@ -376,11 +375,11 @@ export function ArAgingPage({
           <CardHeader>
             <CardTitle>Total sisa piutang (AR)</CardTitle>
             <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <DollarCircle aria-hidden className="size-4" />
                 {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "PT Aktif"}
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <CalendarDays aria-hidden className="size-4" />
                 {tanggal(asOf)}
               </span>

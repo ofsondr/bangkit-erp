@@ -31,7 +31,7 @@ export default function O2cGuide() {
               {chapters.map(({ title, id }, index) => (
                 <li key={id}>
                   <a
-                    className="flex gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent focus-visible:outline-primary"
+                    className="flex gap-3 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-accent focus-visible:outline-primary"
                     href={`#${id}`}
                   >
                     <span className="font-mono text-muted-foreground">
@@ -52,7 +52,7 @@ export default function O2cGuide() {
               <h2 className="mb-4 border-l-2 border-primary pl-3 text-lg font-semibold tracking-tight">
                 {title}
               </h2>
-              <div className="max-w-prose text-sm leading-7 [&_li]:pl-1 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6">
+              <div className="max-w-prose text-sm leading-relaxed [&_li]:pl-1 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_p+p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6">
                 <Markdown>{body}</Markdown>
               </div>
             </CardContent>

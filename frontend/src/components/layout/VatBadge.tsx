@@ -26,9 +26,9 @@ export function VatBadge({
           </Badge>
         }
       />
-      <TooltipContent className="max-w-xs">
+      <TooltipContent className="max-w-xs flex-col items-start gap-1">
         <p className="font-medium">{meta.label}</p>
-        <p className="mt-0.5 text-xs opacity-90">{meta.description}</p>
+        <p className="text-xs opacity-90">{meta.description}</p>
       </TooltipContent>
     </Tooltip>
   )

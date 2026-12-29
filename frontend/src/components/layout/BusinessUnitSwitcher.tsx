@@ -24,7 +24,7 @@ export function BusinessUnitSwitcher({
       </span>
       <OptionSelect
         label="PT aktif"
-        className="w-40 sm:w-56 lg:w-64"
+        className="w-32 sm:w-52 lg:w-64"
         value={String(active ?? "")}
         options={units.map((unit) => ({
           value: String(unit.id),

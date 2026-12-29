@@ -323,7 +323,7 @@ export function PageGuide({ page }: { page: Page }) {
             </h3>
             <ol className="flex flex-col gap-2 text-sm">
               {guide.steps.map((step, index) => (
-                <li key={step} className="flex items-start gap-2.5">
+                <li key={step} className="flex items-start gap-3">
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
                     {index + 1}
                   </span>
@@ -333,11 +333,11 @@ export function PageGuide({ page }: { page: Page }) {
             </ol>
           </div>
           <Separator />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               Aturan &amp; catatan penting
             </h3>
-            <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm text-muted-foreground">
+            <ul className="flex list-disc flex-col gap-2 pl-4 text-sm text-muted-foreground">
               {guide.tips.map((tip) => (
                 <li key={tip}>{tip}</li>
               ))}

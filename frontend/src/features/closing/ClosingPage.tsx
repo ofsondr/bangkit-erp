@@ -381,7 +381,7 @@ export function ClosingPage({
               {unitInfo ? unitInfo.name : "PT Aktif"}
             </span>
             <span className="text-muted-foreground">·</span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <span className="inline-flex items-center gap-2 font-medium text-foreground">
               <CalendarCheck aria-hidden className="size-4 text-primary" />
               {formatPeriodLabel(period)}
             </span>
@@ -449,7 +449,6 @@ export function ClosingPage({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => changePeriod(currentPeriod)}
               >
                 Bulan ini

@@ -182,6 +182,11 @@ export function Workspace({
       page={page}
       pages={visiblePages}
       select={selectPage}
+      activeUnitLabel={
+        activeUnitInfo
+          ? `${activeUnitInfo.code} - ${activeUnitInfo.name}`
+          : undefined
+      }
       loggingOut={logout.isPending}
       logout={() => logout.mutate()}
       unitSwitcher={
