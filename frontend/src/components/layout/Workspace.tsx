@@ -19,6 +19,8 @@ import {
 import { navigation, type Page } from "./Sidebar"
 import { WorkspaceLoading } from "./WorkspaceLoading"
 
+const O2cGuide = lazy(() => import("@/features/o2c/O2cGuide"))
+
 const AgingPage = lazy(() =>
   import("@/features/dashboard/AgingPage").then((module) => ({
     default: module.AgingPage,
@@ -174,7 +176,9 @@ export function Workspace({
     >
       <ErrorMessage error={logout.error} />
       <Suspense fallback={<WorkspaceLoading label="Loading page…" />}>
-        {page === "aging" ? (
+        {page === "o2cGuide" ? (
+          <O2cGuide />
+        ) : page === "aging" ? (
           <AgingPage
             units={units}
             role={user.role}

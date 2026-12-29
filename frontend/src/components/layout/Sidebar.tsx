@@ -66,6 +66,13 @@ export const navigation = {
       "Review intercompany purchase orders issued to this business unit and convert approved orders into Sales Orders.",
     icon: Inbox,
   },
+  o2cGuide: {
+    label: "Panduan O2C",
+    title: "Panduan Order to Cash",
+    group: "Order to Cash",
+    description: "Ikuti transaksi PT penjual dari pesanan pelanggan hingga pelunasan piutang.",
+    icon: ClipboardList,
+  },
   customers: {
     label: "Customers",
     title: "Customers",

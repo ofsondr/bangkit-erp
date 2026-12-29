@@ -26,7 +26,7 @@ type GuideEntry = {
   tips: string[]
 }
 
-const guides: Record<Page, GuideEntry> = {
+const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
   aging: {
     title: "AP Aging Dashboard Guide",
     audience: "Owner & Finance Holding",
@@ -249,6 +249,7 @@ export function InfoTooltip({
 }
 
 export function PageGuide({ page }: { page: Page }) {
+  if (page === "o2cGuide") return null
   const guide = guides[page]
 
   return (

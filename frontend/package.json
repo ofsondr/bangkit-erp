@@ -30,6 +30,7 @@
     "react-day-picker": "^10.0.3",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.75.0",
+    "react-markdown": "^10.1.0",
     "recharts": "^3.8.0",
     "reicon-react": "^1.2.7",
     "shadcn": "^4.24.1",
