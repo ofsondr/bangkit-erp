@@ -89,14 +89,15 @@ Dokumentasi standar visual, token, dan komponen untuk frontend **Bangkit ERP** (
 
 ## 5. Spacing, Radius & Elevasi
 
-- **Workspace Container**: `max-w-7xl`, gutter horizontal `--workspace-gutter` (`16px` mobile, `24px` desktop), jarak vertikal antar blok halaman `gap-5`.
-- **Card Padding**: `--card-padding` (`12px` mobile, `16px` desktop).
+- **Workspace Container**: `max-w-7xl`, gutter horizontal `--workspace-gutter` (`16px` mobile, `28px` desktop), jarak vertikal antar blok halaman `gap-6` (`gap-7` dari header ke konten).
+- **Card Padding**: `--card-padding` (`16px` mobile, `20px` desktop), header `py-4`, footer `py-3.5`.
 - **Form Rhythm**:
-  - `FieldGroup`: `gap-4` (16px antar field).
-  - `Field`: `gap-1.5` (6px antara label, kontrol, dan pesan error).
+  - `FieldGroup`: `gap-5` (20px antar field).
+  - `Field`: `gap-2` (8px antara label, kontrol, dan pesan error).
 - **Skala Radius**:
-  - `rounded-lg` (`8px`): Card, Dialog, AlertDialog, Popover, SelectContent, Input, InputGroup, Textarea, Button, Toast.
-  - `rounded-md` (`6px`): Badge, TabsTrigger, SelectItem, sub-card internal.
+  - `rounded-xl` (`12px`): Card, MetricCard, Dialog, AlertDialog, Popover, SelectContent, Toast.
+  - `rounded-lg` (`10px`): Input, InputGroup, SelectTrigger, DatePicker, Textarea, sub-card internal.
+  - `rounded-full`: Button, Badge/StatusBadge, TabsList/TabsTrigger, Progress.
 - **Elevasi**:
   - Kartu, tabel, dan header: **flat** (`shadow-none`, hanya `border`).
   - Overlay melayang (Select, Popover, Dialog, Toast): `border` 1px + shadow tipis fungsional (`shadow-sm` / `shadow-md`).
@@ -107,20 +108,21 @@ Dokumentasi standar visual, token, dan komponen untuk frontend **Bangkit ERP** (
 
 ### Button (`src/components/ui/button.tsx`)
 - Varian standar: `default` (aksi primer 1 per konteks), `outline` (aksi sekunder/toolbar), `secondary` (aksi pendukung), `ghost` (ikon/navigasi), `destructive` / `destructive-outline` (aksi berisiko).
-- Ukuran standar: `default` (`h-8`, kontrol kerja ERP), `sm` (`h-7`, aksi dalam kartu/baris), `lg` (`h-9`, CTA form), `xl` (`h-10`, halaman autentikasi), `icon` (`size-8`).
+- Bentuk pil rapi (`rounded-full`) untuk aksi yang tegas dan mudah dibedakan dari input form (`rounded-lg`).
+- Ukuran standar: `default` (`h-9`, kontrol kerja ERP), `sm` (`h-8`, aksi dalam kartu/baris), `lg` (`h-10`, CTA form), `xl` (`h-11`, halaman autentikasi), `icon` (`size-9`).
 
 ### Form Controls (`input.tsx`, `input-group.tsx`, `select.tsx`, `textarea.tsx`, `DatePicker.tsx`, `CurrencyInput.tsx`)
-- Tinggi default seragam `h-8` (32px) agar search bar, select filter, date picker, dan button sejajar rapi dalam satu toolbar.
+- Tinggi default seragam `h-9` (36px) agar search bar, select filter, date picker, dan button sejajar rapi dan nyaman digunakan.
 - Latar seragam `bg-card dark:bg-input/25` dengan `border border-input` dan `rounded-lg`.
 - `InputGroup` tidak lagi memerlukan override kelas radius/border di halaman pemakai.
 
 ### Table & DataTable (`table.tsx`, `DataTable.tsx`)
-- Header seragam: `bg-muted/50`, tinggi `h-10`, teks `text-xs font-semibold uppercase tracking-wider text-muted-foreground`.
-- Baris seragam: `border-b`, padding sel `py-2.5 px-(--card-padding)`, hover `hover:bg-muted/40`.
+- Header seragam: `bg-muted/35`, tinggi `h-11`, teks `text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground`.
+- Baris seragam: `border-b border-border/75`, padding sel `py-3.5 px-(--card-padding)`, hover `hover:bg-muted/35`.
 - Kolom angka/nominal selalu rata kanan (`text-right tabular-nums`).
 
 ### Badge & Status (`badge.tsx`, `StatusBadge.tsx`)
-- Bentuk flat tag (`rounded-md border`), bukan pil bulat penuh.
+- Bentuk pil flat rapi (`rounded-full border`) dengan warna semantik Bangkit.
 - Gunakan `StatusBadge` untuk status dokumen (PO, PR, SO, DO, Invoice, Return) dan `DueDateBadge` untuk bucket aging agar pemetaan warna konsisten di seluruh modul.
 
 ### MetricCard (`src/components/layout/MetricCard.tsx`)

@@ -139,9 +139,8 @@ export function SalesOrderForm({
         <CardHeader>
           <CardTitle>New Sales Order</CardTitle>
           <CardDescription>
-            Create an external customer Sales Order for the active PT. For
-            intercompany sales, convert the buyer&apos;s approved PO from the
-            Intercompany Inbox.
+            External customer order for the active PT. For intercompany sales,
+            convert an approved PO in Intercompany Inbox.
           </CardDescription>
         </CardHeader>
         <form
@@ -263,7 +262,7 @@ export function SalesOrderForm({
                   return (
                     <div
                       key={field.id}
-                      className="flex flex-col gap-3 rounded-lg border bg-muted/25 p-3.5"
+                      className="flex flex-col gap-3.5 rounded-xl border border-border/80 bg-muted/20 p-4"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-muted-foreground">
@@ -358,7 +357,7 @@ export function SalesOrderForm({
                 <dt className="text-xs text-muted-foreground">
                   Estimated total
                 </dt>
-                <dd className="text-base font-semibold text-primary">
+                <dd className="text-lg font-semibold tracking-[-0.02em] text-primary">
                   {rupiah(centsToDecimal(totalCents))}
                 </dd>
               </div>

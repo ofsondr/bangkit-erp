@@ -70,16 +70,16 @@ const arBuckets: {
   },
   {
     key: "days_1_30",
-    label: "1Ã¢â‚¬â€œ30 days overdue",
-    shortLabel: "1Ã¢â‚¬â€œ30d",
+    label: "1–30 days overdue",
+    shortLabel: "1–30d",
     barColor: "bg-aging-soon",
     chartColor: "var(--color-aging-soon)",
     badgeVariant: "warning",
   },
   {
     key: "days_31_60",
-    label: "31Ã¢â‚¬â€œ60 days overdue",
-    shortLabel: "31Ã¢â‚¬â€œ60d",
+    label: "31–60 days overdue",
+    shortLabel: "31–60d",
     barColor: "bg-aging-future",
     chartColor: "var(--color-intercompany)",
     badgeVariant: "warning",
@@ -172,7 +172,7 @@ export function ArAgingPage({
   function invoiceLabel(invoice: SalesInvoice) {
     const order = lookups.orderForInvoice(invoice)
     if (!order) return `DO #${invoice.shipment_id}`
-    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
+    return `${order.number} · ${lookups.customerName(order.customer_id)}`
   }
 
   async function copyWhatsAppSummary() {
@@ -187,10 +187,10 @@ export function ArAgingPage({
         `Per tanggal: ${tanggal(asOf)}`,
         `Total Outstanding: *${rupiah(centsToDecimal(totalCents))}*`,
         ``,
-        `Ã¢â‚¬Â¢ Current (Belum JT): *${rupiah(aging.data.data.current)}*`,
-        `Ã¢â‚¬Â¢ 1-30 Hari Overdue: *${rupiah(aging.data.data.days_1_30)}*`,
-        `Ã¢â‚¬Â¢ 31-60 Hari Overdue: *${rupiah(aging.data.data.days_31_60)}*`,
-        `Ã¢â‚¬Â¢ >60 Hari Overdue: *${rupiah(aging.data.data.over_60)}*`,
+        `• Current (Belum JT): *${rupiah(aging.data.data.current)}*`,
+        `• 1-30 Hari Overdue: *${rupiah(aging.data.data.days_1_30)}*`,
+        `• 31-60 Hari Overdue: *${rupiah(aging.data.data.days_31_60)}*`,
+        `• >60 Hari Overdue: *${rupiah(aging.data.data.over_60)}*`,
       ]
       if (openInvoices.length > 0) {
         lines.push(``, `*Tagihan AR Terbuka (${openInvoices.length}):*`)
@@ -201,7 +201,7 @@ export function ArAgingPage({
             : `DO #${inv.shipment_id}`
           const bucket = arBucketForDueDate(inv.due_date, asOf)
           lines.push(
-            `- [${bucket.shortLabel.toUpperCase()}] ${cust} (${inv.number}) Ã‚Â· JT ${tanggal(inv.due_date)} Ã‚Â· *${rupiah(centsToDecimal(invoiceRemainingCents(inv)))}*`
+            `- [${bucket.shortLabel.toUpperCase()}] ${cust} (${inv.number}) · JT ${tanggal(inv.due_date)} · *${rupiah(centsToDecimal(invoiceRemainingCents(inv)))}*`
           )
         }
       }
@@ -308,11 +308,11 @@ export function ArAgingPage({
     aging.isFetching || lookups.queries.invoices.isFetching
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ErrorMessage error={aging.error ?? lookups.queries.invoices.error} />
 
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge variant="secondary">
               {unitInfo ? unitInfo.code : "PT"}
@@ -320,7 +320,7 @@ export function ArAgingPage({
             <span className="font-medium">
               {unitInfo ? unitInfo.name : "Active business unit"}
             </span>
-            <span className="text-muted-foreground">Ã‚Â·</span>
+            <span className="text-muted-foreground">·</span>
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <CalendarDays aria-hidden className="size-3.5" />
               As of {tanggal(asOf)}
@@ -371,7 +371,7 @@ export function ArAgingPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Total outstanding AR</CardTitle>
@@ -390,14 +390,13 @@ export function ArAgingPage({
             {aging.isPending ? (
               <Skeleton className="h-10 w-2/3" />
             ) : (
-              <p className="text-3xl font-semibold tracking-tight break-words text-primary tabular-nums sm:text-4xl">
+              <p className="text-3xl font-semibold tracking-[-0.03em] break-words text-primary tabular-nums sm:text-[2.25rem]">
                 {aging.data ? rupiah(centsToDecimal(totalCents)) : "-"}
               </p>
             )}
             <p className="text-sm text-muted-foreground">
               {openInvoices.length.toLocaleString("en-US")} open AR{" "}
-              {openInvoices.length === 1 ? "invoice" : "invoices"} Ã‚Â· Switch
-              Active PT above to view another entity
+              {openInvoices.length === 1 ? "invoice" : "invoices"}
             </p>
           </CardContent>
         </Card>
@@ -406,12 +405,12 @@ export function ArAgingPage({
           <CardHeader>
             <CardTitle>AR aging breakdown</CardTitle>
             <CardDescription>
-              Unpaid customer receivables grouped by overdue bucket
+              Receivables grouped by overdue bucket
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className="flex flex-col gap-5">
             <div
-              className="flex h-2.5 overflow-hidden rounded-md bg-muted"
+              className="flex h-2.5 overflow-hidden rounded-full bg-muted"
               aria-hidden
             >
               {totalCents > 0n &&
@@ -442,14 +441,14 @@ export function ArAgingPage({
                 return (
                   <div
                     key={bucket.key}
-                    className="flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-3"
+                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 p-3.5"
                   >
                     <dt>
                       <Badge variant={bucket.badgeVariant}>
                         {bucket.shortLabel}
                       </Badge>
                     </dt>
-                    <dd className="text-sm font-semibold break-words tabular-nums">
+                    <dd className="text-base font-semibold tracking-[-0.015em] break-words tabular-nums">
                       {aging.isPending ? (
                         <Skeleton className="h-4 w-24" />
                       ) : amount !== undefined ? (
@@ -473,7 +472,7 @@ export function ArAgingPage({
         <CardHeader>
           <CardTitle>Receivables by aging bucket</CardTitle>
           <CardDescription>
-            {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "Active PT"} Ã‚Â·
+            {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "Active PT"} ·
             As of {tanggal(asOf)}
           </CardDescription>
         </CardHeader>
@@ -518,8 +517,7 @@ export function ArAgingPage({
         <CardHeader>
           <CardTitle>Open AR invoices</CardTitle>
           <CardDescription>
-            Unpaid and partially paid customer invoices sorted by due date Ã‚Â·
-            Click any row to open the Sales Order
+            Unpaid customer invoices sorted by due date
           </CardDescription>
         </CardHeader>
         <CardContent flush>

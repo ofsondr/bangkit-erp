@@ -86,16 +86,14 @@ export function PendingApprovalsWidget({
           <CardTitle>Awaiting your approval</CardTitle>
           <Badge variant="warning">{rows.length}</Badge>
         </div>
-        <CardDescription>
-          Purchase orders waiting for review and sign-off.
-        </CardDescription>
+        <CardDescription>Orders awaiting your sign-off.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2.5">
+      <CardContent className="flex flex-col gap-3">
         <ErrorMessage error={query.error ?? quickApprove.error} />
         {rows.map((row) => (
           <div
             key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/25 px-3.5 py-2.5"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/80 bg-muted/20 px-4 py-3"
           >
             <div className="flex min-w-0 flex-col gap-0.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +104,7 @@ export function PendingApprovalsWidget({
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {row.vendor_name} Â· {tanggal(row.order_date)} Â· by{" "}
+                {row.vendor_name} · {tanggal(row.order_date)} · by{" "}
                 {row.creator_name} ({row.approval_count}/
                 {row.required_approvals})
               </p>

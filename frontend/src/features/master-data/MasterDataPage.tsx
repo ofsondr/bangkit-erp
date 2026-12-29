@@ -295,7 +295,7 @@ function VendorsTab({ full }: { full: boolean }) {
           <div className="flex flex-col gap-1">
             <CardTitle>Vendor registry</CardTitle>
             <CardDescription>
-              External suppliers and protected internal Bangkit Corp entities.
+              External suppliers and internal Bangkit entities.
             </CardDescription>
           </div>
           <CardAction>
@@ -732,8 +732,7 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
           <div className="flex flex-col gap-1">
             <CardTitle>Payment terms (TOP)</CardTitle>
             <CardDescription>
-              Controls automatic invoice due date calculations. 0-day terms
-              allow immediate Cash/COD payments.
+              Sets automatic invoice due dates. 0-day terms allow Cash/COD.
             </CardDescription>
           </div>
           {canWrite && (
@@ -956,8 +955,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
         <CardHeader>
           <CardTitle>Business unit legal profiles</CardTitle>
           <CardDescription>
-            Manage letterhead addresses, NPWP, bank accounts, PT logos, and
-            required PO approval steps.
+            Letterhead, NPWP, bank accounts, logos, and approval steps.
           </CardDescription>
         </CardHeader>
         <CardContent flush>
@@ -1204,8 +1202,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
           <div className="flex flex-col gap-1">
             <CardTitle>Users &amp; access control</CardTitle>
             <CardDescription>
-              Create accounts, assign PT scopes, reset passwords, or disable
-              access.
+              Manage accounts, PT scopes, and passwords.
             </CardDescription>
           </div>
           <CardAction>

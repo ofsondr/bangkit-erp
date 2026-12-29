@@ -135,7 +135,7 @@ export function LeadsPage() {
             <CardDescription>
               {query.data
                 ? `${query.data.meta.total.toLocaleString("en-US")} incoming inquiries`
-                : "B2B inquiries received via the public lead intake API"}
+                : "Incoming B2B buyer inquiries"}
             </CardDescription>
           </div>
           <CardAction>

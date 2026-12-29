@@ -111,7 +111,7 @@ function LifecycleBar({ status }: { status: string }) {
     <ol
       aria-label="Purchase order lifecycle"
       data-screen-only
-      className="grid grid-cols-5 gap-2 border-b bg-muted/25 px-(--card-padding) py-3"
+      className="grid grid-cols-5 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-3.5"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < currentIndex || status === "RECEIVED"
@@ -217,7 +217,7 @@ export function OrderDetail({
   return (
     <div
       className={cn(
-        "flex flex-col gap-5",
+        "flex flex-col gap-6",
         isMobileApproval && "pb-20 sm:pb-0"
       )}
     >
@@ -335,7 +335,7 @@ export function OrderDetail({
             <p className="text-xs font-medium text-muted-foreground">
               PO number
             </p>
-            <h3 className="text-lg font-semibold tracking-tight">
+            <h3 className="text-xl font-semibold tracking-[-0.02em]">
               {order.po_number}
             </h3>
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -378,7 +378,7 @@ export function OrderDetail({
             </dl>
           </div>
           {order.vendor && (
-            <div className="flex flex-col gap-1 rounded-lg border bg-muted/25 p-3.5 text-sm print:bg-transparent">
+            <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm print:bg-transparent">
               <p className="text-xs font-medium text-muted-foreground">
                 Vendor
               </p>
@@ -407,7 +407,7 @@ export function OrderDetail({
 
         <CardContent flush>
           <Table>
-            <TableHeader className="bg-muted/65">
+            <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
                 <TableHead>Ordered</TableHead>
@@ -467,7 +467,7 @@ export function OrderDetail({
             )}
             <div>
               <dt className="text-xs text-muted-foreground">Total PO</dt>
-              <dd className="text-lg font-semibold text-primary">
+              <dd className="text-xl font-semibold tracking-[-0.02em] text-primary">
                 {rupiah(order.total_amount)}
               </dd>
             </div>
@@ -607,8 +607,7 @@ export function OrderDetail({
                         />
                       </CardTitle>
                       <CardDescription>
-                        Receipt history and vendor delivery notes for this
-                        purchase order.
+                        Delivery confirmations and Surat Jalan references.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
@@ -667,8 +666,7 @@ export function OrderDetail({
                         />
                       </CardTitle>
                       <CardDescription>
-                        Vendor invoices, due dates, settlement progress, and
-                        payment history.
+                        Vendor bills, due dates, and payment history.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
@@ -774,7 +772,7 @@ export function OrderDetail({
                                     >
                                       <div className="flex flex-wrap items-center gap-2">
                                         <span className="tabular-nums">
-                                          {tanggal(payment.payment_date)} Ãƒâ€šÃ‚Â·{" "}
+                                          {tanggal(payment.payment_date)} ·{" "}
                                           <span className="font-semibold">
                                             {rupiah(payment.amount)}
                                           </span>
@@ -845,8 +843,7 @@ export function OrderDetail({
                 <CardHeader>
                   <CardTitle>Audit trail</CardTitle>
                   <CardDescription>
-                    Recorded status changes, approvals, advance payments, and
-                    receipts for this purchase order.
+                    Status changes, approvals, and payment events.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -927,8 +924,7 @@ export function OrderDetail({
           <DialogHeader>
             <DialogTitle>Reject {order.po_number}</DialogTitle>
             <DialogDescription>
-              Provide a clear reason so the unit admin knows what to revise
-              before resubmitting.
+              Add a short note so the unit admin knows what to fix.
             </DialogDescription>
           </DialogHeader>
           <Field>
@@ -937,7 +933,7 @@ export function OrderDetail({
               id="reject-reason"
               rows={3}
               maxLength={1000}
-              placeholder="e.g. Unit price does not match current feed supplier quotationÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦"
+              placeholder="e.g. Unit price does not match current feed supplier quotation…"
               value={rejectReason}
               onChange={(event) => setRejectReason(event.target.value)}
             />
@@ -950,7 +946,7 @@ export function OrderDetail({
               onClick={submitReject}
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "RejectingÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : "Confirm rejection"}
+              {save.isPending ? "Rejecting…" : "Confirm rejection"}
             </Button>
           </DialogFooter>
         </DialogContent>

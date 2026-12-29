@@ -82,8 +82,7 @@ export function CreateCustomerDialog({
         <DialogHeader>
           <DialogTitle>New customer</DialogTitle>
           <DialogDescription>
-            Add an external customer for the active business unit. Intercompany
-            customers are created automatically when converting an incoming PO.
+            Add an external buyer for the active PT.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -219,8 +218,8 @@ export function ConvertIntercompanyPoDialog({
         <DialogHeader>
           <DialogTitle>Convert intercompany PO to Sales Order</DialogTitle>
           <DialogDescription>
-            Creates a linked Sales Order in the active PT with line items and
-            tax copied from the approved intercompany PO.
+            Copies line items and tax from the approved intercompany PO into a
+            new Sales Order.
           </DialogDescription>
         </DialogHeader>
         <form

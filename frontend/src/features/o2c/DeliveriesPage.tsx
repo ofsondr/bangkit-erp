@@ -101,7 +101,7 @@ export function DeliveriesPage({
   function shipmentLabel(shipment: Shipment) {
     const order = lookups.orderById.get(shipment.sales_order_id)
     if (!order) return `SO #${shipment.sales_order_id}`
-    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
+    return `${order.number} · ${lookups.customerName(order.customer_id)}`
   }
 
   const filteredShipments = useMemo(() => {
@@ -260,7 +260,7 @@ export function DeliveriesPage({
             </span>
             {order && (
               <span className="text-xs text-muted-foreground">
-                {order.number} Ã‚Â· {lookups.customerName(order.customer_id)}
+                {order.number} · {lookups.customerName(order.customer_id)}
               </span>
             )}
           </div>
@@ -373,9 +373,8 @@ export function DeliveriesPage({
               <div className="flex flex-col gap-1">
                 <CardTitle>Deliveries (DO)</CardTitle>
                 <CardDescription>
-                  {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
-                  Uninvoiced deliveries can either be invoiced or returned in
-                  full.
+                  {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
+                  Uninvoiced deliveries can be billed or returned.
                 </CardDescription>
               </div>
               <CardAction>
@@ -384,7 +383,7 @@ export function DeliveriesPage({
                     <InputGroupInput
                       type="search"
                       aria-label="Search DO, SO, or customer"
-                      placeholder="Search DO, SO, or buyerÃ¢â‚¬Â¦"
+                      placeholder="Search DO, SO, or buyer…"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />
@@ -504,7 +503,7 @@ export function DeliveriesPage({
               <div className="flex flex-col gap-1">
                 <CardTitle>Sales returns (before invoice)</CardTitle>
                 <CardDescription>
-                  Full delivery returns recorded prior to AR invoicing.
+                  Delivery returns recorded before AR invoicing.
                 </CardDescription>
               </div>
               <CardAction>
@@ -513,7 +512,7 @@ export function DeliveriesPage({
                     <InputGroupInput
                       type="search"
                       aria-label="Search return number, DO, or reason"
-                      placeholder="Search RT, DO, or reasonÃ¢â‚¬Â¦"
+                      placeholder="Search RT, DO, or reason…"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />

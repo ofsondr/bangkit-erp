@@ -203,7 +203,7 @@ export function SalesOrdersPage({
         </Button>
         <ErrorMessage error={master.error ?? lookups.queries.customers.error} />
         {(master.isPending || lookups.queries.customers.isPending) && (
-          <WorkspaceLoading label="Loading sales order optionsÃ¢â‚¬Â¦" />
+          <WorkspaceLoading label="Loading sales order options…" />
         )}
         {master.data && lookups.queries.customers.data && (
           <SalesOrderForm
@@ -246,7 +246,7 @@ export function SalesOrdersPage({
         </Button>
         <ErrorMessage error={detail.error} />
         {detail.isPending && (
-          <WorkspaceLoading label="Loading sales orderÃ¢â‚¬Â¦" />
+          <WorkspaceLoading label="Loading sales order…" />
         )}
         {order && (
           <SalesOrderDetail
@@ -310,10 +310,10 @@ export function SalesOrdersPage({
           <div className="flex flex-col gap-1">
             <CardTitle>Sales Orders</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "order" : "orders"} Ã‚Â· Click any row to open`
-                : "Sales orders for the active business unit"}
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "order" : "orders"}`
+                : "Active PT orders"}
             </CardDescription>
           </div>
           <CardAction>
@@ -322,7 +322,7 @@ export function SalesOrdersPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search SO number or customer"
-                  placeholder="Search SO or customerÃ¢â‚¬Â¦"
+                  placeholder="Search SO or customer…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

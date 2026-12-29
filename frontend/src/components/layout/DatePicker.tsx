@@ -54,7 +54,7 @@ export function DatePicker({
             aria-invalid={invalid}
             onBlur={onBlur}
             className={cn(
-              "w-full justify-start font-normal",
+              "w-full justify-start rounded-lg border-input bg-card px-3 font-normal hover:border-foreground/25 hover:bg-card dark:bg-input/25 dark:hover:bg-input/40",
               !selected && "text-muted-foreground"
             )}
           />

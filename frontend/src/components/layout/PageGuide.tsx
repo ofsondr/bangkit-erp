@@ -270,7 +270,7 @@ export function PageGuide({ page }: { page: Page }) {
           }
         >
           <HelpCircle aria-hidden data-icon="inline-start" />
-          How to use
+          Guide
         </TooltipTrigger>
         <TooltipContent>Open step-by-step guide for this page</TooltipContent>
       </Tooltip>

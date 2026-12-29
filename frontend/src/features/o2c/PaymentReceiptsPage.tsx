@@ -66,7 +66,7 @@ export function PaymentReceiptsPage({
   function invoiceLabel(invoice: SalesInvoice) {
     const order = lookups.orderForInvoice(invoice)
     if (!order) return `DO #${invoice.shipment_id}`
-    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
+    return `${order.number} · ${lookups.customerName(order.customer_id)}`
   }
 
   const rows = useMemo(() => {
@@ -212,9 +212,9 @@ export function PaymentReceiptsPage({
           <div className="flex flex-col gap-1">
             <CardTitle>Payment Receipts</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "receipt" : "receipts"} Ã‚Â· Shown total ${rupiah(centsToDecimal(pageTotalCents))}`
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "receipt" : "receipts"} · Shown total ${rupiah(centsToDecimal(pageTotalCents))}`
                 : "Customer payment receipts for the active PT"}
             </CardDescription>
           </div>
@@ -224,7 +224,7 @@ export function PaymentReceiptsPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search receipt, AR invoice, or customer"
-                  placeholder="Search receipt or buyerÃ¢â‚¬Â¦"
+                  placeholder="Search receipt or buyer…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

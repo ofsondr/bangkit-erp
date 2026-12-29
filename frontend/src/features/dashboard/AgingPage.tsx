@@ -66,9 +66,9 @@ type AgingResponse = List<AgingInvoice> & {
 
 const buckets = [
   { label: "Overdue", color: "bg-aging-overdue" },
-  { label: "Due in 0-7 days", color: "bg-aging-soon" },
-  { label: "Due in 8-14 days", color: "bg-aging-later" },
-  { label: "Due in more than 14 days", color: "bg-aging-future" },
+  { label: "0–7 days", color: "bg-aging-soon" },
+  { label: "8–14 days", color: "bg-aging-later" },
+  { label: ">14 days", color: "bg-aging-future" },
 ]
 
 function toCents(amount: string | number | null | undefined) {
@@ -141,8 +141,8 @@ export function AgingPage({
         `Tanggal: ${tanggal(today())}`,
         `Cakupan: ${scope}`,
         ``,
-        `Ã¢â‚¬Â¢ Overdue: *${rupiah(overdue)}*`,
-        `Ã¢â‚¬Â¢ Jatuh Tempo 0-7 Hari: *${rupiah(dueSoon)}*`,
+        `• Overdue: *${rupiah(overdue)}*`,
+        `• Jatuh Tempo 0-7 Hari: *${rupiah(dueSoon)}*`,
       ]
 
       if (urgentInvoices.length > 0) {
@@ -150,7 +150,7 @@ export function AgingPage({
         for (const inv of urgentInvoices) {
           const tag = inv.bucket === 0 ? "OVERDUE" : "DUE <=7H"
           lines.push(
-            `- [${tag}] ${inv.business_unit_code ?? inv.business_unit_name} | ${inv.vendor_name} (${inv.invoice_number}) Ã‚Â· JT ${tanggal(inv.due_date)} Ã‚Â· *${rupiah(inv.balance)}*`
+            `- [${tag}] ${inv.business_unit_code ?? inv.business_unit_name} | ${inv.vendor_name} (${inv.invoice_number}) · JT ${tanggal(inv.due_date)} · *${rupiah(inv.balance)}*`
           )
         }
       }
@@ -219,7 +219,7 @@ export function AgingPage({
   ]
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {hasFullAccess(role) && (
         <PendingApprovalsWidget onOpenOrder={onOpenOrder} />
       )}
@@ -230,10 +230,10 @@ export function AgingPage({
           setFlow(value === "intercompany" ? "intercompany" : "external")
           setPage(1)
         }}
-        className="gap-5"
+        className="gap-6"
       >
         <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
             <div className="flex items-center gap-2">
               <TabsList aria-label="Transaction type">
                 <TabsTrigger value="external">Real Cash Out</TabsTrigger>
@@ -324,9 +324,9 @@ export function AgingPage({
           </CardContent>
         </Card>
 
-        <TabsContent value={flow} className="flex flex-col gap-5">
+        <TabsContent value={flow} className="flex flex-col gap-6">
           <ErrorMessage error={query.error ?? exportCsv.error} />
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <Card>
               <CardHeader>
                 <CardTitle>Total outstanding</CardTitle>
@@ -345,13 +345,13 @@ export function AgingPage({
                 {query.isPending ? (
                   <Skeleton className="h-10 w-2/3" />
                 ) : (
-                  <p className="text-3xl font-semibold tracking-tight break-words text-primary tabular-nums sm:text-4xl">
+                  <p className="text-3xl font-semibold tracking-[-0.03em] break-words text-primary tabular-nums sm:text-[2.25rem]">
                     {balances ? rupiah(totalDecimal) : "-"}
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">
                   {query.data
-                    ? `${query.data.meta.total.toLocaleString("en-US")} open ${query.data.meta.total === 1 ? "invoice" : "invoices"} Ã‚Â· ${flow === "external" ? "External vendors" : "Intercompany group"}`
+                    ? `${query.data.meta.total.toLocaleString("en-US")} open ${query.data.meta.total === 1 ? "invoice" : "invoices"} · ${flow === "external" ? "External vendors" : "Intercompany group"}`
                     : "Open invoices"}
                 </p>
               </CardContent>
@@ -360,13 +360,11 @@ export function AgingPage({
             <Card>
               <CardHeader>
                 <CardTitle>Aging breakdown</CardTitle>
-                <CardDescription>
-                  Outstanding balance grouped by due date urgency
-                </CardDescription>
+                <CardDescription>Balance by due date urgency</CardDescription>
               </CardHeader>
-              <CardContent className="flex flex-col gap-4">
+              <CardContent className="flex flex-col gap-5">
                 <div
-                  className="flex h-2.5 overflow-hidden rounded-md bg-muted"
+                  className="flex h-2.5 overflow-hidden rounded-full bg-muted"
                   aria-hidden
                 >
                   {total > 0n &&
@@ -391,12 +389,12 @@ export function AgingPage({
                     return (
                       <div
                         key={label}
-                        className="flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-3"
+                        className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 p-3.5"
                       >
                         <dt className="flex items-center justify-between gap-1">
                           <DueDateBadge bucket={index} label={label} />
                         </dt>
-                        <dd className="text-sm font-semibold break-words tabular-nums">
+                        <dd className="text-base font-semibold tracking-[-0.015em] break-words tabular-nums">
                           {balances ? rupiah(balances[index]) : "-"}
                         </dd>
                         <span className="text-xs text-muted-foreground tabular-nums">
@@ -414,11 +412,10 @@ export function AgingPage({
             <CardHeader>
               <CardTitle>Open invoices</CardTitle>
               <CardDescription>
-                {scope} Ã‚Â·{" "}
+                {scope} ·{" "}
                 {flow === "external"
                   ? "External vendors"
-                  : "Intercompany vendors"}{" "}
-                Ã‚Â· Click any row to inspect the Purchase Order
+                  : "Intercompany vendors"}
               </CardDescription>
             </CardHeader>
             <CardContent flush>

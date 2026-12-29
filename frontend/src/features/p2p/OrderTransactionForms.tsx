@@ -91,7 +91,7 @@ export function InvoiceForm({ path, save }: { path: string; save: Save }) {
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border bg-muted/25 p-4"
+      className="flex flex-col gap-5 rounded-xl border border-border/80 bg-muted/20 p-5"
       onSubmit={handleSubmit(({ attachment, ...values }) => {
         const body = new FormData()
         for (const [key, value] of Object.entries(values)) body.set(key, value)
@@ -102,8 +102,7 @@ export function InvoiceForm({ path, save }: { path: string; save: Save }) {
       <div className="flex flex-col gap-0.5">
         <h3 className="text-sm font-semibold">Record vendor invoice</h3>
         <p className="text-xs text-muted-foreground">
-          Due date is calculated automatically from the invoice date and PO
-          payment terms.
+          Due date follows invoice date plus PO payment terms.
         </p>
       </div>
       <FieldGroup className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -331,7 +330,7 @@ export function ReceiptForm({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border bg-muted/25 p-4"
+      className="flex flex-col gap-5 rounded-xl border border-border/80 bg-muted/20 p-5"
       onSubmit={handleSubmit(({ quantities, ...values }) => {
         const items = Object.entries(quantities)
           .filter(([, qty]) => Number(qty) > 0)

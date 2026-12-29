@@ -32,17 +32,17 @@ const scopeItems = [
   {
     code: "01",
     title: "Procure to Pay",
-    detail: "Purchase requests, PO approvals, goods receipts, and AP aging.",
+    detail: "Requests, approvals, receipts, and AP aging.",
   },
   {
     code: "02",
     title: "Order to Cash",
-    detail: "Sales orders, delivery orders, AR invoices, and payment receipts.",
+    detail: "Sales orders, deliveries, AR invoices, and receipts.",
   },
   {
     code: "03",
-    title: "Multi-Unit Governance",
-    detail: "Isolated PT accounting context with holding-level oversight.",
+    title: "Multi-Unit Control",
+    detail: "Scoped PT ledgers with holding oversight.",
   },
 ] as const
 
@@ -61,25 +61,25 @@ export function Login() {
 
   return (
     <main className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <aside className="hidden flex-col justify-between border-r border-brand-panel-border bg-brand-panel p-10 text-brand-panel-foreground lg:flex xl:p-14">
+      <aside className="hidden flex-col justify-between border-r border-brand-panel-border bg-brand-panel p-12 text-brand-panel-foreground lg:flex xl:p-16">
         <div className="flex items-center justify-between gap-4">
           <Brand tone="inverse" />
-          <span className="rounded-md border border-brand-panel-border px-2.5 py-1 text-xs font-medium text-brand-panel-muted">
+          <span className="rounded-full border border-brand-panel-border px-3 py-1 text-xs font-medium text-brand-panel-muted">
             Internal Portal
           </span>
         </div>
 
-        <div className="my-auto flex max-w-lg flex-col gap-8 py-12">
+        <div className="my-auto flex max-w-md flex-col gap-9 py-12">
           <div className="flex flex-col gap-3">
             <p className="text-xs font-semibold tracking-wider text-brand-panel-muted uppercase">
               Bangkit Group · Multi-Entity ERP
             </p>
-            <h2 className="text-3xl leading-tight font-semibold tracking-tight text-brand-panel-foreground">
-              Integrated poultry operations in one ledger.
+            <h2 className="text-3xl leading-[1.15] font-semibold tracking-[-0.025em] text-brand-panel-foreground xl:text-[2.125rem]">
+              One ledger for every Bangkit unit.
             </h2>
             <p className="text-sm leading-relaxed text-brand-panel-muted">
-              Centralized procurement, intercompany billing, deliveries, and
-              receivables across all Bangkit business units.
+              Procurement, deliveries, billing, and receivables across all
+              business units.
             </p>
           </div>
 
@@ -87,13 +87,13 @@ export function Login() {
             {scopeItems.map((item) => (
               <div
                 key={item.code}
-                className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 py-3.5"
+                className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 py-4"
               >
                 <dt className="pt-0.5 font-mono text-xs text-brand-panel-muted tabular-nums">
                   {item.code}
                 </dt>
                 <dd className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium text-brand-panel-foreground">
+                  <span className="text-sm font-semibold text-brand-panel-foreground">
                     {item.title}
                   </span>
                   <span className="text-xs leading-relaxed text-brand-panel-muted">
@@ -135,21 +135,21 @@ export function Login() {
           </div>
         </header>
 
-        <div className="mx-auto flex w-full max-w-[392px] flex-col gap-6 py-8">
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="flex flex-col gap-1 border-b border-border px-6 py-5">
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <div className="mx-auto flex w-full max-w-[416px] flex-col gap-6 py-8">
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-col gap-1.5 border-b border-border/80 px-7 py-6">
+              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">
                 Sign in
               </h1>
               <p className="text-sm text-muted-foreground">
-                Enter your work credentials to open your assigned workspace.
+                Use your work email and password.
               </p>
             </div>
 
-            <div className="px-6 py-6">
+            <div className="px-7 py-7">
               <form
                 onSubmit={handleSubmit((values) => login.mutate(values))}
-                className="flex flex-col gap-5"
+                className="flex flex-col gap-6"
                 noValidate
               >
                 <FieldGroup>
@@ -159,7 +159,7 @@ export function Login() {
                       id="login-email"
                       type="email"
                       required
-                      className="h-9"
+                      className="h-10"
                       placeholder="name@bangkit.co.id"
                       autoComplete="username"
                       aria-invalid={!!errors.email}
@@ -178,12 +178,12 @@ export function Login() {
 
                   <Field data-invalid={!!errors.password}>
                     <FieldLabel htmlFor="login-password">Password</FieldLabel>
-                    <InputGroup className="h-9">
+                    <InputGroup className="h-10">
                       <InputGroupInput
                         id="login-password"
                         type={showPassword ? "text" : "password"}
                         required
-                        placeholder="Enter your password"
+                        placeholder="Enter password"
                         autoComplete="current-password"
                         aria-invalid={!!errors.password}
                         aria-describedby={
@@ -231,10 +231,9 @@ export function Login() {
               </form>
             </div>
 
-            <div className="border-t border-border bg-muted/35 px-6 py-3.5">
+            <div className="border-t border-border/80 bg-muted/25 px-7 py-4">
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Access and business unit roles are managed by Holding &amp; Unit
-                Administrators.
+                Access is managed by Holding &amp; Unit Admins.
               </p>
             </div>
           </div>

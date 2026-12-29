@@ -99,7 +99,7 @@ function O2cLifecycleBar({ status }: { status: SalesOrderStatus }) {
   return (
     <ol
       aria-label="Order to Cash lifecycle"
-      className="grid grid-cols-2 gap-2 border-b bg-muted/25 px-(--card-padding) py-3 sm:grid-cols-4"
+      className="grid grid-cols-2 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-3.5 sm:grid-cols-4"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < mappedIndex || status === "PAID"
@@ -199,7 +199,7 @@ export function SalesOrderDetail({
     canFinance && Boolean(invoice) && remainingCents > 0n
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {salesReturn && (
         <Alert variant="destructive">
           <AlertTriangle aria-hidden />
@@ -207,7 +207,7 @@ export function SalesOrderDetail({
             Delivery returned before invoicing ({salesReturn.number})
           </AlertTitle>
           <AlertDescription>
-            Returned on {tanggal(salesReturn.date)} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â {salesReturn.reason}. AR
+            Returned on {tanggal(salesReturn.date)} — {salesReturn.reason}. AR
             invoicing is permanently disabled for this delivery.
           </AlertDescription>
         </Alert>
@@ -239,7 +239,7 @@ export function SalesOrderDetail({
                 <span className="font-semibold text-foreground">
                   {order.number}
                 </span>
-                <span>Ãƒâ€šÃ‚Â·</span>
+                <span>·</span>
                 <span>{tanggal(order.date)}</span>
                 <StatusBadge status={status} />
                 {order.purchase_order_id !== null && (
@@ -300,18 +300,18 @@ export function SalesOrderDetail({
         <O2cLifecycleBar status={status} />
 
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1 rounded-lg border bg-muted/25 p-3.5 text-sm sm:col-span-2">
+          <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm sm:col-span-2">
             <p className="text-xs font-medium text-muted-foreground">
               Customer &amp; channel
             </p>
             <p className="font-semibold">{customerName}</p>
             <p className="text-xs text-muted-foreground">
               {order.purchase_order_id !== null
-                ? `Intercompany sale Ãƒâ€šÃ‚Â· Converted from PO #${order.purchase_order_id}`
+                ? `Intercompany sale · Converted from PO #${order.purchase_order_id}`
                 : "External customer sale"}
             </p>
           </div>
-          <div className="flex flex-col gap-1 rounded-lg border bg-muted/25 p-3.5 text-sm">
+          <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
               Delivery &amp; invoice
             </p>
@@ -336,7 +336,7 @@ export function SalesOrderDetail({
               </div>
             </dl>
           </div>
-          <div className="flex flex-col justify-between gap-1 rounded-lg border bg-muted/25 p-3.5 text-sm tabular-nums">
+          <div className="flex flex-col justify-between gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
             <p className="text-xs font-medium text-muted-foreground">
               Receivable status
             </p>
@@ -359,7 +359,7 @@ export function SalesOrderDetail({
 
         <CardContent flush>
           <Table>
-            <TableHeader className="bg-muted/65">
+            <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
                 <TableHead>Quantity</TableHead>
@@ -409,7 +409,7 @@ export function SalesOrderDetail({
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Total SO</dt>
-              <dd className="text-lg font-semibold text-primary">
+              <dd className="text-xl font-semibold tracking-[-0.02em] text-primary">
                 {rupiah(order.total_amount)}
               </dd>
             </div>
@@ -436,8 +436,7 @@ export function SalesOrderDetail({
             <CardHeader>
               <CardTitle>Delivery (DO) &amp; pre-invoice return</CardTitle>
               <CardDescription>
-                Deliver the Sales Order before issuing an AR invoice, or record
-                a full return prior to invoicing.
+                Deliver before invoicing, or record a pre-invoice return.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -498,7 +497,7 @@ export function SalesOrderDetail({
                   {salesReturn && (
                     <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
                       <p className="font-semibold text-destructive-ink">
-                        Return {salesReturn.number} Ãƒâ€šÃ‚Â·{" "}
+                        Return {salesReturn.number} ·{" "}
                         {tanggal(salesReturn.date)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -517,8 +516,7 @@ export function SalesOrderDetail({
             <CardHeader>
               <CardTitle>AR Invoice &amp; payment receipts</CardTitle>
               <CardDescription>
-                Customer billing, due date status, and incoming payment
-                receipts.
+                Customer invoice, due date, and payment receipts.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -659,21 +657,21 @@ export function SalesOrderDetail({
         open={returnOpen}
         onOpenChange={setReturnOpen}
         presetShipment={shipment}
-        shipmentLabel={() => `${order.number} Ãƒâ€šÃ‚Â· ${customerName}`}
+        shipmentLabel={() => `${order.number} · ${customerName}`}
       />
       <CreateSalesInvoiceDialog
         unit={unit}
         open={invoiceOpen}
         onOpenChange={setInvoiceOpen}
         presetShipment={shipment}
-        shipmentLabel={() => `${order.number} Ãƒâ€šÃ‚Â· ${customerName}`}
+        shipmentLabel={() => `${order.number} · ${customerName}`}
       />
       <CreatePaymentReceiptDialog
         unit={unit}
         open={receiptOpen}
         onOpenChange={setReceiptOpen}
         presetInvoice={invoice}
-        invoiceLabel={() => `${order.number} Ãƒâ€šÃ‚Â· ${customerName}`}
+        invoiceLabel={() => `${order.number} · ${customerName}`}
       />
     </div>
   )

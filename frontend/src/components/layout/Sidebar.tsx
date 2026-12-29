@@ -33,106 +33,98 @@ export const navigation = {
     label: "AP Aging",
     title: "Accounts Payable Aging",
     group: "Finance",
-    description: "Track outstanding vendor balances and due dates.",
+    description: "Unpaid vendor balances by due date.",
     icon: Grid2,
   },
   arAging: {
     label: "AR Aging",
     title: "Accounts Receivable Aging",
     group: "Finance",
-    description:
-      "Track unpaid customer balances and overdue buckets for the active PT.",
+    description: "Unpaid customer balances for the active PT.",
     icon: ChartBar,
   },
   orders: {
     label: "Purchase Order",
     title: "Purchase Order",
     group: "Procurement",
-    description: "Manage vendor orders, approvals, receipts, and invoices.",
+    description: "Vendor orders, approvals, receipts, and bills.",
     icon: FileText,
   },
   requests: {
     label: "Purchase Request",
     title: "Purchase Request",
     group: "Procurement",
-    description: "Submit and review purchase requests before creating a PO.",
+    description: "Internal requests before creating a PO.",
     icon: ClipboardList,
   },
   inbox: {
     label: "Intercompany Inbox",
     title: "Intercompany Inbox",
     group: "Procurement",
-    description:
-      "Review intercompany purchase orders issued to this business unit and convert approved orders into Sales Orders.",
+    description: "Incoming intercompany POs ready to convert to SO.",
     icon: Inbox,
   },
   o2cGuide: {
     label: "Panduan O2C",
     title: "Panduan Order to Cash",
     group: "Order to Cash",
-    description: "Ikuti transaksi PT penjual dari pesanan pelanggan hingga pelunasan piutang.",
+    description: "Panduan singkat alur pesanan hingga pelunasan.",
     icon: ClipboardList,
   },
   customers: {
     label: "Customers",
     title: "Customers",
     group: "Order to Cash",
-    description:
-      "Manage external and intercompany buyers for the active business unit.",
+    description: "External and intercompany buyers for the active PT.",
     icon: Users,
   },
   salesOrders: {
     label: "Sales Orders",
     title: "Sales Orders",
     group: "Order to Cash",
-    description:
-      "Create customer orders, convert intercompany POs, and track delivery to payment.",
+    description: "Customer orders from delivery to payment.",
     icon: ShoppingBag,
   },
   deliveries: {
     label: "Deliveries & Returns",
     title: "Deliveries & Returns",
     group: "Order to Cash",
-    description:
-      "Record Delivery Orders (DO), pre-invoice returns, and issue AR invoices.",
+    description: "Delivery orders, pre-invoice returns, and billing.",
     icon: Truck,
   },
   salesInvoices: {
     label: "AR Invoices",
     title: "Accounts Receivable Invoices",
     group: "Order to Cash",
-    description:
-      "Issue customer invoices from deliveries, monitor due dates, and collect payments.",
+    description: "Customer invoices, due dates, and collections.",
     icon: Invoice,
   },
   paymentReceipts: {
     label: "Payment Receipts",
     title: "Payment Receipts",
     group: "Order to Cash",
-    description:
-      "Record and review incoming customer payment receipts against AR invoices.",
+    description: "Incoming customer payments applied to AR invoices.",
     icon: Wallet,
   },
   archive: {
     label: "PO Archive",
     title: "PO Archive",
     group: "Reference",
-    description: "Find purchase orders from the legacy system.",
+    description: "Historical PO records from legacy imports.",
     icon: Archive,
   },
   leads: {
     label: "Leads Inbox",
     title: "Commercial Leads",
     group: "Commercial",
-    description: "Review incoming B2B buyer inquiries.",
+    description: "Incoming B2B buyer inquiries.",
     icon: Envelope,
   },
   master: {
     label: "Master Data",
     title: "Master Data & Users",
     group: "Administration",
-    description:
-      "Manage vendors, poultry items, payment terms, PT profiles, and user access.",
+    description: "Vendors, items, payment terms, PTs, and users.",
     icon: Database,
   },
 } as const
@@ -156,13 +148,13 @@ export function Sidebar({
       collapsible="icon"
       className="border-sidebar-border print:hidden"
     >
-      <SidebarHeader className="h-14 flex-row items-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="h-15 flex-row items-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
         <Brand collapseWithSidebar compact />
       </SidebarHeader>
-      <SidebarContent className="py-3">
+      <SidebarContent className="py-4">
         <nav
           aria-label="ERP navigation"
-          className="flex flex-col gap-2 group-data-[collapsible=icon]:gap-1"
+          className="flex flex-col gap-3 group-data-[collapsible=icon]:gap-1.5"
         >
           {groups.map((group) => (
             <SidebarGroup key={group}>
@@ -180,7 +172,7 @@ export function Sidebar({
                         <SidebarMenuItem key={page}>
                           <SidebarMenuButton
                             type="button"
-                            className="h-9 text-sm font-medium"
+                            className="h-9 rounded-lg text-sm font-medium"
                             isActive={selected}
                             tooltip={label}
                             aria-label={label}

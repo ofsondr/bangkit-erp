@@ -31,10 +31,10 @@ export function MetricCard({
   className?: string
 }) {
   const baseClass = cn(
-    "flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card p-4 text-left",
+    "flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-5 text-left transition-colors",
     onClick &&
-      "cursor-pointer transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-    active && "border-primary bg-secondary/45",
+      "cursor-pointer hover:border-primary/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    active && "border-primary bg-secondary/40",
     className
   )
 
@@ -43,8 +43,8 @@ export function MetricCard({
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <span
         className={cn(
-          "font-semibold tracking-tight break-words tabular-nums",
-          size === "compact" ? "text-xl" : "text-2xl",
+          "font-semibold tracking-[-0.025em] break-words tabular-nums",
+          size === "compact" ? "text-xl" : "text-2xl sm:text-[1.625rem]",
           toneClasses[tone]
         )}
       >
@@ -56,7 +56,12 @@ export function MetricCard({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} aria-pressed={active} className={baseClass}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={active}
+        className={baseClass}
+      >
         {content}
       </button>
     )

@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "min-w-0 overflow-hidden rounded-lg border border-border bg-card text-sm text-card-foreground [--card-padding:--spacing(3)] sm:[--card-padding:--spacing(4)]",
+        "min-w-0 overflow-hidden rounded-xl border border-border bg-card text-sm text-card-foreground [--card-padding:--spacing(4)] sm:[--card-padding:--spacing(5)]",
         className
       )}
       {...props}
@@ -19,7 +19,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "grid min-w-0 gap-1 border-b border-border px-(--card-padding) py-3 has-data-[slot=card-action]:gap-3 sm:has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto] sm:has-data-[slot=card-action]:items-center",
+        "grid min-w-0 gap-1 border-b border-border/80 px-(--card-padding) py-4 has-data-[slot=card-action]:gap-3 sm:has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto] sm:has-data-[slot=card-action]:items-center",
         className
       )}
       {...props}
@@ -32,7 +32,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
     <h2
       data-slot="card-title"
       className={cn(
-        "font-heading text-base leading-snug font-semibold tracking-tight",
+        "font-heading text-base leading-snug font-semibold tracking-[-0.015em]",
         className
       )}
       {...props}
@@ -82,7 +82,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex flex-wrap items-center gap-3 border-t border-border bg-muted/35 px-(--card-padding) py-3",
+        "flex flex-wrap items-center gap-3 border-t border-border/80 bg-muted/25 px-(--card-padding) py-3.5",
         className
       )}
       {...props}

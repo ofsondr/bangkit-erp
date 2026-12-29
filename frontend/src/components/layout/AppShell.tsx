@@ -62,12 +62,12 @@ export function AppShell({
     <TooltipProvider delay={180}>
       <SidebarProvider className="bg-background print:block print:bg-white">
         <Sidebar pages={pages} active={page} onSelect={select} />
-        <SidebarInset className="min-w-0 bg-background [--workspace-gutter:--spacing(4)] sm:[--workspace-gutter:--spacing(6)] print:bg-white">
+        <SidebarInset className="min-w-0 bg-background [--workspace-gutter:--spacing(4)] sm:[--workspace-gutter:--spacing(7)] print:bg-white">
           <header
             data-screen-only
-            className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border bg-card"
+            className="sticky top-0 z-10 flex h-15 shrink-0 items-center border-b border-border bg-card"
           >
-            <div className="flex w-full min-w-0 items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex w-full min-w-0 items-center justify-between gap-3 px-4 sm:px-7">
               <div className="flex min-w-0 items-center gap-2.5">
                 <SidebarTrigger
                   aria-label="Toggle navigation"
@@ -157,14 +157,14 @@ export function AppShell({
           </header>
           <section
             aria-label="Workspace content"
-            className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-(--workspace-gutter) py-6 print:max-w-none print:p-0"
+            className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-7 px-(--workspace-gutter) py-7 sm:py-8 print:max-w-none print:p-0"
           >
             <div
               data-screen-only
               className="flex flex-wrap items-start justify-between gap-3"
             >
-              <div className="flex flex-col gap-1">
-                <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+              <div className="flex flex-col gap-1.5">
+                <h1 className="text-2xl font-semibold tracking-[-0.025em] sm:text-[1.625rem]">
                   {current.title}
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -173,7 +173,7 @@ export function AppShell({
               </div>
               <PageGuide page={page} />
             </div>
-            <div key={page} className="page-enter flex min-w-0 flex-col gap-5">
+            <div key={page} className="page-enter flex min-w-0 flex-col gap-6">
               {children}
             </div>
           </section>

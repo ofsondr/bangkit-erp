@@ -231,7 +231,7 @@ export function CustomersPage({
           <div className="flex flex-col gap-1">
             <CardTitle>Customers</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
                 ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "customer" : "customers"}`
                 : "Customers for the active business unit"}
@@ -243,7 +243,7 @@ export function CustomersPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search customer name"
-                  placeholder="Search customerÃ¢â‚¬Â¦"
+                  placeholder="Search customer…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

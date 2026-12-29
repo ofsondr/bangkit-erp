@@ -93,13 +93,13 @@ export function SalesInvoicesPage({
   function shipmentLabel(shipment: Shipment) {
     const order = lookups.orderById.get(shipment.sales_order_id)
     if (!order) return `SO #${shipment.sales_order_id}`
-    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
+    return `${order.number} · ${lookups.customerName(order.customer_id)}`
   }
 
   function invoiceLabel(invoice: SalesInvoice) {
     const order = lookups.orderForInvoice(invoice)
     if (!order) return `DO #${invoice.shipment_id}`
-    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
+    return `${order.number} · ${lookups.customerName(order.customer_id)}`
   }
 
   const rows = useMemo(() => {
@@ -150,7 +150,7 @@ export function SalesInvoicesPage({
             <span className="font-semibold">{row.original.number}</span>
             <span className="text-xs text-muted-foreground">
               {shipment?.number ?? `DO #${row.original.shipment_id}`}
-              {order ? ` Ã‚Â· ${order.number}` : ""}
+              {order ? ` · ${order.number}` : ""}
             </span>
           </div>
         )
@@ -266,7 +266,7 @@ export function SalesInvoicesPage({
           <div className="flex flex-col gap-1">
             <CardTitle>AR Invoices</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
                 ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "invoice" : "invoices"}`
                 : "Accounts receivable invoices for the active PT"}
@@ -278,7 +278,7 @@ export function SalesInvoicesPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search AR invoice, DO, SO, or customer"
-                  placeholder="Search invoice or buyerÃ¢â‚¬Â¦"
+                  placeholder="Search invoice or buyer…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

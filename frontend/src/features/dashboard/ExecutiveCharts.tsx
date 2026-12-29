@@ -70,7 +70,7 @@ export function ExecutiveCharts() {
 
   if (query.isPending) {
     return (
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Monthly PO spend by PT</CardTitle>
@@ -105,7 +105,7 @@ export function ExecutiveCharts() {
   }))
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle>Approved PO spend by PT</CardTitle>
@@ -156,7 +156,7 @@ export function ExecutiveCharts() {
         <CardHeader>
           <CardTitle>Top 5 external vendors</CardTitle>
           <CardDescription>
-            Highest total invoiced Real Cash Out suppliers
+            Highest invoiced external suppliers
           </CardDescription>
         </CardHeader>
         <CardContent>

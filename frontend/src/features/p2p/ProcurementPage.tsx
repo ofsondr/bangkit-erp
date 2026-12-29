@@ -464,8 +464,8 @@ export function ProcurementPage({
             <CardTitle>{listLabel}</CardTitle>
             <CardDescription>
               {query.data
-                ? `${query.data.meta.total.toLocaleString("en-US")} ${query.data.meta.total === 1 ? "document" : "documents"} · Click any row to open`
-                : "Documents for the active business unit"}
+                ? `${query.data.meta.total.toLocaleString("en-US")} ${query.data.meta.total === 1 ? "document" : "documents"}`
+                : "Active PT documents"}
             </CardDescription>
           </div>
           <CardAction>
@@ -573,7 +573,7 @@ export function ProcurementPage({
             {canCreate && (
               <Button onClick={() => setCreating(true)}>
                 <Plus aria-hidden data-icon="inline-start" />
-                {mode === "requests" ? "New request" : "New purchase order"}
+                {mode === "requests" ? "New request" : "New PO"}
               </Button>
             )}
           </CardAction>

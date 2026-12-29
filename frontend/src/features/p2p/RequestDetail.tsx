@@ -46,7 +46,7 @@ export function RequestDetail({
         : []
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <ErrorMessage error={save.error} />
       <Card>
         <CardHeader>
@@ -67,7 +67,7 @@ export function RequestDetail({
         )}
         <CardContent flush>
           <Table>
-            <TableHeader className="bg-muted/65">
+            <TableHeader>
               <TableRow>
                 <TableHead>SKU</TableHead>
                 <TableHead>Item</TableHead>

@@ -269,10 +269,10 @@ export function OrderForm({
         </CardTitle>
         <CardDescription>
           {request
-            ? "Create an internal purchasing request for operational approval."
+            ? "Internal request for operational approval."
             : isRevising
-              ? "Update vendor, terms, or line items and save as draft or resubmit for approval."
-              : "Document numbering is generated automatically according to the active PT format."}
+              ? "Update details, then save as draft or resubmit."
+              : "Document number is generated per active PT format."}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit((values) => submitOrder(values, false))}>
@@ -432,7 +432,7 @@ export function OrderForm({
                 return (
                   <div
                     key={field.id}
-                    className="flex flex-col gap-3 rounded-lg border bg-muted/25 p-3.5"
+                    className="flex flex-col gap-3.5 rounded-xl border border-border/80 bg-muted/20 p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-muted-foreground">
@@ -573,7 +573,7 @@ export function OrderForm({
                 <dt className="text-xs text-muted-foreground">
                   Estimated total
                 </dt>
-                <dd className="text-base font-semibold text-primary">
+                <dd className="text-lg font-semibold tracking-[-0.02em] text-primary">
                   {rupiah(centsToDecimal(totalCents))}
                 </dd>
               </div>
