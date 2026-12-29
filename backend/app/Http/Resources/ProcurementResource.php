@@ -14,6 +14,14 @@ class ProcurementResource extends JsonResource
             'attachment_path', 'proof_path', 'raw_payload', 'bank_info', 'bank_account',
         ]);
 
+        if (isset($data['po_number'], $data['requested_delivery_date'])) {
+            foreach (['items', 'attachment'] as $field) {
+                if (isset($data[$field])) {
+                    $data[$field] = json_decode($data[$field], true, flags: JSON_THROW_ON_ERROR);
+                }
+            }
+        }
+
         if (isset($data['tax_lines'])) {
             $data['tax_lines'] = json_decode($data['tax_lines'], true, flags: JSON_THROW_ON_ERROR);
         }

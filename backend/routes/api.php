@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CustomerPurchaseOrderController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MonitoringController;
@@ -83,6 +84,13 @@ Route::middleware('web')->group(function (): void {
             Route::get('inventory/movements', 'movements');
             Route::post('inventory/transfers', 'transfer');
             Route::get('closing/report', 'closing');
+        });
+
+        Route::middleware(BusinessUnitContext::class)->prefix('customer-purchase-orders')->controller(CustomerPurchaseOrderController::class)->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('{id}', 'show')->whereNumber('id');
+            Route::post('/', 'store')->name('customer-po');
+            Route::post('{id}/{action}', 'transition')->whereNumber('id')->whereIn('action', ['validate', 'reject', 'convert'])->name('customer-po-transition');
         });
 
         Route::middleware(BusinessUnitContext::class)->controller(SalesController::class)->group(function (): void {
