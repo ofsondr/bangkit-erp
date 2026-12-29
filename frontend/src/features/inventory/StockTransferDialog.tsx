@@ -341,7 +341,7 @@ export function StockTransferDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
+        <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup>
             {positiveBalances.length > 0 && (
               <Field>
@@ -397,7 +397,7 @@ export function StockTransferDialog({
 
             <Separator />
 
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3.5">
+            <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Lokasi asal
@@ -479,7 +479,7 @@ export function StockTransferDialog({
               )}
             </div>
 
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3.5">
+            <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Lokasi tujuan
@@ -549,7 +549,7 @@ export function StockTransferDialog({
                           onClick={() =>
                             setValue("to_site", site, { shouldValidate: true })
                           }
-                          className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                          className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                         >
                           {site}
                         </button>
@@ -587,7 +587,7 @@ export function StockTransferDialog({
                               shouldValidate: true,
                             })
                           }
-                          className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                          className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                         >
                           {wh}
                         </button>

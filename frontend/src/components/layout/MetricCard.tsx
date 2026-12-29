@@ -31,7 +31,7 @@ export function MetricCard({
   className?: string
 }) {
   const baseClass = cn(
-    "flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card px-(--card-padding) py-4 text-left transition-colors sm:py-5",
+    "flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card px-(--card-padding) py-4 text-left transition-colors",
     onClick &&
       "cursor-pointer hover:border-primary/45 active:bg-secondary/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     active && "border-primary bg-secondary/40",
@@ -43,8 +43,8 @@ export function MetricCard({
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <span
         className={cn(
-          "font-semibold tracking-[-0.025em] break-words tabular-nums",
-          size === "compact" ? "text-xl" : "text-2xl sm:text-[1.625rem]",
+          "font-semibold tracking-tight break-words tabular-nums",
+          size === "compact" ? "text-lg leading-snug" : "text-2xl leading-none",
           toneClasses[tone]
         )}
       >

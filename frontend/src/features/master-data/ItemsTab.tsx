@@ -177,7 +177,7 @@ export function ItemsTab() {
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <VatBadge code={effectiveCode} compact />
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {row.original.tax_code ? "Khusus SKU" : "Default kategori"}
               </span>
             </div>
@@ -237,10 +237,10 @@ export function ItemsTab() {
     VAT_CODE_META.STANDARD
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ErrorMessage error={query.error} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Total item"
           value={summary.total.toLocaleString("id-ID")}
@@ -473,9 +473,9 @@ export function ItemsTab() {
                   onChange={(value) => setForm({ ...form, category: value })}
                 />
               </Field>
-              <div className="flex flex-col gap-2.5 rounded-lg border border-border/80 bg-muted/20 p-3.5">
+              <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Klasifikasi PPN Item
                   </span>
                   <VatBadge code={previewTaxCode} compact />

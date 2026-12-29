@@ -299,7 +299,7 @@ export function SalesOrdersPage({
   return (
     <>
       <ErrorMessage error={query.error} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard
           label="Terbuka (perlu dikirim)"
           value={pipeline.open.toLocaleString("id-ID")}

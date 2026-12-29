@@ -56,7 +56,7 @@ export function InternalToggleBox({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-lg border p-3.5 transition-colors",
+        "flex items-start gap-3 rounded-lg border p-4 transition-colors",
         checked
           ? "border-intercompany-border bg-intercompany-surface/55"
           : "border-border bg-muted/25"
@@ -109,9 +109,9 @@ export function TaxFieldsSection({
     : null
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-3.5">
+    <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Informasi Pajak &amp; PPN
         </span>
         <div className="flex items-center gap-1.5">

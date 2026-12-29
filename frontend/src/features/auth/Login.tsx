@@ -68,12 +68,12 @@ export function Login() {
           </span>
         </div>
 
-        <div className="my-auto flex max-w-md flex-col gap-9 py-12">
+        <div className="my-auto flex max-w-md flex-col gap-8 py-12">
           <div className="flex flex-col gap-3">
-            <p className="text-xs font-semibold tracking-wider text-brand-panel-muted uppercase">
+            <p className="text-xs font-semibold tracking-wide text-brand-panel-muted uppercase">
               Bangkit Group · ERP Multi-Entitas
             </p>
-            <h2 className="text-3xl leading-[1.15] font-semibold tracking-[-0.025em] text-brand-panel-foreground xl:text-[2.125rem]">
+            <h2 className="text-3xl leading-tight font-semibold tracking-tight text-brand-panel-foreground">
               Satu pencatatan untuk seluruh unit Bangkit.
             </h2>
             <p className="text-sm leading-relaxed text-brand-panel-muted">
@@ -110,7 +110,7 @@ export function Login() {
         </div>
       </aside>
 
-      <section className="flex min-h-svh flex-col justify-between bg-background px-5 py-6 sm:px-8">
+      <section className="flex min-h-svh flex-col justify-between bg-background px-4 py-6 sm:px-8">
         <header className="flex items-center justify-between gap-4">
           <div className="lg:hidden">
             <Brand compact />
@@ -134,10 +134,10 @@ export function Login() {
           </div>
         </header>
 
-        <div className="mx-auto flex w-full max-w-[416px] flex-col gap-6 py-8">
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <div className="flex flex-col gap-1.5 border-b border-border/80 px-7 py-6">
-              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-8">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="flex flex-col gap-1 border-b border-border/80 px-6 py-6">
+              <h1 className="text-2xl leading-snug font-semibold tracking-tight text-foreground">
                 Masuk
               </h1>
               <p className="text-sm text-muted-foreground">
@@ -145,7 +145,7 @@ export function Login() {
               </p>
             </div>
 
-            <div className="px-7 py-7">
+            <div className="p-6">
               <form
                 onSubmit={handleSubmit((values) => login.mutate(values))}
                 className="flex flex-col gap-6"
@@ -231,7 +231,7 @@ export function Login() {
               </form>
             </div>
 
-            <div className="border-t border-border/80 bg-muted/25 px-7 py-4">
+            <div className="border-t border-border/80 bg-muted/25 px-6 py-4">
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Akses akun dikelola oleh Admin Holding &amp; Admin Unit.
               </p>

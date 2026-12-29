@@ -135,12 +135,7 @@ export function CurrencyInput({
   }
 
   return (
-    <InputGroup
-      className={cn(
-        "pointer-coarse:h-11",
-        className
-      )}
-    >
+    <InputGroup className={cn(className)}>
       <InputGroupAddon align="inline-start">
         <InputGroupText className="text-xs font-medium">Rp</InputGroupText>
       </InputGroupAddon>

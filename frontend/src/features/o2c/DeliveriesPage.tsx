@@ -305,7 +305,7 @@ export function DeliveriesPage({
   return (
     <>
       <ErrorMessage error={shipmentsQuery.error ?? returnsQuery.error} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           label="Belum ditagih"
           value={deliveryStats.pending.toLocaleString("id-ID")}
@@ -331,7 +331,7 @@ export function DeliveriesPage({
           setSearch("")
           setStatusFilter("all")
         }}
-        className="gap-5"
+        className="gap-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList aria-label="Pengiriman dan retur">

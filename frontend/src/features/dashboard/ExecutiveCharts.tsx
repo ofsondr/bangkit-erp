@@ -70,7 +70,7 @@ export function ExecutiveCharts() {
 
   if (query.isPending) {
     return (
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Belanja PO bulanan per PT</CardTitle>
@@ -105,7 +105,7 @@ export function ExecutiveCharts() {
   }))
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle>Belanja PO disetujui per PT</CardTitle>

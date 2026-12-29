@@ -104,7 +104,7 @@ function O2cLifecycleBar({ status }: { status: SalesOrderStatus }) {
   return (
     <ol
       aria-label="Tahapan Order to Cash"
-      className="grid grid-cols-2 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-3.5 sm:grid-cols-4"
+      className="grid grid-cols-2 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-4 sm:grid-cols-4"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < mappedIndex || status === "PAID"
@@ -113,7 +113,7 @@ function O2cLifecycleBar({ status }: { status: SalesOrderStatus }) {
           <li key={step.key} className="flex items-center gap-2 text-xs">
             <span
               className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-full border text-[11px] font-semibold transition-colors",
+                "grid size-5 shrink-0 place-items-center rounded-full border text-xs leading-none font-semibold transition-colors",
                 done
                   ? "border-primary bg-primary text-primary-foreground"
                   : current
@@ -237,14 +237,14 @@ export function SalesOrderDetail({
 
       <Card className="print:overflow-visible">
         <CardHeader>
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3">
             <img
               className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-2 print:size-14 print:border-0 print:p-0"
               src={documentLogo}
               alt={unitInfo?.name ?? "Bangkit ERP"}
             />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 Sales Order
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -330,7 +330,7 @@ export function SalesOrderDetail({
         <O2cLifecycleBar status={status} />
 
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm sm:col-span-2">
+          <div className="flex flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm sm:col-span-2">
             <p className="text-xs font-medium text-muted-foreground">
               Pelanggan &amp; referensi PO
             </p>
@@ -360,7 +360,7 @@ export function SalesOrderDetail({
               )}
             </div>
           </div>
-          <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
               Pengiriman &amp; invoice
             </p>
@@ -385,7 +385,7 @@ export function SalesOrderDetail({
               </div>
             </dl>
           </div>
-          <div className="flex flex-col justify-between gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
+          <div className="flex flex-col justify-between gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
             <p className="text-xs font-medium text-muted-foreground">
               Status piutang
             </p>
@@ -472,7 +472,7 @@ export function SalesOrderDetail({
             </TableBody>
           </Table>
           {hasExemptLine && (
-            <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-2.5 text-xs text-muted-foreground">
+            <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Catatan verifikasi SKU:
               </span>{" "}
@@ -505,7 +505,7 @@ export function SalesOrderDetail({
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Total SO</dt>
-              <dd className="text-xl font-semibold tracking-[-0.02em] text-primary">
+              <dd className="text-lg font-semibold tracking-tight text-primary">
                 {rupiah(order.total_amount)}
               </dd>
             </div>
@@ -689,7 +689,7 @@ export function SalesOrderDetail({
                     {(invoice.dpp !== null && invoice.dpp !== undefined) ||
                     (invoice.tax_amount !== null &&
                       invoice.tax_amount !== undefined) ? (
-                      <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/20 px-3.5 py-2.5 text-xs tabular-nums sm:grid-cols-3">
+                      <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/20 px-4 py-3 text-xs tabular-nums sm:grid-cols-3">
                         <div>
                           <dt className="text-muted-foreground">DPP</dt>
                           <dd className="font-semibold text-foreground">

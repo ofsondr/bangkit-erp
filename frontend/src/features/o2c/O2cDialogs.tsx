@@ -1207,7 +1207,7 @@ export function CreateSalesInvoiceDialog({
             </div>
 
             {canOverrideVat && (
-              <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/20 p-3.5">
+              <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4">
                 <div className="flex flex-col gap-0.5">
                   <p className="text-xs font-semibold text-foreground">
                     Klasifikasi PPN per baris (opsional override)

@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "min-w-0 overflow-hidden rounded-xl border border-border bg-card text-sm text-card-foreground [--card-padding:--spacing(4)] sm:[--card-padding:--spacing(5)]",
+        "min-w-0 overflow-hidden rounded-xl border border-border bg-card text-sm text-card-foreground [--card-padding:--spacing(4)] sm:[--card-padding:--spacing(6)]",
         className
       )}
       {...props}
@@ -32,7 +32,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
     <h2
       data-slot="card-title"
       className={cn(
-        "font-heading text-base leading-snug font-semibold tracking-[-0.015em]",
+        "font-heading text-base leading-snug font-semibold tracking-tight",
         className
       )}
       {...props}
@@ -86,7 +86,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex flex-wrap items-center gap-3 border-t border-border/80 bg-muted/25 px-(--card-padding) py-3.5",
+        "flex flex-wrap items-center gap-3 border-t border-border/80 bg-muted/25 px-(--card-padding) py-4",
         className
       )}
       {...props}

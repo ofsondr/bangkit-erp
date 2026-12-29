@@ -21,7 +21,7 @@ export function BrandMark({
         className
       )}
     >
-      <Layers className="size-[18px]" strokeWidth={1.9} />
+      <Layers className="size-5" strokeWidth={1.9} />
     </span>
   )
 }
@@ -44,8 +44,7 @@ export function Brand({
   return (
     <div
       className={cn(
-        "flex min-w-0 items-center",
-        compact ? "gap-2.5" : "gap-3",
+        "flex min-w-0 items-center gap-3",
         className
       )}
       aria-label="Bangkit ERP"
@@ -64,7 +63,7 @@ export function Brand({
           <span
             className={cn(
               "truncate font-semibold tracking-tight",
-              compact ? "text-[0.9375rem]" : "text-base",
+              compact ? "text-(length:--text-nav)" : "text-base",
               inverse ? "text-primary-foreground" : "text-foreground"
             )}
           >
@@ -83,7 +82,7 @@ export function Brand({
           {!compact && (
             <span
               className={cn(
-                "mt-0.5 truncate text-[11px] font-medium tracking-wide uppercase",
+                "mt-1 truncate text-xs font-medium tracking-wide uppercase",
                 inverse
                   ? "text-primary-foreground/65"
                   : "text-muted-foreground"

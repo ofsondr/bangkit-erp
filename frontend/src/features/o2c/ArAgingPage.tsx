@@ -312,7 +312,7 @@ export function ArAgingPage({
       <ErrorMessage error={aging.error ?? lookups.queries.invoices.error} />
 
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge variant="secondary">
               {unitInfo ? unitInfo.code : "PT"}
@@ -371,7 +371,7 @@ export function ArAgingPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Total sisa piutang (AR)</CardTitle>
@@ -390,7 +390,7 @@ export function ArAgingPage({
             {aging.isPending ? (
               <Skeleton className="h-10 w-2/3" />
             ) : (
-              <p className="text-3xl font-semibold tracking-[-0.03em] break-words text-primary tabular-nums sm:text-[2.25rem]">
+              <p className="text-3xl leading-tight font-semibold tracking-tight break-words text-primary tabular-nums">
                 {aging.data ? rupiah(centsToDecimal(totalCents)) : "-"}
               </p>
             )}
@@ -407,9 +407,9 @@ export function ArAgingPage({
               Piutang dikelompokkan menurut keterlambatan jatuh tempo
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+          <CardContent className="flex flex-col gap-6">
             <div
-              className="flex h-2.5 overflow-hidden rounded-full bg-muted"
+              className="flex h-2 overflow-hidden rounded-full bg-muted"
               aria-hidden
             >
               {totalCents > 0n &&
@@ -426,7 +426,7 @@ export function ArAgingPage({
                   />
                 ))}
             </div>
-            <dl className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-4 2xl:grid-cols-4">
               {arBuckets.map((bucket, index) => {
                 const amount = aging.data?.data?.[bucket.key]
                 const share =
@@ -440,14 +440,14 @@ export function ArAgingPage({
                 return (
                   <div
                     key={bucket.key}
-                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 p-3.5"
+                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 p-4"
                   >
                     <dt>
                       <Badge variant={bucket.badgeVariant}>
                         {bucket.shortLabel}
                       </Badge>
                     </dt>
-                    <dd className="text-base font-semibold tracking-[-0.015em] break-words tabular-nums">
+                    <dd className="text-base font-semibold tracking-tight break-words tabular-nums">
                       {aging.isPending ? (
                         <Skeleton className="h-4 w-24" />
                       ) : amount !== undefined ? (

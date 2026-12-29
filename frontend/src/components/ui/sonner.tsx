@@ -36,17 +36,17 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "0.5rem",
+          "--border-radius": "var(--radius-xl)",
         } as React.CSSProperties
       }
       toastOptions={{
         style: {
           fontFamily: "var(--font-sans)",
-          borderRadius: "0.5rem",
+          borderRadius: "var(--radius-xl)",
         },
         classNames: {
           toast: "bangkit-toast font-sans",
-          title: "font-medium tracking-[-0.01em]",
+          title: "font-medium",
           description: "text-xs text-muted-foreground",
           actionButton:
             "rounded-md bg-primary px-3 font-medium text-primary-foreground",

@@ -113,7 +113,7 @@ function LifecycleBar({ status }: { status: string }) {
     <ol
       aria-label="Tahapan Purchase Order"
       data-screen-only
-      className="grid grid-cols-5 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-3.5"
+      className="grid grid-cols-5 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-4"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < currentIndex || status === "RECEIVED"
@@ -122,7 +122,7 @@ function LifecycleBar({ status }: { status: string }) {
           <li key={step.key} className="flex items-center gap-2 text-xs">
             <span
               className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-full border text-[11px] font-semibold transition-colors",
+                "grid size-5 shrink-0 place-items-center rounded-full border text-xs leading-none font-semibold transition-colors",
                 done
                   ? "border-primary bg-primary text-primary-foreground"
                   : current
@@ -254,14 +254,14 @@ export function OrderDetail({
 
       <Card className="print:overflow-visible">
         <CardHeader>
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3">
             <img
-              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-1.5 print:size-14 print:border-0 print:p-0"
+              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-2 print:size-14 print:border-0 print:p-0"
               src={order.business_unit?.logo_path || documentLogo}
               alt={order.business_unit?.name ?? "Bangkit Corp"}
             />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="hidden text-xs font-semibold tracking-wider text-muted-foreground uppercase print:block">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="hidden text-xs font-semibold tracking-wide text-muted-foreground uppercase print:block">
                 Purchase Order
               </p>
               <CardTitle className="text-lg">
@@ -341,12 +341,12 @@ export function OrderDetail({
 
         <LifecycleBar status={order.status} />
 
-        <CardContent className="grid gap-5 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
+        <CardContent className="grid gap-6 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
             <p className="text-xs font-medium text-muted-foreground">
               Nomor PO
             </p>
-            <h3 className="text-xl font-semibold tracking-[-0.02em]">
+            <h3 className="text-lg font-semibold tracking-tight">
               {order.po_number}
             </h3>
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -523,7 +523,7 @@ export function OrderDetail({
             )}
             <div>
               <dt className="text-xs text-muted-foreground">Total PO</dt>
-              <dd className="text-xl font-semibold tracking-[-0.02em] text-primary">
+              <dd className="text-lg font-semibold tracking-tight text-primary">
                 {rupiah(order.total_amount)}
               </dd>
             </div>
@@ -672,7 +672,7 @@ export function OrderDetail({
                           {order.receipts.map((receipt) => (
                             <li
                               key={receipt.id}
-                              className="flex flex-col gap-1 rounded-lg border bg-card px-3.5 py-2.5"
+                              className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3"
                             >
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span className="font-semibold">
@@ -815,7 +815,7 @@ export function OrderDetail({
                                 invoice.dpp !== undefined) ||
                               (invoice.tax_amount !== null &&
                                 invoice.tax_amount !== undefined) ? (
-                                <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/20 px-3.5 py-2.5 text-xs tabular-nums sm:grid-cols-3">
+                                <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/20 px-4 py-3 text-xs tabular-nums sm:grid-cols-3">
                                   <div>
                                     <dt className="text-muted-foreground">DPP</dt>
                                     <dd className="font-semibold text-foreground">
@@ -1016,9 +1016,9 @@ export function OrderDetail({
                       {order.audit_logs.map((entry, index) => (
                         <li
                           key={entry.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3"
                         >
-                          <div className="flex flex-wrap items-center gap-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
                               {index + 1}
                             </span>
@@ -1055,7 +1055,8 @@ export function OrderDetail({
           className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t border-border bg-card p-3 sm:hidden"
         >
           <Button
-            className="h-11 flex-1"
+            size="xl"
+            className="flex-1"
             disabled={save.isPending}
             onClick={() =>
               save.mutate({
@@ -1072,8 +1073,9 @@ export function OrderDetail({
             Setujui PO
           </Button>
           <Button
+            size="xl"
             variant="destructive-outline"
-            className="h-11 flex-1"
+            className="flex-1"
             disabled={save.isPending}
             onClick={() => setRejectOpen(true)}
           >

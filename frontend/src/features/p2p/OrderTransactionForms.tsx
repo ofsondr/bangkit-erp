@@ -260,7 +260,7 @@ export function InvoiceForm({
 
   return (
     <form
-      className="flex flex-col gap-5 rounded-xl border border-border/80 bg-muted/20 p-5"
+      className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
       onSubmit={handleSubmit(
         ({
           attachment,
@@ -496,7 +496,7 @@ export function InvoiceForm({
       </FieldGroup>
 
       {hasVatLines && (
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5">
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs font-semibold text-foreground">
@@ -539,7 +539,7 @@ export function InvoiceForm({
                 return (
                   <div
                     key={line.id}
-                    className="flex flex-col gap-2.5 rounded-lg border border-border/80 bg-muted/20 p-3"
+                    className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -611,7 +611,7 @@ export function InvoiceForm({
                     </div>
 
                     {draft.override && overrideCalc && (
-                      <div className="grid gap-3 rounded-md border border-warning-border bg-warning-surface/50 p-2.5 sm:grid-cols-3">
+                      <div className="grid gap-3 rounded-lg border border-warning-border bg-warning-surface/50 p-3 sm:grid-cols-3">
                         <Field>
                           <FieldLabel>Subtotal sebelum PPN (Rp)</FieldLabel>
                           <Input
@@ -878,7 +878,7 @@ export function ReceiptForm({
 
   return (
     <form
-      className="flex flex-col gap-5 rounded-xl border border-border/80 bg-muted/20 p-5"
+      className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
       onSubmit={handleSubmit(({ quantities, ...values }) => {
         const items = Object.entries(quantities)
           .filter(([, qty]) => Number(qty) > 0)

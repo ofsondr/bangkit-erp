@@ -86,7 +86,7 @@ function CustomerPoLifecycleBar({
   return (
     <ol
       aria-label="Tahapan PO Pelanggan"
-      className="grid grid-cols-1 gap-2.5 border-b border-border/80 bg-muted/20 px-(--card-padding) py-3.5 sm:grid-cols-3"
+      className="grid grid-cols-1 gap-3 border-b border-border/80 bg-muted/20 px-(--card-padding) py-4 sm:grid-cols-3"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < mappedIndex || status === "TERKONVERSI"
@@ -95,7 +95,7 @@ function CustomerPoLifecycleBar({
           <li key={step.key} className="flex items-center gap-2 text-xs">
             <span
               className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-full border text-[11px] font-semibold transition-colors",
+                "grid size-5 shrink-0 place-items-center rounded-full border text-xs leading-none font-semibold transition-colors",
                 done
                   ? "border-primary bg-primary text-primary-foreground"
                   : current
@@ -136,7 +136,7 @@ function CheckRow({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-xl border p-3.5 text-sm",
+        "flex items-start gap-3 rounded-lg border p-4 text-sm",
         loading
           ? "border-border/80 bg-muted/20"
           : ok
@@ -388,14 +388,14 @@ export function CustomerPurchaseOrderDetail({
 
       <Card className="print:overflow-visible">
         <CardHeader>
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3">
             <img
               className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-2 print:size-14 print:border-0 print:p-0"
               src={documentLogo}
               alt={unitInfo?.name ?? "Bangkit ERP"}
             />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 PO Pelanggan
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -467,7 +467,7 @@ export function CustomerPurchaseOrderDetail({
         <CustomerPoLifecycleBar status={po.status} />
 
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
               Pelanggan
             </p>
@@ -478,7 +478,7 @@ export function CustomerPurchaseOrderDetail({
             </p>
           </div>
 
-          <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
               Jadwal dokumen
             </p>
@@ -506,7 +506,7 @@ export function CustomerPurchaseOrderDetail({
             </dl>
           </div>
 
-          <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
             <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Paperclip aria-hidden className="size-3.5" />
               Lampiran PO
@@ -535,7 +535,7 @@ export function CustomerPurchaseOrderDetail({
             )}
           </div>
 
-          <div className="flex flex-col justify-between gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
+          <div className="flex flex-col justify-between gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
             <p className="text-xs font-medium text-muted-foreground">
               Nilai PO Pelanggan
             </p>
@@ -713,7 +713,7 @@ export function CustomerPurchaseOrderDetail({
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Total PO</dt>
-              <dd className="text-xl font-semibold tracking-[-0.02em] text-primary">
+              <dd className="text-lg font-semibold tracking-tight text-primary">
                 {rupiah(po.total_amount)}
               </dd>
             </div>

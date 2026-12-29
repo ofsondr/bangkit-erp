@@ -263,7 +263,7 @@ export function SalesInvoicesPage({
   return (
     <>
       <ErrorMessage error={query.error} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           label="Total ditagihkan"
           value={rupiah(centsToDecimal(summary.invoiced))}

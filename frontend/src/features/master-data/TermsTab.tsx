@@ -156,10 +156,10 @@ export function TermsTab({ canWrite }: { canWrite: boolean }) {
   ]
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ErrorMessage error={query.error} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           label="Total termin (TOP)"
           value={summary.total.toLocaleString("id-ID")}

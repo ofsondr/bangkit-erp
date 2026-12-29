@@ -62,13 +62,13 @@ export function AppShell({
     <TooltipProvider delay={180}>
       <SidebarProvider className="bg-background print:block print:bg-white">
         <Sidebar pages={pages} active={page} onSelect={select} />
-        <SidebarInset className="min-w-0 bg-background [--workspace-gutter:--spacing(4)] sm:[--workspace-gutter:--spacing(7)] print:bg-white">
+        <SidebarInset className="min-h-svh min-w-0 bg-background print:min-h-0 print:bg-white">
           <header
             data-screen-only
             className="sticky top-0 z-10 flex h-16 shrink-0 items-center border-b border-border bg-card"
           >
-            <div className="flex w-full min-w-0 items-center justify-between gap-3 px-4 sm:px-7">
-              <div className="flex min-w-0 items-center gap-2.5">
+            <div className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-4 px-(--workspace-gutter)">
+              <div className="flex min-w-0 items-center gap-3">
                 <SidebarTrigger
                   aria-label="Buka atau tutup navigasi"
                   className="-ml-1"
@@ -121,7 +121,7 @@ export function AppShell({
                   </TooltipContent>
                 </Tooltip>
                 <Separator orientation="vertical" className="h-5" />
-                <div className="flex min-w-0 items-center gap-2.5 pl-1">
+                <div className="flex min-w-0 items-center gap-2 pl-1">
                   <Avatar>
                     <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
                       {initials}
@@ -157,14 +157,14 @@ export function AppShell({
           </header>
           <section
             aria-label="Konten ruang kerja"
-            className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-7 px-(--workspace-gutter) py-7 sm:py-8 print:max-w-none print:p-0"
+            className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-6 px-(--workspace-gutter) py-6 sm:py-8 print:max-w-none print:p-0"
           >
             <div
               data-screen-only
-              className="flex flex-wrap items-start justify-between gap-3"
+              className="flex flex-wrap items-start justify-between gap-4"
             >
-              <div className="flex flex-col gap-1.5">
-                <h1 className="text-2xl font-semibold tracking-[-0.025em] sm:text-[1.625rem]">
+              <div className="flex flex-col gap-1">
+                <h1 className="text-2xl leading-snug font-semibold tracking-tight">
                   {current.title}
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -181,7 +181,7 @@ export function AppShell({
             data-screen-only
             className="mt-auto border-t border-border/80 bg-card/60"
           >
-            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-(--workspace-gutter) py-3.5 text-xs text-muted-foreground">
+            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-(--workspace-gutter) py-4 text-xs text-muted-foreground">
               <span>Bangkit ERP · Sistem Operasional Multi-Entitas</span>
               <span>
                 {current.group} · {current.label}

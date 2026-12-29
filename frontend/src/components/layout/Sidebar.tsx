@@ -175,11 +175,11 @@ export function Sidebar({
       <SidebarContent className="py-4">
         <nav
           aria-label="Navigasi ERP"
-          className="flex flex-col gap-3.5 group-data-[collapsible=icon]:gap-2"
+          className="flex flex-col gap-4 group-data-[collapsible=icon]:gap-2"
         >
           {groups.map((group) => (
             <SidebarGroup key={group}>
-              <SidebarGroupLabel className="text-[11px] font-semibold tracking-wider text-sidebar-muted-foreground uppercase">
+              <SidebarGroupLabel className="text-xs font-semibold tracking-wide text-sidebar-muted-foreground uppercase">
                 {group}
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -193,7 +193,6 @@ export function Sidebar({
                         <SidebarMenuItem key={page}>
                           <SidebarMenuButton
                             type="button"
-                            className="h-10 rounded-lg text-[0.9375rem] font-medium"
                             isActive={selected}
                             tooltip={label}
                             aria-label={label}

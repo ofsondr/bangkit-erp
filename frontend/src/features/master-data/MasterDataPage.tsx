@@ -27,7 +27,7 @@ export function MasterDataPage({
   const [tab, setTab] = useState("customers")
 
   return (
-    <Tabs value={tab} onValueChange={setTab} className="gap-5">
+    <Tabs value={tab} onValueChange={setTab} className="gap-6">
       <TabsList aria-label="Bagian master data" className="flex-wrap">
         <TabsTrigger value="customers">Pelanggan</TabsTrigger>
         <TabsTrigger value="vendors">Vendor</TabsTrigger>

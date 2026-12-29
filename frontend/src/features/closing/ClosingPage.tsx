@@ -331,7 +331,7 @@ export function ClosingPage({
         header: "Debit",
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="font-mono text-[11px]">
+            <Badge variant="outline" className="font-mono">
               {row.original.debit}
             </Badge>
             <span className="hidden text-xs text-muted-foreground lg:inline">
@@ -345,7 +345,7 @@ export function ClosingPage({
         header: "Kredit",
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="font-mono text-[11px]">
+            <Badge variant="secondary" className="font-mono">
               {row.original.credit}
             </Badge>
             <span className="hidden text-xs text-muted-foreground lg:inline">
@@ -372,7 +372,7 @@ export function ClosingPage({
       <ErrorMessage error={report.error} />
 
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge variant="secondary">
               {unitInfo ? unitInfo.code : "PT"}
@@ -498,7 +498,7 @@ export function ClosingPage({
           {vatSummary && vatSummary.unclassified > 0 && (
             <Alert
               variant="warning"
-              className="gap-y-1.5 px-4 py-3.5 has-[>svg]:gap-x-3.5 sm:px-5"
+              className="gap-y-1 px-4 py-3 has-[>svg]:gap-x-3"
             >
               <AlertTriangle aria-hidden />
               <AlertTitle className="line-clamp-none leading-snug font-semibold">
@@ -514,7 +514,7 @@ export function ClosingPage({
             </Alert>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
               label="PPN Keluaran"
               value={
@@ -587,17 +587,17 @@ export function ClosingPage({
             />
           </div>
 
-          <div className="rounded-lg border border-border/80 bg-muted/20 p-3.5">
+          <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
             <p className="text-xs font-semibold text-foreground">
               Acuan klasifikasi PPN Indonesia aktif
             </p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {VAT_CODES.map((code) => {
                 const meta = VAT_CODE_META[code]
                 return (
                   <div
                     key={code}
-                    className="flex flex-col gap-1 rounded-md border border-border/75 bg-card p-2.5 text-xs"
+                    className="flex flex-col gap-1 rounded-lg border border-border/75 bg-card p-3 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <VatBadge code={code} compact />
@@ -610,7 +610,7 @@ export function ClosingPage({
                 )
               })}
             </div>
-            <p className="mt-2.5 text-xs text-muted-foreground">
+            <p className="mt-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Catatan verifikasi SKU:
               </span>{" "}
@@ -622,14 +622,14 @@ export function ClosingPage({
 
       <Alert
         variant="warning"
-        className="gap-y-2.5 px-4 py-4 has-[>svg]:gap-x-3.5 sm:px-5"
+        className="gap-y-2 px-4 py-4 has-[>svg]:gap-x-3 sm:px-6"
       >
         <InfoCircle aria-hidden />
         <AlertTitle className="line-clamp-none flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug font-semibold">
           <span>Pemetaan Closing Bruto POC</span>
           <Badge
             variant="outline"
-            className="h-5 border-warning-border bg-card/85 px-2 text-[11px] font-medium text-warning-foreground"
+            className="border-warning-border bg-card/85 text-warning-foreground"
           >
             Bukan GL permanen
           </Badge>
@@ -641,23 +641,23 @@ export function ClosingPage({
             periode {formatPeriodLabel(period)} menggunakan akun sementara.
           </p>
           <div
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-wrap items-center gap-2"
             aria-label="Kode akun sementara POC"
           >
-            <span className="mr-0.5 text-xs font-medium text-warning-foreground/80">
+            <span className="text-xs font-medium text-warning-foreground/80">
               Akun sementara:
             </span>
             {POC_ACCOUNT_CODES.map((code) => (
               <Badge
                 key={code}
                 variant="outline"
-                className="h-6 border-warning-border/80 bg-card/90 px-2.5 font-mono text-[11px] font-medium text-warning-foreground"
+                className="border-warning-border/80 bg-card/90 font-mono text-warning-foreground"
               >
                 {code}
               </Badge>
             ))}
           </div>
-          <p className="border-t border-warning-border/60 pt-2.5 text-xs leading-relaxed text-warning-foreground/80">
+          <p className="border-t border-warning-border/60 pt-3 text-xs leading-relaxed text-warning-foreground/80">
             <span className="font-medium text-warning-foreground">
               Belum termasuk:
             </span>{" "}
@@ -667,7 +667,7 @@ export function ClosingPage({
         </AlertDescription>
       </Alert>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {CLOSING_KINDS.map((config) => {
           const total = totalsByKind.get(config.kind)
           const amountDisplay =
@@ -747,10 +747,7 @@ export function ClosingPage({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Badge
-                            variant="outline"
-                            className="font-mono text-[11px]"
-                          >
+                          <Badge variant="outline" className="font-mono">
                             {row.debit}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
@@ -760,10 +757,7 @@ export function ClosingPage({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Badge
-                            variant="secondary"
-                            className="font-mono text-[11px]"
-                          >
+                          <Badge variant="secondary" className="font-mono">
                             {row.credit}
                           </Badge>
                           <span className="text-xs text-muted-foreground">

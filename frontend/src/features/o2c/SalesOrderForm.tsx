@@ -344,7 +344,7 @@ export function SalesOrderForm({
                   return (
                     <div
                       key={field.id}
-                      className="flex flex-col gap-3.5 rounded-xl border border-border/80 bg-muted/20 p-4"
+                      className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -487,7 +487,7 @@ export function SalesOrderForm({
               </div>
 
               {hasExemptLine && (
-                <p className="rounded-lg border border-border bg-muted/35 px-3.5 py-2.5 text-xs text-muted-foreground">
+                <p className="rounded-lg border border-border bg-muted/35 px-4 py-3 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">
                     Catatan verifikasi SKU:
                   </span>{" "}
@@ -522,7 +522,7 @@ export function SalesOrderForm({
                 <dt className="text-xs text-muted-foreground">
                   Estimasi total
                 </dt>
-                <dd className="text-lg font-semibold tracking-[-0.02em] text-primary">
+                <dd className="text-lg font-semibold tracking-tight text-primary">
                   {rupiah(centsToDecimalString(totals.total))}
                 </dd>
               </div>

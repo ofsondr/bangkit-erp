@@ -323,7 +323,7 @@ export function InventoryPage({
         accessorKey: "site",
         header: "Site",
         cell: ({ row }) => (
-          <Badge variant="outline" className="font-mono text-[11px]">
+          <Badge variant="outline" className="font-mono">
             {row.original.site}
           </Badge>
         ),
@@ -332,7 +332,7 @@ export function InventoryPage({
         accessorKey: "warehouse",
         header: "Gudang",
         cell: ({ row }) => (
-          <Badge variant="secondary" className="font-mono text-[11px]">
+          <Badge variant="secondary" className="font-mono">
             {row.original.warehouse}
           </Badge>
         ),
@@ -506,7 +506,7 @@ export function InventoryPage({
     <>
       <ErrorMessage error={balancesQuery.error ?? movementsQuery.error} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Lokasi aktif"
           value={
@@ -586,7 +586,7 @@ export function InventoryPage({
         onValueChange={(value) =>
           setTab(value === "movements" ? "movements" : "balances")
         }
-        className="gap-5"
+        className="gap-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList aria-label="Tampilan inventaris">

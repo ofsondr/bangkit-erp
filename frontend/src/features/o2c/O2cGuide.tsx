@@ -21,9 +21,9 @@ export default function O2cGuide() {
   return (
     <div
       lang="id"
-      className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
+      className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]"
     >
-      <Card className="lg:sticky lg:top-18">
+      <Card className="lg:sticky lg:top-20">
         <CardContent>
           <nav aria-label="Isi panduan">
             <h2 className="mb-3 text-sm font-semibold">Isi panduan</h2>
@@ -45,11 +45,11 @@ export default function O2cGuide() {
           </nav>
         </CardContent>
       </Card>
-      <article className="space-y-4">
+      <article className="flex flex-col gap-6">
         {chapters.map(({ title, body, id }) => (
           <Card key={id} id={id} className="scroll-mt-20">
             <CardContent>
-              <h2 className="mb-4 border-l-2 border-primary pl-3 text-xl font-semibold tracking-tight">
+              <h2 className="mb-4 border-l-2 border-primary pl-3 text-lg font-semibold tracking-tight">
                 {title}
               </h2>
               <div className="max-w-prose text-sm leading-7 [&_li]:pl-1 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6">

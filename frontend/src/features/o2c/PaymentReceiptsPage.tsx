@@ -189,7 +189,7 @@ export function PaymentReceiptsPage({
   return (
     <>
       <ErrorMessage error={query.error} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           label="Pembayaran tercatat"
           value={summary.count.toLocaleString("id-ID")}

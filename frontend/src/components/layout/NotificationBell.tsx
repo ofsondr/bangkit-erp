@@ -90,7 +90,7 @@ export function NotificationBell({
         >
           <Bell aria-hidden />
           {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-destructive-foreground tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-semibold text-destructive-foreground tabular-nums">
               {unread > 9 ? "9+" : unread}
             </span>
           )}
@@ -159,7 +159,7 @@ export function NotificationBell({
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground">{item.body}</p>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {tanggalWaktu(item.created_at)}
                     </span>
                   </button>
