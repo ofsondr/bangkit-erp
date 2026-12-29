@@ -93,6 +93,14 @@ const ACCOUNT_LABELS: Record<string, string> = {
   PURCHASES_GROSS: "Pembelian Bruto (POC)",
 }
 
+const POC_ACCOUNT_CODES = [
+  "SALES_GROSS",
+  "PURCHASES_GROSS",
+  "AR",
+  "AP",
+  "CASH",
+] as const
+
 const CLOSING_KINDS: {
   kind: ClosingEntryKind
   label: string
@@ -488,15 +496,20 @@ export function ClosingPage({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {vatSummary && vatSummary.unclassified > 0 && (
-            <Alert className="border-warning-border bg-warning-surface/70 text-warning-foreground">
+            <Alert
+              variant="warning"
+              className="gap-y-1.5 px-4 py-3.5 has-[>svg]:gap-x-3.5 sm:px-5"
+            >
               <AlertTriangle aria-hidden />
-              <AlertTitle>
+              <AlertTitle className="line-clamp-none leading-snug font-semibold">
                 {vatSummary.unclassified} invoice belum memiliki klasifikasi PPN
               </AlertTitle>
-              <AlertDescription className="text-warning-foreground/90">
-                Terdapat {vatSummary.unclassified} invoice lama tanpa data DPP /
-                PPN pada masa pajak {formatPeriodLabel(period)} sehingga tidak
-                terhitung dalam saldo PPN di bawah.
+              <AlertDescription className="justify-items-stretch">
+                <p>
+                  Terdapat {vatSummary.unclassified} invoice lama tanpa data
+                  DPP/PPN pada masa pajak {formatPeriodLabel(period)} sehingga
+                  tidak terhitung dalam saldo PPN di bawah.
+                </p>
               </AlertDescription>
             </Alert>
           )}
@@ -607,18 +620,50 @@ export function ClosingPage({
         </CardContent>
       </Card>
 
-      <Alert className="border-warning-border bg-warning-surface/70 text-warning-foreground">
+      <Alert
+        variant="warning"
+        className="gap-y-2.5 px-4 py-4 has-[>svg]:gap-x-3.5 sm:px-5"
+      >
         <InfoCircle aria-hidden />
-        <AlertTitle>Pemetaan closing bruto POC (bukan GL permanen)</AlertTitle>
-        <AlertDescription className="text-warning-foreground/90">
-          Rekap PPN Keluaran &amp; Masukan per PT di atas sudah dihitung dari
-          klasifikasi pajak transaksi. Sementara tabel entri di bawah masih
-          menampilkan aktivitas dokumen bruto untuk {formatPeriodLabel(period)}{" "}
-          dengan akun sementara (<code>SALES_GROSS</code>,{" "}
-          <code>PURCHASES_GROSS</code>, <code>AR</code>, <code>AP</code>,{" "}
-          <code>CASH</code>). Saldo awal akuntansi, HPP/COGS, rekonsiliasi
-          bank, posting GL permanen, dan penguncian periode belum termasuk dalam
-          POC ini.
+        <AlertTitle className="line-clamp-none flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug font-semibold">
+          <span>Pemetaan Closing Bruto POC</span>
+          <Badge
+            variant="outline"
+            className="h-5 border-warning-border bg-card/85 px-2 text-[11px] font-medium text-warning-foreground"
+          >
+            Bukan GL permanen
+          </Badge>
+        </AlertTitle>
+        <AlertDescription className="justify-items-stretch gap-3">
+          <p className="text-sm leading-relaxed text-warning-foreground/95">
+            Rekap PPN di atas dihitung dari klasifikasi pajak transaksi,
+            sedangkan tabel entri di bawah merangkum aktivitas dokumen bruto
+            periode {formatPeriodLabel(period)} menggunakan akun sementara.
+          </p>
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            aria-label="Kode akun sementara POC"
+          >
+            <span className="mr-0.5 text-xs font-medium text-warning-foreground/80">
+              Akun sementara:
+            </span>
+            {POC_ACCOUNT_CODES.map((code) => (
+              <Badge
+                key={code}
+                variant="outline"
+                className="h-6 border-warning-border/80 bg-card/90 px-2.5 font-mono text-[11px] font-medium text-warning-foreground"
+              >
+                {code}
+              </Badge>
+            ))}
+          </div>
+          <p className="border-t border-warning-border/60 pt-2.5 text-xs leading-relaxed text-warning-foreground/80">
+            <span className="font-medium text-warning-foreground">
+              Belum termasuk:
+            </span>{" "}
+            saldo awal akuntansi, HPP/COGS, rekonsiliasi bank, posting GL
+            permanen, dan penguncian periode.
+          </p>
         </AlertDescription>
       </Alert>
 
