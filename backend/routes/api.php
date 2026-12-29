@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
@@ -71,6 +72,13 @@ Route::middleware('web')->group(function (): void {
             Route::get('users', 'users');
             Route::post('users', 'storeUser')->name('admin.users.store');
             Route::put('users/{user}', 'updateUser')->name('admin.users.update')->whereNumber('user');
+        });
+
+        Route::middleware(BusinessUnitContext::class)->controller(InventoryController::class)->group(function (): void {
+            Route::get('inventory/balances', 'balances');
+            Route::get('inventory/movements', 'movements');
+            Route::post('inventory/transfers', 'transfer');
+            Route::get('closing/report', 'closing');
         });
 
         Route::middleware(BusinessUnitContext::class)->controller(SalesController::class)->group(function (): void {

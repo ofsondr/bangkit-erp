@@ -56,6 +56,7 @@ class ProcurementRequest extends FormRequest
                 'items.*.notes' => ['nullable', 'string', 'max:255'],
             ],
             'receipts.store' => [
+                'site' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'warehouse' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'],
                 'received_date' => ['required', 'date_format:Y-m-d'],
                 'vendor_delivery_note_no' => ['nullable', 'string', 'max:100'],
                 'notes' => ['nullable', 'string', 'max:4000'],

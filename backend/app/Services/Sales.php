@@ -74,6 +74,10 @@ class Sales
                 $key = $shipment ? 'sales_order_id' : 'shipment_id';
                 abort_if($date < $parent->date || $scoped($table)->where($key, $id)->exists(), 422, 'Check document date or existing document.');
                 $fields = [$key => $id];
+                if ($shipment) {
+                    $fields['site'] = $data['site'] ?? 'MAIN';
+                    $fields['warehouse'] = $data['warehouse'] ?? 'MAIN';
+                }
                 if (! $shipment) {
                     abort_if($scoped('sales_returns')->where('shipment_id', $id)->exists(), 422, 'Shipment already returned.');
                 }
