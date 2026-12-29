@@ -224,19 +224,6 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
       "PO yang masih berjalan saat cut-off dicatat sebagai PO aktif dengan nomor lamanya diisi di kolom Nomor PO lama.",
     ],
   },
-  leads: {
-    title: "Panduan Leads Komersial",
-    audience: "Owner & Finance Holding",
-    summary:
-      "Tinjau permintaan penawaran B2B yang masuk melalui API formulir leads publik.",
-    steps: [
-      "Filter permintaan berdasarkan produk yang diminati (Live Bird, SBB, SBL, Lainnya) atau cari nama pembeli, perusahaan, maupun email.",
-      "Periksa detail kontak dan kebutuhan volume pembeli untuk ditindaklanjuti tim penjualan PT Bangkit Mitra Unggas.",
-    ],
-    tips: [
-      "Website eksternal dan landing page dapat mengirim permintaan langsung ke endpoint POST /api/v1/leads.",
-    ],
-  },
   master: {
     title: "Panduan Master Data & Pengguna",
     audience: "Admin Unit, Finance Holding & Owner/Admin",

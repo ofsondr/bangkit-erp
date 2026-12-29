@@ -71,8 +71,9 @@ Dokumentasi standar visual, token, dan komponen untuk frontend **Bangkit ERP** (
 
 ## 4. Tipografi
 
-- **Font utama**: `Inter Variable` (`@fontsource-variable/inter`).
-- **Angka & Keuangan**: selalu tambahkan kelas `tabular-nums`.
+- **Font utama**: `Inter Variable` (`@fontsource-variable/inter/standard.css` dengan axis `wght` + `opsz` dan `font-optical-sizing: auto`), OpenType `cv02`, `cv03`, `cv04`, `cv11`, serta fallback sistem rapi (`Inter`, `ui-sans-serif`, `system-ui`, `-apple-system`, `Segoe UI`, `Roboto`, `Helvetica Neue`, `Arial`, `Noto Sans`, `sans-serif`).
+- **Font monospace**: `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace` untuk SKU, NPWP, format PO, dan kode akun.
+- **Angka & Keuangan**: `font-variant-numeric: tabular-nums` aktif otomatis pada tabel, input angka, dan chart, serta gunakan kelas `tabular-nums` pada KPI/nominal Rupiah.
 
 | Peran | Kelas Standar | Ukuran |
 | :--- | :--- | :--- |

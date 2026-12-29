@@ -34,4 +34,55 @@ class InventoryClosingTest extends TestCase
         $this->withHeader('X-Business-Unit-Id', $invoice->business_unit_id)->getJson('/api/v1/closing/report?period='.substr($invoice->date, 0, 7))->assertOk()->assertJsonFragment(['kind' => 'AR_INVOICE']);
         $this->actingAs(User::where('role', 'ADMIN_UNIT')->where('business_unit_id', $seed->business_unit_id)->firstOrFail())->withHeader('X-Business-Unit-Id', $other)->getJson('/api/v1/inventory/balances')->assertForbidden();
     }
+
+    public function test_closing_report_normalizes_vat_decimals_and_handles_empty_or_creditable_periods(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $this->seed(InventoryDemoSeeder::class);
+        $owner = User::where('role', 'OWNER')->firstOrFail();
+        $unitId = (int) DB::table('business_units')->value('id');
+
+        $this->actingAs($owner)
+            ->withHeader('X-Business-Unit-Id', (string) $unitId)
+            ->getJson('/api/v1/closing/report?period=2024-01')
+            ->assertOk()
+            ->assertJsonPath('period', '2024-01')
+            ->assertJsonPath('vat.output', '0.00')
+            ->assertJsonPath('vat.input_creditable', '0.00')
+            ->assertJsonPath('vat.input_total', '0.00')
+            ->assertJsonPath('vat.net', '0.00')
+            ->assertJsonPath('vat.unclassified_invoices', 0)
+            ->assertJsonCount(0, 'totals');
+
+        $salesInvoice = DB::table('sales_invoices')->firstOrFail();
+        DB::table('sales_invoices')->where('id', $salesInvoice->id)->update([
+            'dpp' => '1000000.00',
+            'tax_amount' => '110000.00',
+            'tax_invoice_date' => '2026-10-15',
+        ]);
+
+        $vendorInvoice = DB::table('vendor_invoices')
+            ->where('business_unit_id', $salesInvoice->business_unit_id)
+            ->first();
+        if ($vendorInvoice) {
+            DB::table('vendor_invoices')->where('id', $vendorInvoice->id)->update([
+                'dpp' => '2000000.00',
+                'tax_amount' => '220000.00',
+                'input_tax_creditable' => true,
+                'tax_invoice_date' => '2026-10-20',
+            ]);
+        }
+
+        $res = $this->actingAs($owner)
+            ->withHeader('X-Business-Unit-Id', (string) $salesInvoice->business_unit_id)
+            ->getJson('/api/v1/closing/report?period=2026-10')
+            ->assertOk()
+            ->assertJsonPath('vat.output', '110000.00');
+
+        if ($vendorInvoice) {
+            $res->assertJsonPath('vat.input_creditable', '220000.00')
+                ->assertJsonPath('vat.input_total', '220000.00')
+                ->assertJsonPath('vat.net', '-110000.00');
+        }
+    }
 }

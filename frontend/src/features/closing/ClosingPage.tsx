@@ -625,11 +625,12 @@ export function ClosingPage({
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {CLOSING_KINDS.map((config) => {
           const total = totalsByKind.get(config.kind)
-          const amountDisplay = report.isPending
-            ? "—"
-            : total
-              ? rupiah(centsToDecimal(total.amountCents))
-              : rupiah(0)
+          const amountDisplay =
+            report.isPending || report.isError
+              ? "—"
+              : total
+                ? rupiah(centsToDecimal(total.amountCents))
+                : rupiah(0)
           return (
             <MetricCard
               key={config.kind}
@@ -665,6 +666,12 @@ export function ClosingPage({
               <Skeleton className="h-5 w-5/6" />
               <Skeleton className="h-5 w-4/6" />
             </div>
+          ) : report.isError ? (
+            <EmptyState
+              icon={AlertTriangle}
+              title="Laporan closing tidak dapat dimuat"
+              description="Periksa pesan galat di atas lalu coba muat ulang laporan."
+            />
           ) : (report.data?.totals ?? []).length === 0 ? (
             <EmptyState
               icon={BookOpen}
@@ -806,7 +813,7 @@ export function ClosingPage({
             columns={entryColumns}
             loading={report.isPending}
           />
-          {!report.isPending && filteredEntries.length === 0 && (
+          {!report.isPending && !report.isError && filteredEntries.length === 0 && (
             <EmptyState
               icon={CalendarCheck}
               title={

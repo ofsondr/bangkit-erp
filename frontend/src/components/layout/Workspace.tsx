@@ -31,11 +31,6 @@ const ArchivePage = lazy(() =>
     default: module.ArchivePage,
   }))
 )
-const LeadsPage = lazy(() =>
-  import("@/features/leads/LeadsPage").then((module) => ({
-    default: module.LeadsPage,
-  }))
-)
 const MasterDataPage = lazy(() =>
   import("@/features/master-data/MasterDataPage").then((module) => ({
     default: module.MasterDataPage,
@@ -160,10 +155,7 @@ export function Workspace({
 
   const visiblePages = (Object.keys(navigation) as Page[]).filter((entry) => {
     if (entry === "master") return canMaster
-    return (
-      holding ||
-      (entry !== "archive" && entry !== "aging" && entry !== "leads")
-    )
+    return holding || (entry !== "archive" && entry !== "aging")
   })
 
   return (
@@ -198,8 +190,6 @@ export function Workspace({
           />
         ) : page === "archive" ? (
           <ArchivePage />
-        ) : page === "leads" ? (
-          <LeadsPage />
         ) : page === "master" ? (
           <MasterDataPage role={user.role} units={units} />
         ) : unit === null ? (

@@ -4,7 +4,6 @@ import {
   ChartBar,
   ClipboardList,
   Database,
-  Envelope,
   FileText,
   Grid2,
   Inbox,
@@ -130,13 +129,6 @@ export const navigation = {
     group: "Referensi",
     description: "Riwayat PO tertutup hasil impor dari sistem lama.",
     icon: Archive,
-  },
-  leads: {
-    label: "Leads Komersial",
-    title: "Leads Komersial",
-    group: "Komersial",
-    description: "Permintaan penawaran B2B yang masuk.",
-    icon: Envelope,
   },
   master: {
     label: "Master Data",

@@ -67,14 +67,51 @@ class InventoryController extends Controller
             ->whereBetween(DB::raw("COALESCE(tax_invoice_date, $date)"), [$start->toDateString(), $start->endOfMonth()->toDateString()]);
         $sales = $vat('sales_invoices', 'date');
         $purchases = $vat('vendor_invoices', 'invoice_date');
-        $output = (string) (clone $sales)->sum('tax_amount');
-        $input = (string) (clone $purchases)->where('input_tax_creditable', true)->sum('tax_amount');
+        $output = self::decimalString((clone $sales)->sum('tax_amount'));
+        $input = self::decimalString((clone $purchases)->where('input_tax_creditable', true)->sum('tax_amount'));
+        $inputTotal = self::decimalString((clone $purchases)->sum('tax_amount'));
 
-        return ['vat' => ['output' => $output, 'input_creditable' => $input,
-            'input_total' => (string) (clone $purchases)->sum('tax_amount'),
-            'net' => bcsub($output, $input, 2),
-            'unclassified_invoices' => $sales->whereNull('tax_amount')->count() + $purchases->whereNull('tax_amount')->count()],
-            'period' => $data['period'], 'totals' => (clone $query)->select('kind', 'debit', 'credit')->selectRaw('SUM(amount) AS amount')->groupBy('kind', 'debit', 'credit')->get(),
-            'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString()];
+        $totals = (clone $query)
+            ->select('kind', 'debit', 'credit')
+            ->selectRaw('SUM(amount) AS amount')
+            ->groupBy('kind', 'debit', 'credit')
+            ->get()
+            ->map(function (object $row): object {
+                $row->amount = self::decimalString($row->amount);
+
+                return $row;
+            });
+
+        return [
+            'vat' => [
+                'output' => $output,
+                'input_creditable' => $input,
+                'input_total' => $inputTotal,
+                'net' => bcsub($output, $input, 2),
+                'unclassified_invoices' => $sales->whereNull('tax_amount')->count() + $purchases->whereNull('tax_amount')->count(),
+            ],
+            'period' => $data['period'],
+            'totals' => $totals,
+            'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString(),
+        ];
+    }
+
+    private static function decimalString(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '0.00';
+        }
+        if (is_int($value) || is_float($value)) {
+            return sprintf('%.2f', $value);
+        }
+        $trimmed = trim((string) $value);
+        if ($trimmed === '') {
+            return '0.00';
+        }
+        if (stripos($trimmed, 'e') !== false) {
+            return sprintf('%.2f', (float) $trimmed);
+        }
+
+        return bcadd($trimmed, '0', 2);
     }
 }
