@@ -17,9 +17,9 @@ import {
 import { cn } from "@/lib/utils"
 import { tanggal } from "@/utils/format"
 
-function toDate(value: string): Date | undefined {
-  if (!value) return undefined
-  const parsed = parseISO(value)
+function toDate(value: string | null | undefined): Date | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined
+  const parsed = parseISO(value.trim())
   return isValid(parsed) ? parsed : undefined
 }
 

@@ -50,6 +50,8 @@ import { SalesOrderForm } from "./SalesOrderForm"
 import {
   canOperateSales,
   centsToDecimal,
+  paginatedItems,
+  paginatedMeta,
   type SalesOrder,
   toCents,
   useO2cList,
@@ -106,16 +108,19 @@ export function SalesOrdersPage({
 
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return (query.data?.data ?? []).filter((order) => {
+    return paginatedItems(query.data).filter((order) => {
       const status = lookups.orderStatus(order.id)
       if (statusFilter !== "all" && status !== statusFilter) return false
       if (!term) return true
       const customer = lookups.customerName(order.customer_id).toLowerCase()
       return (
-        order.number.toLowerCase().includes(term) || customer.includes(term)
+        (order.number ?? "").toLowerCase().includes(term) ||
+        customer.includes(term)
       )
     })
-  }, [query.data?.data, search, statusFilter, lookups])
+  }, [query.data, search, statusFilter, lookups])
+
+  const meta = paginatedMeta(query.data)
 
   const hasFilters = Boolean(search.trim()) || statusFilter !== "all"
 
@@ -215,7 +220,8 @@ export function SalesOrdersPage({
   }
 
   if (selected !== null) {
-    const order = detail.data?.data
+    const rawOrder = detail.data?.data
+    const order = rawOrder && !Array.isArray(rawOrder) ? rawOrder : undefined
     const shipment = order ? lookups.shipmentByOrderId.get(order.id) : undefined
     const salesReturn = shipment
       ? lookups.returnByShipmentId.get(shipment.id)
@@ -334,7 +340,7 @@ export function SalesOrdersPage({
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${query.data.total.toLocaleString("en-US")} ${query.data.total === 1 ? "order" : "orders"} · Click any row to open`
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "order" : "orders"} · Click any row to open`
                 : "Sales orders for the active business unit"}
             </CardDescription>
           </div>
@@ -469,11 +475,11 @@ export function SalesOrdersPage({
             />
           )}
         </CardContent>
-        {query.data && query.data.last_page > 1 && (
+        {query.data && meta.last_page > 1 && (
           <CardFooter className="justify-end">
             <Pagination
               page={page}
-              lastPage={query.data.last_page}
+              lastPage={meta.last_page}
               change={setPage}
             />
           </CardFooter>

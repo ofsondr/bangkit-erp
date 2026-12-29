@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { differenceInCalendarDays, parseISO } from "date-fns"
+import { differenceInCalendarDays } from "date-fns"
 import {
   ArrowUpRight,
   Invoice,
@@ -40,7 +40,7 @@ import { OptionSelect } from "@/components/layout/OptionSelect"
 import { DueDateBadge, StatusBadge } from "@/components/layout/StatusBadge"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { rupiah, tanggal, today } from "@/utils/format"
+import { parseIsoDate, rupiah, tanggal, today } from "@/utils/format"
 import {
   CreatePaymentReceiptDialog,
   CreateSalesInvoiceDialog,
@@ -50,6 +50,8 @@ import {
   centsToDecimal,
   invoicePaymentStatus,
   invoiceRemainingCents,
+  paginatedItems,
+  paginatedMeta,
   type SalesInvoice,
   type Shipment,
   toCents,
@@ -57,8 +59,11 @@ import {
   useO2cLookups,
 } from "./queries"
 
-function dueBucket(dueDate: string) {
-  const days = differenceInCalendarDays(parseISO(dueDate), parseISO(today()))
+function dueBucket(dueDate: string | null | undefined) {
+  const parsedDue = parseIsoDate(dueDate)
+  const parsedToday = parseIsoDate(today())
+  if (!parsedDue || !parsedToday) return 2
+  const days = differenceInCalendarDays(parsedDue, parsedToday)
   if (days < 0) return 0
   return days <= 7 ? 1 : 2
 }
@@ -98,7 +103,7 @@ export function SalesInvoicesPage({
 
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return (query.data?.data ?? []).filter((invoice) => {
+    return paginatedItems(query.data).filter((invoice) => {
       const status = invoicePaymentStatus(invoice)
       if (statusFilter !== "all" && status !== statusFilter) return false
       if (!term) return true
@@ -108,13 +113,15 @@ export function SalesInvoicesPage({
         ? lookups.customerName(order.customer_id).toLowerCase()
         : ""
       return (
-        invoice.number.toLowerCase().includes(term) ||
-        (shipment?.number.toLowerCase().includes(term) ?? false) ||
-        (order?.number.toLowerCase().includes(term) ?? false) ||
+        (invoice.number ?? "").toLowerCase().includes(term) ||
+        (shipment?.number ?? "").toLowerCase().includes(term) ||
+        (order?.number ?? "").toLowerCase().includes(term) ||
         customer.includes(term)
       )
     })
-  }, [query.data?.data, search, statusFilter, lookups])
+  }, [query.data, search, statusFilter, lookups])
+
+  const meta = paginatedMeta(query.data)
 
   const hasFilters = Boolean(search.trim()) || statusFilter !== "all"
 
@@ -267,7 +274,7 @@ export function SalesInvoicesPage({
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${query.data.total.toLocaleString("en-US")} ${query.data.total === 1 ? "invoice" : "invoices"}`
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "invoice" : "invoices"}`
                 : "Accounts receivable invoices for the active PT"}
             </CardDescription>
           </div>
@@ -382,11 +389,11 @@ export function SalesInvoicesPage({
             />
           )}
         </CardContent>
-        {query.data && query.data.last_page > 1 && (
+        {query.data && meta.last_page > 1 && (
           <CardFooter className="justify-end">
             <Pagination
               page={page}
-              lastPage={query.data.last_page}
+              lastPage={meta.last_page}
               change={setPage}
             />
           </CardFooter>

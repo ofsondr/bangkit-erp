@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SalesRequest;
+use App\Http\Resources\ProcurementResource;
 use App\Services\Sales;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 class SalesController extends Controller
@@ -15,25 +16,29 @@ class SalesController extends Controller
     {
         $doc = $sales->post($request->attributes->get('businessUnit'), $request->user()->id, $request->route()->getName(), $request->validated(), $id);
 
-        return (new JsonResource((array) $doc))->response()->setStatusCode(201);
+        return (new ProcurementResource($doc))->response()->setStatusCode(201);
     }
 
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
         $table = $request->route()->getName();
         $unit = $request->attributes->get('businessUnit')->id;
 
-        return DB::table($table)->where('business_unit_id', $unit)->orderByDesc('id')->paginate(50);
+        return ProcurementResource::collection(
+            DB::table($table)->where('business_unit_id', $unit)->orderByDesc('id')->paginate(50)
+        );
     }
 
-    public function order(Request $request, int $id)
+    public function order(Request $request, int $id): ProcurementResource
     {
         $unit = $request->attributes->get('businessUnit')->id;
         $doc = DB::table('sales_orders')->where('business_unit_id', $unit)->find($id);
         abort_unless($doc, 404);
-        $doc->items = DB::table('sales_order_items')->where('business_unit_id', $unit)->where('sales_order_id', $id)->orderBy('id')->get();
+        $doc->items = ProcurementResource::collection(
+            DB::table('sales_order_items')->where('business_unit_id', $unit)->where('sales_order_id', $id)->orderBy('id')->get()
+        );
 
-        return new JsonResource((array) $doc);
+        return new ProcurementResource($doc);
     }
 
     public function aging(Request $request)

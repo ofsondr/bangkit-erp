@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import documentLogo from "@/assets/document-logo.png"
-import { differenceInCalendarDays, parseISO } from "date-fns"
+import { differenceInCalendarDays } from "date-fns"
 import {
   AlertTriangle,
   Check,
@@ -41,7 +41,13 @@ import { DueDateBadge, StatusBadge } from "@/components/layout/StatusBadge"
 import { useMasterData } from "@/features/master-data/queries"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { rupiah, tanggal, today, unitLabel } from "@/utils/format"
+import {
+  parseIsoDate,
+  rupiah,
+  tanggal,
+  today,
+  unitLabel,
+} from "@/utils/format"
 import {
   CreateDeliveryDialog,
   CreatePaymentReceiptDialog,
@@ -70,8 +76,11 @@ const lifecycleSteps = [
   { key: "PAID", label: "Paid" },
 ] as const
 
-function dueBucket(dueDate: string) {
-  const days = differenceInCalendarDays(parseISO(dueDate), parseISO(today()))
+function dueBucket(dueDate: string | null | undefined) {
+  const parsedDue = parseIsoDate(dueDate)
+  const parsedToday = parseIsoDate(today())
+  if (!parsedDue || !parsedToday) return 2
+  const days = differenceInCalendarDays(parsedDue, parsedToday)
   if (days < 0) return 0
   return days <= 7 ? 1 : 2
 }
@@ -359,7 +368,7 @@ export function SalesOrderDetail({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {order.items.map((line) => {
+              {(Array.isArray(order.items) ? order.items : []).map((line) => {
                 const itemInfo = itemById.get(line.item_id)
                 return (
                   <TableRow key={line.id}>

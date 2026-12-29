@@ -51,6 +51,7 @@ import { useMasterData } from "@/features/master-data/queries"
 import { ConvertIntercompanyPoDialog } from "@/features/o2c/O2cDialogs"
 import {
   canOperateSales,
+  paginatedItems,
   type SalesOrder,
   useO2cList,
 } from "@/features/o2c/queries"
@@ -101,7 +102,7 @@ export function ProcurementPage({
     mode === "inbox"
   )
   const salesOrderByPoId = new Map<number, SalesOrder>()
-  for (const so of inboxSalesOrders.data?.data ?? []) {
+  for (const so of paginatedItems(inboxSalesOrders.data)) {
     if (so.purchase_order_id !== null) {
       salesOrderByPoId.set(so.purchase_order_id, so)
     }

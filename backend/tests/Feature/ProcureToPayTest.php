@@ -131,6 +131,19 @@ class ProcureToPayTest extends TestCase
         $this->postJson($receipt, $date + ['amount' => '9999999999'], $b)->assertUnprocessable();
         $this->postJson($receipt, $date + ['amount' => $invoice['total_amount']], $b)->assertCreated();
         $this->getJson('/api/v1/dashboard/ar-aging', $b)->assertOk()->assertJsonPath('data.current', '0.00');
+
+        $this->getJson('/api/v1/sales-orders', $b)->assertOk()
+            ->assertJsonStructure(['data' => [['id', 'number', 'date', 'customer_id', 'total_amount']], 'meta' => ['current_page', 'last_page', 'per_page', 'total']])
+            ->assertJsonPath('meta.total', 1);
+        $detail = $this->getJson("/api/v1/sales-orders/{$order}", $b)->assertOk()
+            ->assertJsonStructure(['data' => ['id', 'number', 'date', 'total_amount', 'tax_amount', 'items' => [['id', 'item_id', 'qty', 'unit_price', 'subtotal']]]])
+            ->json('data');
+        $this->assertIsString($detail['total_amount']);
+        $this->assertIsString($detail['items'][0]['subtotal']);
+        foreach (['/api/v1/customers', '/api/v1/shipments', '/api/v1/sales-returns', '/api/v1/sales-invoices', '/api/v1/payment-receipts'] as $endpoint) {
+            $this->getJson($endpoint, $b)->assertOk()
+                ->assertJsonStructure(['data', 'meta' => ['current_page', 'last_page', 'per_page', 'total']]);
+        }
     }
 
     public function test_partial_receipts_and_payments_preserve_invoice_balance_and_aging(): void

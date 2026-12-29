@@ -34,6 +34,8 @@ import { CreatePaymentReceiptDialog } from "./O2cDialogs"
 import {
   canOperateArFinance,
   centsToDecimal,
+  paginatedItems,
+  paginatedMeta,
   type PaymentReceipt,
   type SalesInvoice,
   toCents,
@@ -68,7 +70,7 @@ export function PaymentReceiptsPage({
 
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return (query.data?.data ?? []).filter((receipt) => {
+    return paginatedItems(query.data).filter((receipt) => {
       if (!term) return true
       const invoice = lookups.invoiceById.get(receipt.sales_invoice_id)
       const order = invoice ? lookups.orderForInvoice(invoice) : undefined
@@ -76,13 +78,15 @@ export function PaymentReceiptsPage({
         ? lookups.customerName(order.customer_id).toLowerCase()
         : ""
       return (
-        receipt.number.toLowerCase().includes(term) ||
-        (invoice?.number.toLowerCase().includes(term) ?? false) ||
-        (order?.number.toLowerCase().includes(term) ?? false) ||
+        (receipt.number ?? "").toLowerCase().includes(term) ||
+        (invoice?.number ?? "").toLowerCase().includes(term) ||
+        (order?.number ?? "").toLowerCase().includes(term) ||
         customer.includes(term)
       )
     })
-  }, [query.data?.data, search, lookups])
+  }, [query.data, search, lookups])
+
+  const meta = paginatedMeta(query.data)
 
   const pageTotalCents = useMemo(
     () => rows.reduce((sum, item) => sum + toCents(item.amount), 0n),
@@ -217,7 +221,7 @@ export function PaymentReceiptsPage({
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${query.data.total.toLocaleString("en-US")} ${query.data.total === 1 ? "receipt" : "receipts"} · Shown total ${rupiah(centsToDecimal(pageTotalCents))}`
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "receipt" : "receipts"} · Shown total ${rupiah(centsToDecimal(pageTotalCents))}`
                 : "Customer payment receipts for the active PT"}
             </CardDescription>
           </div>
@@ -316,11 +320,11 @@ export function PaymentReceiptsPage({
             />
           )}
         </CardContent>
-        {query.data && query.data.last_page > 1 && (
+        {query.data && meta.last_page > 1 && (
           <CardFooter className="justify-end">
             <Pagination
               page={page}
-              lastPage={query.data.last_page}
+              lastPage={meta.last_page}
               change={setPage}
             />
           </CardFooter>

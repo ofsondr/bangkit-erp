@@ -4,12 +4,34 @@ import { toast } from "sonner"
 import { errorMessage, getData, postData } from "@/lib/api"
 import { hasFullAccess, type Role } from "@/lib/session"
 
-export type Paginated<T> = {
-  data: T[]
+export type PaginationMeta = {
   current_page: number
   last_page: number
   per_page: number
   total: number
+}
+
+export type Paginated<T> = {
+  data: T[]
+  meta?: PaginationMeta
+  current_page?: number
+  last_page?: number
+  per_page?: number
+  total?: number
+}
+
+export function paginatedItems<T>(page?: Paginated<T> | null): T[] {
+  return Array.isArray(page?.data) ? page.data : []
+}
+
+export function paginatedMeta(page?: Paginated<unknown> | null): PaginationMeta {
+  const items = paginatedItems(page)
+  return {
+    current_page: page?.meta?.current_page ?? page?.current_page ?? 1,
+    last_page: page?.meta?.last_page ?? page?.last_page ?? 1,
+    per_page: page?.meta?.per_page ?? page?.per_page ?? 50,
+    total: page?.meta?.total ?? page?.total ?? items.length,
+  }
 }
 
 export type Customer = {
@@ -171,7 +193,7 @@ export function useO2cList<T>(
   enabled = true
 ) {
   return useQuery({
-    queryKey: ["unit", unit, "o2c", path, page],
+    queryKey: ["unit", unit, "o2c", "list", path, page],
     queryFn: ({ signal }) =>
       getData<Paginated<T>>(path, signal, { page }, unit),
     enabled,
@@ -184,7 +206,7 @@ export function useSalesOrderDetail(
   enabled = true
 ) {
   return useQuery({
-    queryKey: ["unit", unit, "o2c", "/sales-orders", orderId],
+    queryKey: ["unit", unit, "o2c", "detail", "/sales-orders", orderId],
     queryFn: ({ signal }) =>
       getData<{ data: SalesOrderDetail }>(
         `/sales-orders/${orderId}`,
@@ -198,7 +220,7 @@ export function useSalesOrderDetail(
 
 export function useArAging(unit: number, enabled = true) {
   return useQuery({
-    queryKey: ["unit", unit, "o2c", "/dashboard/ar-aging"],
+    queryKey: ["unit", unit, "o2c", "ar-aging"],
     queryFn: ({ signal }) =>
       getData<ArAgingResponse>(
         "/dashboard/ar-aging",
@@ -257,12 +279,12 @@ export function useO2cLookups(unit: number, enabled = true) {
   )
 
   return useMemo(() => {
-    const customerList = customers.data?.data ?? []
-    const orderList = orders.data?.data ?? []
-    const shipmentList = shipments.data?.data ?? []
-    const returnList = returns.data?.data ?? []
-    const invoiceList = invoices.data?.data ?? []
-    const receiptList = receipts.data?.data ?? []
+    const customerList = paginatedItems(customers.data)
+    const orderList = paginatedItems(orders.data)
+    const shipmentList = paginatedItems(shipments.data)
+    const returnList = paginatedItems(returns.data)
+    const invoiceList = paginatedItems(invoices.data)
+    const receiptList = paginatedItems(receipts.data)
 
     const customerById = new Map(customerList.map((c) => [c.id, c]))
     const orderById = new Map(orderList.map((o) => [o.id, o]))

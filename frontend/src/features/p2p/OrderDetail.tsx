@@ -10,7 +10,7 @@ import {
   Printer,
   XCircle,
 } from "reicon-react"
-import { differenceInCalendarDays, parseISO } from "date-fns"
+import { differenceInCalendarDays } from "date-fns"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -58,6 +58,7 @@ import { hasFullAccess, type Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import {
   auditActionLabels,
+  parseIsoDate,
   paymentMethodLabels,
   rupiah,
   tanggal,
@@ -70,15 +71,22 @@ import { canOperateSales, type SalesOrder } from "@/features/o2c/queries"
 import { InvoiceForm, PaymentForm, ReceiptForm } from "./OrderTransactionForms"
 import { type Order, useDownload, useSave } from "./queries"
 
-function invoiceDueBucket(dueDate: string) {
-  const days = differenceInCalendarDays(parseISO(dueDate), parseISO(today()))
+function invoiceDueBucket(dueDate: string | null | undefined) {
+  const parsedDue = parseIsoDate(dueDate)
+  const parsedToday = parseIsoDate(today())
+  if (!parsedDue || !parsedToday) return 2
+  const days = differenceInCalendarDays(parsedDue, parsedToday)
   if (days < 0) return 0
   return days <= 7 ? 1 : 2
 }
 
-function toCents(amount: string) {
-  const [whole, fraction = ""] = amount.split(".")
-  return BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0"))
+function toCents(amount: string | number | null | undefined) {
+  if (amount === null || amount === undefined || amount === "") return 0n
+  const normalized =
+    typeof amount === "number" ? amount.toFixed(2) : String(amount).trim()
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) return 0n
+  const [whole, fraction = ""] = normalized.split(".")
+  return BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2))
 }
 
 function centsToDecimal(cents: bigint) {

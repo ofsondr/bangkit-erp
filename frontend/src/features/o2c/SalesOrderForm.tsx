@@ -73,8 +73,9 @@ const defaultLine: Fields["items"][number] = {
   unit_price: "",
 }
 
-function parseScaled(value: string) {
-  if (!/^\d{1,13}(\.\d{1,2})?$/.test(value)) return 0n
+function parseScaled(value: string | null | undefined) {
+  if (typeof value !== "string" || !/^\d{1,13}(\.\d{1,2})?$/.test(value))
+    return 0n
   const [whole, fraction = ""] = value.split(".")
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"))
 }

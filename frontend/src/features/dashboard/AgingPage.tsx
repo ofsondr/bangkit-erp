@@ -71,9 +71,13 @@ const buckets = [
   { label: "Due in more than 14 days", color: "bg-aging-future" },
 ]
 
-function toCents(amount: string) {
-  const [whole, fraction = ""] = amount.split(".")
-  return BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0"))
+function toCents(amount: string | number | null | undefined) {
+  if (amount === null || amount === undefined || amount === "") return 0n
+  const normalized =
+    typeof amount === "number" ? amount.toFixed(2) : String(amount).trim()
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) return 0n
+  const [whole, fraction = ""] = normalized.split(".")
+  return BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2))
 }
 
 export function AgingPage({

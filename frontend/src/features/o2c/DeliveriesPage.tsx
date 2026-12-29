@@ -50,6 +50,8 @@ import {
 import {
   canOperateArFinance,
   canOperateSales,
+  paginatedItems,
+  paginatedMeta,
   type SalesReturn,
   type Shipment,
   useO2cList,
@@ -103,7 +105,7 @@ export function DeliveriesPage({
 
   const filteredShipments = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return (shipmentsQuery.data?.data ?? []).filter((shipment) => {
+    return paginatedItems(shipmentsQuery.data).filter((shipment) => {
       const status = shipmentStatus(shipment)
       if (statusFilter !== "all" && status !== statusFilter) return false
       if (!term) return true
@@ -112,17 +114,17 @@ export function DeliveriesPage({
         ? lookups.customerName(order.customer_id).toLowerCase()
         : ""
       return (
-        shipment.number.toLowerCase().includes(term) ||
-        (order?.number.toLowerCase().includes(term) ?? false) ||
+        (shipment.number ?? "").toLowerCase().includes(term) ||
+        (order?.number ?? "").toLowerCase().includes(term) ||
         customer.includes(term)
       )
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shipmentsQuery.data?.data, search, statusFilter, lookups])
+  }, [shipmentsQuery.data, search, statusFilter, lookups])
 
   const filteredReturns = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return (returnsQuery.data?.data ?? []).filter((ret) => {
+    return paginatedItems(returnsQuery.data).filter((ret) => {
       if (!term) return true
       const shipment = lookups.shipmentById.get(ret.shipment_id)
       const order = lookups.orderForShipment(ret.shipment_id)
@@ -130,14 +132,17 @@ export function DeliveriesPage({
         ? lookups.customerName(order.customer_id).toLowerCase()
         : ""
       return (
-        ret.number.toLowerCase().includes(term) ||
-        ret.reason.toLowerCase().includes(term) ||
-        (shipment?.number.toLowerCase().includes(term) ?? false) ||
-        (order?.number.toLowerCase().includes(term) ?? false) ||
+        (ret.number ?? "").toLowerCase().includes(term) ||
+        (ret.reason ?? "").toLowerCase().includes(term) ||
+        (shipment?.number ?? "").toLowerCase().includes(term) ||
+        (order?.number ?? "").toLowerCase().includes(term) ||
         customer.includes(term)
       )
     })
-  }, [returnsQuery.data?.data, search, lookups])
+  }, [returnsQuery.data, search, lookups])
+
+  const shipmentsMeta = paginatedMeta(shipmentsQuery.data)
+  const returnsMeta = paginatedMeta(returnsQuery.data)
 
   const hasDeliveryFilters = Boolean(search.trim()) || statusFilter !== "all"
   const hasReturnFilters = Boolean(search.trim())
@@ -347,11 +352,11 @@ export function DeliveriesPage({
           <TabsList aria-label="Deliveries and returns">
             <TabsTrigger value="deliveries">
               Deliveries (DO)
-              {shipmentsQuery.data ? ` (${shipmentsQuery.data.total})` : ""}
+              {shipmentsQuery.data ? ` (${shipmentsMeta.total})` : ""}
             </TabsTrigger>
             <TabsTrigger value="returns">
               Returns before invoice (RT)
-              {returnsQuery.data ? ` (${returnsQuery.data.total})` : ""}
+              {returnsQuery.data ? ` (${returnsMeta.total})` : ""}
             </TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap gap-2">
@@ -496,11 +501,11 @@ export function DeliveriesPage({
                 />
               )}
             </CardContent>
-            {shipmentsQuery.data && shipmentsQuery.data.last_page > 1 && (
+            {shipmentsQuery.data && shipmentsMeta.last_page > 1 && (
               <CardFooter className="justify-end">
                 <Pagination
                   page={deliveryPage}
-                  lastPage={shipmentsQuery.data.last_page}
+                  lastPage={shipmentsMeta.last_page}
                   change={setDeliveryPage}
                 />
               </CardFooter>
@@ -610,11 +615,11 @@ export function DeliveriesPage({
                 />
               )}
             </CardContent>
-            {returnsQuery.data && returnsQuery.data.last_page > 1 && (
+            {returnsQuery.data && returnsMeta.last_page > 1 && (
               <CardFooter className="justify-end">
                 <Pagination
                   page={returnPage}
-                  lastPage={returnsQuery.data.last_page}
+                  lastPage={returnsMeta.last_page}
                   change={setReturnPage}
                 />
               </CardFooter>

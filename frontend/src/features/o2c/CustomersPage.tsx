@@ -37,6 +37,8 @@ import {
   canOperateSales,
   centsToDecimal,
   type Customer,
+  paginatedItems,
+  paginatedMeta,
   toCents,
   useO2cList,
   useO2cLookups,
@@ -93,7 +95,7 @@ export function CustomersPage({
 
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return (query.data?.data ?? []).filter((customer) => {
+    return paginatedItems(query.data).filter((customer) => {
       if (typeFilter === "external" && customer.linked_business_unit_id !== null)
         return false
       if (
@@ -102,9 +104,11 @@ export function CustomersPage({
       )
         return false
       if (!term) return true
-      return customer.name.toLowerCase().includes(term)
+      return (customer.name ?? "").toLowerCase().includes(term)
     })
-  }, [query.data?.data, search, typeFilter])
+  }, [query.data, search, typeFilter])
+
+  const meta = paginatedMeta(query.data)
 
   const hasFilters = Boolean(search.trim()) || typeFilter !== "all"
 
@@ -178,7 +182,7 @@ export function CustomersPage({
       id: "created_at",
       header: "Added",
       cell: ({ row }) =>
-        row.original.created_at
+        typeof row.original.created_at === "string"
           ? tanggal(row.original.created_at.slice(0, 10))
           : "-",
     },
@@ -239,7 +243,7 @@ export function CustomersPage({
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${query.data.total.toLocaleString("en-US")} ${query.data.total === 1 ? "customer" : "customers"}`
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "customer" : "customers"}`
                 : "Customers for the active business unit"}
             </CardDescription>
           </div>
@@ -346,11 +350,11 @@ export function CustomersPage({
             />
           )}
         </CardContent>
-        {query.data && query.data.last_page > 1 && (
+        {query.data && meta.last_page > 1 && (
           <CardFooter className="justify-end">
             <Pagination
               page={page}
-              lastPage={query.data.last_page}
+              lastPage={meta.last_page}
               change={setPage}
             />
           </CardFooter>

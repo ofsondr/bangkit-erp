@@ -1,4 +1,4 @@
-import { format, parseISO } from "date-fns"
+import { format, isValid, parseISO } from "date-fns"
 
 const currency = new Intl.NumberFormat("id-ID", {
   style: "currency",
@@ -6,19 +6,41 @@ const currency = new Intl.NumberFormat("id-ID", {
   minimumFractionDigits: 0,
 })
 
-export function rupiah(value: string | number) {
-  return currency.format(
-    typeof value === "number" ? value : (value as `${number}`)
-  )
+export function parseIsoDate(value: string | null | undefined): Date | null {
+  if (typeof value !== "string") return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const parsed = parseISO(trimmed)
+  return isValid(parsed) ? parsed : null
 }
 
-export function tanggal(value: string) {
-  return format(parseISO(value), "d MMM yyyy")
+export function rupiah(value: string | number | null | undefined) {
+  if (value === null || value === undefined || value === "") return "-"
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? currency.format(value) : "-"
+  }
+  const trimmed = String(value).trim()
+  if (!/^-?\d+(\.\d+)?$/.test(trimmed)) return "-"
+  return currency.format(trimmed as `${number}`)
 }
 
-export function tanggalWaktu(value: string) {
-  const normalized = value.includes("T") ? value : value.replace(" ", "T")
-  return format(parseISO(normalized), "d MMM yyyy, HH:mm")
+export function tanggal(value: string | null | undefined, fallback = "-") {
+  const parsed = parseIsoDate(value)
+  return parsed ? format(parsed, "d MMM yyyy") : fallback
+}
+
+export function tanggalWaktu(
+  value: string | null | undefined,
+  fallback = "-"
+) {
+  if (typeof value !== "string") return fallback
+  const trimmed = value.trim()
+  if (!trimmed) return fallback
+  const normalized = trimmed.includes("T")
+    ? trimmed
+    : trimmed.replace(" ", "T")
+  const parsed = parseISO(normalized)
+  return isValid(parsed) ? format(parsed, "d MMM yyyy, HH:mm") : fallback
 }
 
 export function today() {

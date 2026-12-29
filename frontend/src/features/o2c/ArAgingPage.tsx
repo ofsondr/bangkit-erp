@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { differenceInCalendarDays, parseISO } from "date-fns"
+import { differenceInCalendarDays } from "date-fns"
 import {
   ArrowUpRight,
   CalendarDays,
@@ -38,7 +38,7 @@ import { EmptyState, ErrorMessage } from "@/components/layout/feedback"
 import { StatusBadge } from "@/components/layout/StatusBadge"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { rupiah, tanggal, today } from "@/utils/format"
+import { parseIsoDate, rupiah, tanggal, today } from "@/utils/format"
 import { CreatePaymentReceiptDialog } from "./O2cDialogs"
 import {
   type ArAgingBuckets,
@@ -108,8 +108,14 @@ function shortRupiah(value: number) {
   return String(value)
 }
 
-function arBucketForDueDate(dueDate: string, asOf: string) {
-  const days = differenceInCalendarDays(parseISO(dueDate), parseISO(asOf))
+function arBucketForDueDate(
+  dueDate: string | null | undefined,
+  asOf: string | null | undefined
+) {
+  const parsedDue = parseIsoDate(dueDate)
+  const parsedAsOf = parseIsoDate(asOf)
+  if (!parsedDue || !parsedAsOf) return arBuckets[0]
+  const days = differenceInCalendarDays(parsedDue, parsedAsOf)
   if (days >= 0) return arBuckets[0]
   if (days >= -30) return arBuckets[1]
   if (days >= -60) return arBuckets[2]
@@ -136,7 +142,7 @@ export function ArAgingPage({
   const bucketCents = useMemo(
     () =>
       arBuckets.map((bucket) =>
-        aging.data ? toCents(aging.data.data[bucket.key]) : 0n
+        aging.data?.data ? toCents(aging.data.data[bucket.key]) : 0n
       ),
     [aging.data]
   )
@@ -148,7 +154,7 @@ export function ArAgingPage({
   const openInvoices = useMemo(
     () =>
       [...lookups.openInvoices].sort((a, b) =>
-        a.due_date.localeCompare(b.due_date)
+        (a.due_date ?? "").localeCompare(b.due_date ?? "")
       ),
     [lookups.openInvoices]
   )
@@ -157,7 +163,7 @@ export function ArAgingPage({
     () =>
       arBuckets.map((bucket) => ({
         label: bucket.shortLabel,
-        amount: Number(aging.data?.data[bucket.key] ?? 0),
+        amount: Number(aging.data?.data?.[bucket.key] ?? 0),
         color: bucket.chartColor,
       })),
     [aging.data]
@@ -424,7 +430,7 @@ export function ArAgingPage({
             </div>
             <dl className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
               {arBuckets.map((bucket, index) => {
-                const amount = aging.data?.data[bucket.key]
+                const amount = aging.data?.data?.[bucket.key]
                 const share =
                   totalCents > 0n
                     ? Math.round(
