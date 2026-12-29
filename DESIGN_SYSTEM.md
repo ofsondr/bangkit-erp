@@ -19,17 +19,16 @@ Dokumentasi standar visual, token, dan komponen untuk frontend **Bangkit ERP** (
 
 ## 2. Identitas & Logo
 
-- **Logo resmi**: Siluet ayam berdiri sendiri (*standalone chicken mark*), vektor SVG original ringan tanpa bingkai, tanpa badge, dan tanpa teks B-ONE.
+- **Logo resmi**: Ikon geometris lapisan bertumpuk (*layered mark*) berbasis **Hugeicons (`Layers01Icon`)** dalam warna Bangkit navy (`--primary`), melambangkan sistem ERP terintegrasi multi-PT/multi-unit tanpa siluet ayam.
 - **Lokasi aset**:
   - Komponen React: `BrandMark` & `Brand` di `frontend/src/components/layout/Brand.tsx`
-  - Aset cetak/dokumen (PO & SO fallback): `frontend/src/assets/bangkit-chicken.svg`
+  - Aset cetak/dokumen (PO, PO Pelanggan & SO fallback): `frontend/src/assets/bangkit-brand.svg`
   - Favicon adaptif (light/dark): `frontend/public/favicon.svg`
 - **Aturan pemakaian**:
-  - Sidebar terbuka: `<Brand collapseWithSidebar compact />` (ikon ayam + wordmark `Bangkit ERP`).
+  - Sidebar terbuka: `<Brand collapseWithSidebar compact />` (ikon `Layers01Icon` + wordmark `Bangkit ERP`).
   - Sidebar diciutkan (*collapsed*): tampilkan hanya `<BrandMark />`.
   - Halaman login panel gelap/navy: `<Brand tone="inverse" />`.
-  - Kop dokumen cetak PO/SO: gunakan logo custom PT jika tersedia, fallback ke `bangkit-chicken.svg`.
-  - Jangan tambahkan kotak putih (`dark:bg-white`) pada logo SVG karena `BrandMark` menggunakan `currentColor`.
+  - Kop dokumen cetak PO/SO: gunakan logo custom PT jika tersedia, fallback ke `bangkit-brand.svg`.
 
 ---
 

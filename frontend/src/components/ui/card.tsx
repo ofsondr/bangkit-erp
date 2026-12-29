@@ -71,7 +71,11 @@ function CardContent({
   return (
     <div
       data-slot="card-content"
-      className={cn("min-w-0", !flush && "p-(--card-padding)", className)}
+      className={cn(
+        "min-w-0",
+        !flush && "px-(--card-padding) py-(--card-padding)",
+        className
+      )}
       {...props}
     />
   )

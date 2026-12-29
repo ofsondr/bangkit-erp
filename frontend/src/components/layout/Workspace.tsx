@@ -51,6 +51,11 @@ const CustomersPage = lazy(() =>
     default: module.CustomersPage,
   }))
 )
+const CustomerPurchaseOrdersPage = lazy(() =>
+  import("@/features/o2c/CustomerPurchaseOrdersPage").then((module) => ({
+    default: module.CustomerPurchaseOrdersPage,
+  }))
+)
 const SalesOrdersPage = lazy(() =>
   import("@/features/o2c/SalesOrdersPage").then((module) => ({
     default: module.SalesOrdersPage,
@@ -95,6 +100,7 @@ export function Workspace({
   const [unit, setUnit] = useState<number | null>(units[0]?.id ?? null)
   const [targetOrder, setTargetOrder] = useState<number | null>(null)
   const [targetSalesOrder, setTargetSalesOrder] = useState<number | null>(null)
+  const [targetCustomerPo, setTargetCustomerPo] = useState<number | null>(null)
   const queryClient = useQueryClient()
   const logout = useLogout()
   const activeUnitInfo = units.find((entry) => entry.id === unit)
@@ -112,19 +118,29 @@ export function Workspace({
     })
     setTargetOrder(null)
     setTargetSalesOrder(null)
+    setTargetCustomerPo(null)
     setUnit(nextUnit)
   }
 
   function selectPage(nextPage: Page) {
     setTargetOrder(null)
     setTargetSalesOrder(null)
+    setTargetCustomerPo(null)
     setPage(nextPage)
   }
 
   function openSalesOrder(salesOrderId: number) {
     setTargetOrder(null)
+    setTargetCustomerPo(null)
     setTargetSalesOrder(salesOrderId)
     setPage("salesOrders")
+  }
+
+  function openCustomerPo(customerPoId: number) {
+    setTargetOrder(null)
+    setTargetSalesOrder(null)
+    setTargetCustomerPo(customerPoId)
+    setPage("customerPurchaseOrders")
   }
 
   function openDocument(
@@ -142,6 +158,7 @@ export function Workspace({
       setUnit(targetUnit)
     }
     setTargetSalesOrder(null)
+    setTargetCustomerPo(null)
     setTargetOrder(orderId)
     setPage(targetPage)
   }
@@ -227,6 +244,15 @@ export function Workspace({
             role={user.role}
             onOpenSalesOrder={openSalesOrder}
           />
+        ) : page === "customerPurchaseOrders" ? (
+          <CustomerPurchaseOrdersPage
+            key={`customer-pos-${unit}-${targetCustomerPo ?? "list"}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            role={user.role}
+            initialSelected={targetCustomerPo}
+            onOpenSalesOrder={openSalesOrder}
+          />
         ) : page === "salesOrders" ? (
           <SalesOrdersPage
             key={`sales-orders-${unit}-${targetSalesOrder ?? "list"}`}
@@ -234,6 +260,7 @@ export function Workspace({
             unitInfo={activeUnitInfo}
             role={user.role}
             initialSelected={targetSalesOrder}
+            onOpenCustomerPo={openCustomerPo}
           />
         ) : page === "deliveries" ? (
           <DeliveriesPage

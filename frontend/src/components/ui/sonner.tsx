@@ -4,7 +4,7 @@ import {
   InfoCircle,
   Loader,
   XCircle,
-} from "reicon-react"
+} from "@/components/icons"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { useTheme } from "@/components/theme-provider"
 

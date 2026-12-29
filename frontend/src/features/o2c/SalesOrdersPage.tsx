@@ -9,7 +9,7 @@ import {
   Search,
   ShoppingBag,
   X,
-} from "reicon-react"
+} from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -65,11 +65,13 @@ export function SalesOrdersPage({
   unitInfo,
   role,
   initialSelected = null,
+  onOpenCustomerPo,
 }: {
   unit: number
   unitInfo?: BusinessUnit
   role: Role
   initialSelected?: number | null
+  onOpenCustomerPo?: (customerPoId: number) => void
 }) {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<number | null>(initialSelected)
@@ -114,9 +116,13 @@ export function SalesOrdersPage({
       if (statusFilter !== "all" && status !== statusFilter) return false
       if (!term) return true
       const customer = lookups.customerName(order.customer_id).toLowerCase()
+      const customerPo = order.customer_purchase_order_id
+        ? lookups.customerPoById.get(order.customer_purchase_order_id)
+        : undefined
       return (
         (order.number ?? "").toLowerCase().includes(term) ||
-        customer.includes(term)
+        customer.includes(term) ||
+        (customerPo?.po_number ?? "").toLowerCase().includes(term)
       )
     })
   }, [query.data, search, statusFilter, lookups])
@@ -129,16 +135,30 @@ export function SalesOrdersPage({
     {
       accessorKey: "number",
       header: "Sales Order",
-      cell: ({ row }) => (
-        <div className="flex flex-col">
-          <span className="font-semibold">{row.original.number}</span>
-          {row.original.purchase_order_id !== null && (
-            <span className="text-xs text-muted-foreground">
-              Dari PO intercompany #{row.original.purchase_order_id}
-            </span>
-          )}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const customerPoId = row.original.customer_purchase_order_id
+        const customerPo = customerPoId
+          ? lookups.customerPoById.get(customerPoId)
+          : undefined
+        return (
+          <div className="flex flex-col">
+            <span className="font-semibold">{row.original.number}</span>
+            {row.original.purchase_order_id !== null && (
+              <span className="text-xs text-muted-foreground">
+                Dari PO intercompany #{row.original.purchase_order_id}
+              </span>
+            )}
+            {customerPoId != null && (
+              <span className="text-xs text-muted-foreground">
+                Dari PO Pelanggan{" "}
+                <span className="font-mono font-medium text-foreground">
+                  {customerPo ? customerPo.po_number : `#${customerPoId}`}
+                </span>
+              </span>
+            )}
+          </div>
+        )
+      },
     },
     {
       id: "customer",
@@ -148,6 +168,9 @@ export function SalesOrdersPage({
           <span>{lookups.customerName(row.original.customer_id)}</span>
           {row.original.purchase_order_id !== null && (
             <Badge variant="intercompany">Intercompany</Badge>
+          )}
+          {row.original.customer_purchase_order_id != null && (
+            <Badge variant="secondary">PO Pelanggan</Badge>
           )}
         </div>
       ),
@@ -234,6 +257,11 @@ export function SalesOrdersPage({
       ? (lookups.receiptsByInvoiceId.get(invoice.id) ?? [])
       : []
 
+    const customerPo =
+      order && order.customer_purchase_order_id != null
+        ? lookups.customerPoById.get(order.customer_purchase_order_id)
+        : undefined
+
     return (
       <>
         <Button
@@ -255,6 +283,8 @@ export function SalesOrdersPage({
             role={role}
             order={order}
             customerName={lookups.customerName(order.customer_id)}
+            customerPo={customerPo}
+            onOpenCustomerPo={onOpenCustomerPo}
             shipment={shipment}
             salesReturn={salesReturn}
             invoice={invoice}

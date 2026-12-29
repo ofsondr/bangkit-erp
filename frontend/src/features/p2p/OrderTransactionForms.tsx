@@ -17,7 +17,6 @@ import { FormDatePicker } from "@/components/layout/DatePicker"
 import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
 import { VatBadge } from "@/components/layout/VatBadge"
 import { Separator } from "@/components/ui/separator"
-import { Spinner } from "@/components/ui/spinner"
 import { rupiah, today, unitLabel } from "@/utils/format"
 import {
   centsToDecimalString,
@@ -707,9 +706,8 @@ export function InvoiceForm({
       )}
 
       <div>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Spinner data-icon="inline-start" />}
-          {save.isPending ? "Menyimpan…" : "Catat Invoice"}
+        <Button type="submit" loading={save.isPending}>
+          Catat Invoice
         </Button>
       </div>
     </form>
@@ -841,13 +839,8 @@ export function PaymentForm({
         )}
       </FieldGroup>
       <div>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Spinner data-icon="inline-start" />}
-          {save.isPending
-            ? "Menyimpan…"
-            : preReceipt
-              ? "Catat Uang Muka"
-              : "Catat Pembayaran"}
+        <Button type="submit" loading={save.isPending}>
+          {preReceipt ? "Catat Uang Muka" : "Catat Pembayaran"}
         </Button>
       </div>
     </form>
@@ -961,9 +954,8 @@ export function ReceiptForm({
         </p>
       )}
       <div>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Spinner data-icon="inline-start" />}
-          {save.isPending ? "Menyimpan…" : "Catat Penerimaan"}
+        <Button type="submit" loading={save.isPending}>
+          Catat Penerimaan
         </Button>
       </div>
     </form>

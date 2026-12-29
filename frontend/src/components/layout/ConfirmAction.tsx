@@ -11,7 +11,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 import { ErrorMessage } from "./feedback"
 
 export function ConfirmAction({
@@ -78,11 +77,10 @@ export function ConfirmAction({
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            disabled={pending}
+            loading={pending}
             onClick={() => void confirm()}
           >
-            {pending && <Spinner data-icon="inline-start" />}
-            {pending ? "Memproses…" : label}
+            {label}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

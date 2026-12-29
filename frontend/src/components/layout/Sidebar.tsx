@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Database,
   FileText,
+  FileVerified,
   Grid2,
   Inbox,
   Invoice,
@@ -13,7 +14,7 @@ import {
   Users,
   Wallet,
   Warehouse,
-} from "reicon-react"
+} from "@/components/icons"
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
@@ -96,6 +97,14 @@ export const navigation = {
       "Pembeli eksternal dan internal antar-PT beserta profil PPN untuk PT aktif.",
     icon: Users,
   },
+  customerPurchaseOrders: {
+    label: "PO Pelanggan",
+    title: "PO Pelanggan",
+    group: "Order to Cash",
+    description:
+      "Catat PO masuk dari pelanggan, validasi harga, stok, dan tagihan jatuh tempo, lalu konversi ke Sales Order sekali klik.",
+    icon: FileVerified,
+  },
   salesOrders: {
     label: "Sales Order",
     title: "Sales Order",
@@ -160,13 +169,13 @@ export function Sidebar({
       collapsible="icon"
       className="border-sidebar-border print:hidden"
     >
-      <SidebarHeader className="h-15 flex-row items-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="h-16 flex-row items-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
         <Brand collapseWithSidebar compact />
       </SidebarHeader>
       <SidebarContent className="py-4">
         <nav
           aria-label="Navigasi ERP"
-          className="flex flex-col gap-3 group-data-[collapsible=icon]:gap-1.5"
+          className="flex flex-col gap-3.5 group-data-[collapsible=icon]:gap-2"
         >
           {groups.map((group) => (
             <SidebarGroup key={group}>
@@ -184,7 +193,7 @@ export function Sidebar({
                         <SidebarMenuItem key={page}>
                           <SidebarMenuButton
                             type="button"
-                            className="h-9 rounded-lg text-sm font-medium"
+                            className="h-10 rounded-lg text-[0.9375rem] font-medium"
                             isActive={selected}
                             tooltip={label}
                             aria-label={label}

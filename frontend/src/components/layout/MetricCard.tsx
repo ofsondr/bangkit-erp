@@ -31,9 +31,9 @@ export function MetricCard({
   className?: string
 }) {
   const baseClass = cn(
-    "flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-5 text-left transition-colors",
+    "flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card px-(--card-padding) py-4 text-left transition-colors sm:py-5",
     onClick &&
-      "cursor-pointer hover:border-primary/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "cursor-pointer hover:border-primary/45 active:bg-secondary/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     active && "border-primary bg-secondary/40",
     className
   )

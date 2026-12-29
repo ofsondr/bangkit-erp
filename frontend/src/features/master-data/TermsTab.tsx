@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
-import { CalendarCheck, Pen, Plus, Refresh, Search, X } from "reicon-react"
+import { CalendarCheck, Pen, Plus, Refresh, Search, X } from "@/components/icons"
 import { toast } from "sonner"
 import { DataTable } from "@/components/layout/DataTable"
 import { EmptyState, ErrorMessage } from "@/components/layout/feedback"
@@ -31,7 +31,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { Spinner } from "@/components/ui/spinner"
 import { errorMessage, getData, postData, putData } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import type { TermRow } from "./types"
@@ -315,9 +314,8 @@ export function TermsTab({ canWrite }: { canWrite: boolean }) {
             </FieldGroup>
             <ErrorMessage error={save.error} />
             <DialogFooter showCloseButton>
-              <Button type="submit" disabled={save.isPending}>
-                {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Menyimpan…" : "Simpan Termin"}
+              <Button type="submit" loading={save.isPending}>
+                Simpan Termin
               </Button>
             </DialogFooter>
           </form>

@@ -1,4 +1,4 @@
-import { HelpCircle } from "reicon-react"
+import { HelpCircle } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -149,6 +149,22 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
     ],
     tips: [
       "Pelanggan intercompany terdaftar otomatis saat Anda mengonversi PO intercompany masuk menjadi Sales Order.",
+    ],
+  },
+  customerPurchaseOrders: {
+    title: "Panduan PO Pelanggan",
+    audience: "Admin Unit, Finance Holding & Owner/Admin",
+    summary:
+      "Terima PO dari pelanggan eksternal, validasi kelayakan harga, stok, dan tagihan jatuh tempo, lalu naikkan menjadi Sales Order dalam sekali klik.",
+    steps: [
+      "Klik Catat PO Pelanggan untuk menginput nomor PO pelanggan, pelanggan eksternal, tanggal PO, tanggal kirim diminta, metadata lampiran, dan daftar item beserta PPN.",
+      "Buka detail PO Pelanggan untuk meninjau hasil pemeriksaan harga, ketersediaan stok unit, serta status tagihan jatuh tempo pelanggan.",
+      "Klik Validasi PO untuk memverifikasi kelayakan ke server, atau klik Tolak PO dengan alasan jelas bila pesanan tidak dapat diproses.",
+      "Klik Buat SO dari PO untuk mengonversi PO Pelanggan menjadi Sales Order secara otomatis dan idempotent (aman bila diklik ulang).",
+    ],
+    tips: [
+      "Nomor PO pelanggan bersifat unik untuk setiap pelanggan pada PT aktif.",
+      "Pelanggan yang masih memiliki invoice AR jatuh tempo belum lunas atau stok unit yang kurang akan otomatis ditahan saat validasi maupun konversi.",
     ],
   },
   salesOrders: {

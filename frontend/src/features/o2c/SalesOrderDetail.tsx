@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react"
-import documentLogo from "@/assets/bangkit-chicken.svg"
+import documentLogo from "@/assets/bangkit-brand.svg"
 import { differenceInCalendarDays } from "date-fns"
 import {
   AlertTriangle,
+  ArrowUpRight,
   Check,
   Invoice,
   Printer,
   Truck,
   Undo,
   Wallet,
-} from "reicon-react"
+} from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -60,6 +61,7 @@ import {
   canOperateArFinance,
   canOperateSales,
   centsToDecimal,
+  type CustomerPurchaseOrder,
   invoicePaymentStatus,
   invoiceRemainingCents,
   type SalesInvoice,
@@ -69,6 +71,7 @@ import {
   type Shipment,
   type PaymentReceipt,
   toCents,
+  useCustomerPurchaseOrderDetail,
 } from "./queries"
 
 const lifecycleSteps = [
@@ -143,6 +146,8 @@ export function SalesOrderDetail({
   role,
   order,
   customerName,
+  customerPo,
+  onOpenCustomerPo,
   shipment,
   salesReturn,
   invoice,
@@ -154,6 +159,8 @@ export function SalesOrderDetail({
   role: Role
   order: SalesOrderDetailType
   customerName: string
+  customerPo?: CustomerPurchaseOrder
+  onOpenCustomerPo?: (customerPoId: number) => void
   shipment?: Shipment
   salesReturn?: SalesReturn
   invoice?: SalesInvoice
@@ -161,6 +168,12 @@ export function SalesOrderDetail({
   status: SalesOrderStatus
 }) {
   const master = useMasterData(unit, true)
+  const customerPoQuery = useCustomerPurchaseOrderDetail(
+    unit,
+    order.customer_purchase_order_id ?? null,
+    order.customer_purchase_order_id != null && !customerPo
+  )
+  const resolvedCustomerPo = customerPo ?? customerPoQuery.data?.data
   const [deliverOpen, setDeliverOpen] = useState(false)
   const [returnOpen, setReturnOpen] = useState(false)
   const [invoiceOpen, setInvoiceOpen] = useState(false)
@@ -226,9 +239,9 @@ export function SalesOrderDetail({
         <CardHeader>
           <div className="flex items-start gap-3.5">
             <img
-              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-1.5 print:size-14 print:border-0 print:p-0"
+              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-2 print:size-14 print:border-0 print:p-0"
               src={documentLogo}
-              alt={unitInfo?.name ?? "Bangkit Corp"}
+              alt={unitInfo?.name ?? "Bangkit ERP"}
             />
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -253,6 +266,14 @@ export function SalesOrderDetail({
                 <StatusBadge status={status} />
                 {order.purchase_order_id !== null && (
                   <Badge variant="intercompany">Intercompany</Badge>
+                )}
+                {order.customer_purchase_order_id != null && (
+                  <Badge variant="secondary">
+                    PO Pelanggan:{" "}
+                    {resolvedCustomerPo
+                      ? resolvedCustomerPo.po_number
+                      : `#${order.customer_purchase_order_id}`}
+                  </Badge>
                 )}
               </CardDescription>
             </div>
@@ -309,16 +330,35 @@ export function SalesOrderDetail({
         <O2cLifecycleBar status={status} />
 
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm sm:col-span-2">
+          <div className="flex flex-col gap-1.5 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm sm:col-span-2">
             <p className="text-xs font-medium text-muted-foreground">
-              Pelanggan &amp; kanal
+              Pelanggan &amp; referensi PO
             </p>
             <p className="font-semibold">{customerName}</p>
-            <p className="text-xs text-muted-foreground">
-              {order.purchase_order_id !== null
-                ? `Penjualan intercompany · Konversi dari PO #${order.purchase_order_id}`
-                : "Penjualan pelanggan eksternal"}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>
+                {order.purchase_order_id !== null
+                  ? `Penjualan intercompany · Konversi dari PO #${order.purchase_order_id}`
+                  : order.customer_purchase_order_id != null
+                    ? `Konversi dari PO Pelanggan ${resolvedCustomerPo ? resolvedCustomerPo.po_number : `#${order.customer_purchase_order_id}`}${resolvedCustomerPo ? ` (PO ${tanggal(resolvedCustomerPo.date)}, kirim diminta ${tanggal(resolvedCustomerPo.requested_delivery_date)})` : ""}`
+                    : "Penjualan pelanggan eksternal"}
+              </span>
+              {order.customer_purchase_order_id != null && onOpenCustomerPo && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  data-screen-only
+                  className="h-auto p-0 text-xs font-semibold"
+                  onClick={() =>
+                    onOpenCustomerPo(order.customer_purchase_order_id!)
+                  }
+                >
+                  Lihat PO Pelanggan
+                  <ArrowUpRight aria-hidden className="size-3.5" />
+                </Button>
+              )}
+            </div>
           </div>
           <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">

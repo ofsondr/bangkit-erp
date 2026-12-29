@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { AlertCircle, type IconComponent } from "reicon-react"
+import { AlertCircle, type IconComponent } from "@/components/icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   Empty,

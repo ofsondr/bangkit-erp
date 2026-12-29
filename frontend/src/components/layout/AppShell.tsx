@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Logout, Moon, Sun } from "reicon-react"
+import { Logout, Moon, Sun } from "@/components/icons"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   Breadcrumb,
@@ -65,7 +65,7 @@ export function AppShell({
         <SidebarInset className="min-w-0 bg-background [--workspace-gutter:--spacing(4)] sm:[--workspace-gutter:--spacing(7)] print:bg-white">
           <header
             data-screen-only
-            className="sticky top-0 z-10 flex h-15 shrink-0 items-center border-b border-border bg-card"
+            className="sticky top-0 z-10 flex h-16 shrink-0 items-center border-b border-border bg-card"
           >
             <div className="flex w-full min-w-0 items-center justify-between gap-3 px-4 sm:px-7">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -157,7 +157,7 @@ export function AppShell({
           </header>
           <section
             aria-label="Konten ruang kerja"
-            className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-7 px-(--workspace-gutter) py-7 sm:py-8 print:max-w-none print:p-0"
+            className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-7 px-(--workspace-gutter) py-7 sm:py-8 print:max-w-none print:p-0"
           >
             <div
               data-screen-only
@@ -177,6 +177,17 @@ export function AppShell({
               {children}
             </div>
           </section>
+          <footer
+            data-screen-only
+            className="mt-auto border-t border-border/80 bg-card/60"
+          >
+            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-(--workspace-gutter) py-3.5 text-xs text-muted-foreground">
+              <span>Bangkit ERP · Sistem Operasional Multi-Entitas</span>
+              <span>
+                {current.group} · {current.label}
+              </span>
+            </div>
+          </footer>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

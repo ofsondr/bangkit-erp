@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowUpRight, Check, ClipboardCheck } from "reicon-react"
+import { ArrowUpRight, Check, ClipboardCheck } from "@/components/icons"
 import { toast } from "sonner"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { Badge } from "@/components/ui/badge"

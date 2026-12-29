@@ -15,10 +15,13 @@ export function DueDateBadge({
 
 export function StatusBadge({ status }: { status: string }) {
   const label = statusLabels[status] ?? status
-  if (["PAID", "APPROVED", "RECEIVED"].includes(status))
+  if (["PAID", "APPROVED", "RECEIVED", "TERKONVERSI"].includes(status))
     return <DueDateBadge bucket={2} label={label} />
+  if (status === "VALIDASI")
+    return <Badge variant="secondary">{label}</Badge>
   if (
     [
+      "DITERIMA",
       "SUBMITTED",
       "PENDING_APPROVAL",
       "PARTIAL",
@@ -33,7 +36,7 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <Badge
       variant={
-        ["REJECTED", "CANCELLED", "RETURNED"].includes(status)
+        ["REJECTED", "CANCELLED", "RETURNED", "DITOLAK"].includes(status)
           ? "destructive"
           : "outline"
       }

@@ -9,7 +9,7 @@ import {
   ListCheck,
   Refresh,
   Wallet,
-} from "reicon-react"
+} from "@/components/icons"
 import { toast } from "sonner"
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts"
 import { Badge } from "@/components/ui/badge"

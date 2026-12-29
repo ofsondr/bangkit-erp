@@ -20,14 +20,13 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { FormCurrencyInput } from "@/components/layout/CurrencyInput"
 import { FormDatePicker } from "@/components/layout/DatePicker"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
 import { VatBadge } from "@/components/layout/VatBadge"
-import { AlertTriangle } from "reicon-react"
+import { AlertTriangle } from "@/components/icons"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { errorMessage, putData } from "@/lib/api"
@@ -382,13 +381,8 @@ export function CreateCustomerDialog({
             >
               Batal
             </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Spinner data-icon="inline-start" />}
-              {pending
-                ? "Menyimpan…"
-                : editing
-                  ? "Simpan Perubahan"
-                  : "Tambah Pelanggan"}
+            <Button type="submit" loading={pending}>
+              {editing ? "Simpan Perubahan" : "Tambah Pelanggan"}
             </Button>
           </DialogFooter>
         </form>
@@ -572,12 +566,10 @@ export function ConvertIntercompanyPoDialog({
             </Button>
             <Button
               type="submit"
-              disabled={
-                save.isPending || (!presetOrder && eligiblePos.length === 0)
-              }
+              loading={save.isPending}
+              disabled={!presetOrder && eligiblePos.length === 0}
             >
-              {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Mengonversi…" : "Konversi ke Sales Order"}
+              Konversi ke Sales Order
             </Button>
           </DialogFooter>
         </form>
@@ -734,12 +726,10 @@ export function CreateDeliveryDialog({
             </Button>
             <Button
               type="submit"
-              disabled={
-                save.isPending || (!presetOrder && unshippedOrders.length === 0)
-              }
+              loading={save.isPending}
+              disabled={!presetOrder && unshippedOrders.length === 0}
             >
-              {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Menyimpan…" : "Catat Pengiriman"}
+              Catat Pengiriman
             </Button>
           </DialogFooter>
         </form>
@@ -923,13 +913,10 @@ export function CreateReturnDialog({
             <Button
               type="submit"
               variant="destructive"
-              disabled={
-                save.isPending ||
-                (!presetShipment && pendingShipments.length === 0)
-              }
+              loading={save.isPending}
+              disabled={!presetShipment && pendingShipments.length === 0}
             >
-              {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Menyimpan…" : "Konfirmasi Retur"}
+              Konfirmasi Retur
             </Button>
           </DialogFooter>
         </form>
@@ -1359,13 +1346,10 @@ export function CreateSalesInvoiceDialog({
             </Button>
             <Button
               type="submit"
-              disabled={
-                save.isPending ||
-                (!presetShipment && pendingShipments.length === 0)
-              }
+              loading={save.isPending}
+              disabled={!presetShipment && pendingShipments.length === 0}
             >
-              {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Menerbitkan…" : "Terbitkan Invoice AR"}
+              Terbitkan Invoice AR
             </Button>
           </DialogFooter>
         </form>
@@ -1576,12 +1560,10 @@ export function CreatePaymentReceiptDialog({
             </Button>
             <Button
               type="submit"
-              disabled={
-                save.isPending || (!presetInvoice && openInvoices.length === 0)
-              }
+              loading={save.isPending}
+              disabled={!presetInvoice && openInvoices.length === 0}
             >
-              {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Menyimpan…" : "Catat Pembayaran"}
+              Catat Pembayaran
             </Button>
           </DialogFooter>
         </form>

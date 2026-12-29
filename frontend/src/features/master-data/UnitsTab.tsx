@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Building2, Pen, Refresh } from "reicon-react"
+import { Building2, Pen, Refresh } from "@/components/icons"
 import { toast } from "sonner"
 import { DataTable } from "@/components/layout/DataTable"
 import { EmptyState, ErrorMessage } from "@/components/layout/feedback"
@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage, getData, postData } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -373,9 +372,8 @@ export function UnitsTab({ canWrite }: { canWrite: boolean }) {
             </FieldGroup>
             <ErrorMessage error={save.error} />
             <DialogFooter showCloseButton>
-              <Button type="submit" disabled={save.isPending}>
-                {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Menyimpan…" : "Simpan Profil"}
+              <Button type="submit" loading={save.isPending}>
+                Simpan Profil
               </Button>
             </DialogFooter>
           </form>

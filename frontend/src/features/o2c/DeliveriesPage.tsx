@@ -9,7 +9,7 @@ import {
   Truck,
   Undo,
   X,
-} from "reicon-react"
+} from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import {
   Card,

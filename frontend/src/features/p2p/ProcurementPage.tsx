@@ -11,7 +11,7 @@ import {
   Refresh,
   Search,
   X,
-} from "reicon-react"
+} from "@/components/icons"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

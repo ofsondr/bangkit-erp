@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import { Loader } from "reicon-react"
+import { Loader } from "@/components/icons"
 
 function Spinner({
   className,

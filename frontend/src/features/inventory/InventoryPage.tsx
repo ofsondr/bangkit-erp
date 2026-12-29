@@ -8,7 +8,7 @@ import {
   Search,
   Warehouse,
   X,
-} from "reicon-react"
+} from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

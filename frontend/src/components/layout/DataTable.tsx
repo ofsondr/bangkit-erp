@@ -63,7 +63,7 @@ export function DataTable<T extends { id: string | number }>({
           skeletonWidths.map((width, index) => (
             <TableRow key={index}>
               {columns.map((_, column) => (
-                <TableCell key={column} className="px-(--card-padding)">
+                <TableCell key={column}>
                   <Skeleton
                     className={cn("h-4", column === 0 ? width : "w-2/3")}
                   />
@@ -107,7 +107,7 @@ export function DataTable<T extends { id: string | number }>({
             }
           >
             {row.getVisibleCells().map((cell) => (
-              <TableCell className="px-(--card-padding)" key={cell.id}>
+              <TableCell key={cell.id}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </TableCell>
             ))}

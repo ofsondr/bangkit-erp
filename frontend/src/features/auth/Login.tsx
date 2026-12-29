@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Eye, EyeOff, Moon, Sun } from "reicon-react"
+import { Eye, EyeOff, Moon, Sun } from "@/components/icons"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -20,7 +20,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { Spinner } from "@/components/ui/spinner"
 import { useLogin } from "@/lib/session"
 
 const loginSchema = z.object({
@@ -225,10 +224,9 @@ export function Login() {
                   type="submit"
                   size="xl"
                   className="w-full"
-                  disabled={login.isPending}
+                  loading={login.isPending}
                 >
-                  {login.isPending && <Spinner data-icon="inline-start" />}
-                  {login.isPending ? "Sedang masuk…" : "Masuk"}
+                  Masuk
                 </Button>
               </form>
             </div>

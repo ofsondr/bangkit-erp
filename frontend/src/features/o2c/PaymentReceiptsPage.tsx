@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { ArrowUpRight, Plus, Refresh, Search, Wallet, X } from "reicon-react"
+import { ArrowUpRight, Plus, Refresh, Search, Wallet, X } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import {
   Card,

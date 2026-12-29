@@ -67,6 +67,10 @@ export function unitLabel(code: string) {
 
 export const statusLabels: Record<string, string> = {
   DRAFT: "Draf",
+  DITERIMA: "Diterima",
+  VALIDASI: "Tervalidasi",
+  TERKONVERSI: "Jadi Sales Order",
+  DITOLAK: "Ditolak",
   OPEN: "Terbuka",
   DELIVERED: "Terkirim",
   PENDING_INVOICE: "Belum Ditagih",

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Archive, Download, Search, Upload, X } from "reicon-react"
+import { Archive, Download, Search, Upload, X } from "@/components/icons"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -299,9 +299,12 @@ export function ArchivePage() {
             </Field>
             <ErrorMessage error={importCsv.error} />
             <DialogFooter showCloseButton>
-              <Button type="submit" disabled={importCsv.isPending || !csvFile}>
-                {importCsv.isPending && <Spinner data-icon="inline-start" />}
-                {importCsv.isPending ? "Mengimpor…" : "Unggah & Impor"}
+              <Button
+                type="submit"
+                loading={importCsv.isPending}
+                disabled={!csvFile}
+              >
+                Unggah &amp; Impor
               </Button>
             </DialogFooter>
           </form>

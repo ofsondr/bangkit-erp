@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Pen, Plus, Refresh, Search, Users, X } from "reicon-react"
+import { Pen, Plus, Refresh, Search, Users, X } from "@/components/icons"
 import { toast } from "sonner"
 import { DataTable } from "@/components/layout/DataTable"
 import { EmptyState, ErrorMessage } from "@/components/layout/feedback"
@@ -32,7 +32,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage, getData, postData, putData } from "@/lib/api"
@@ -685,9 +684,8 @@ export function CustomersTab({
             </FieldGroup>
             <ErrorMessage error={save.error} />
             <DialogFooter showCloseButton>
-              <Button type="submit" disabled={save.isPending}>
-                {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Menyimpan…" : "Simpan Pelanggan"}
+              <Button type="submit" loading={save.isPending}>
+                Simpan Pelanggan
               </Button>
             </DialogFooter>
           </form>

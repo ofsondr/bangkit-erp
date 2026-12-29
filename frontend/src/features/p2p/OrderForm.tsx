@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { Plus, Save, Send, Trash2 } from "reicon-react"
+import { Plus, Save, Send, Trash2 } from "@/components/icons"
 import {
   Card,
   CardContent,

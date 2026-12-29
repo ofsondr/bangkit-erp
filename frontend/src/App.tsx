@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner"
 import { lazy, Suspense } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { Refresh } from "reicon-react"
+import { Refresh } from "@/components/icons"
 import { Brand } from "@/components/layout/Brand"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { Button } from "@/components/ui/button"
@@ -61,7 +61,7 @@ function AppContent() {
           <CardContent>
             <ErrorMessage error={session.error} />
           </CardContent>
-          <CardFooter>
+          <CardFooter className="justify-end">
             <Button onClick={() => void session.refetch()}>
               <Refresh aria-hidden data-icon="inline-start" />
               Coba lagi

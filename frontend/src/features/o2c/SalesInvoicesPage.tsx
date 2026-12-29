@@ -9,7 +9,7 @@ import {
   Search,
   Wallet,
   X,
-} from "reicon-react"
+} from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import {
   Card,

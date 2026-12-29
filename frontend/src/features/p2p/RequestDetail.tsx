@@ -2,7 +2,6 @@ import { ConfirmAction } from "@/components/layout/ConfirmAction"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { StatusBadge } from "@/components/layout/StatusBadge"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 import {
   Card,
   CardContent,
@@ -117,10 +116,9 @@ export function RequestDetail({
               return (
                 <Button
                   key={action}
-                  disabled={save.isPending}
+                  loading={save.isPending}
                   onClick={() => save.mutate(transition)}
                 >
-                  {save.isPending && <Spinner data-icon="inline-start" />}
                   {label}
                 </Button>
               )

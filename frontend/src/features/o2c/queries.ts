@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { errorMessage, getData, postData } from "@/lib/api"
 import { hasFullAccess, type Role } from "@/lib/session"
+import { today } from "@/utils/format"
 
 export type PaginationMeta = {
   current_page: number
@@ -59,8 +60,50 @@ export type SalesOrder = {
   created_by: number
   customer_id: number
   purchase_order_id: number | null
+  customer_purchase_order_id?: number | null
   tax_amount: string | number
   total_amount: string | number
+  created_at: string
+  updated_at: string
+}
+
+export type CustomerPurchaseOrderStatus =
+  | "DITERIMA"
+  | "VALIDASI"
+  | "DITOLAK"
+  | "TERKONVERSI"
+
+export type CustomerPurchaseOrderAttachment = {
+  name: string
+  mime_type?: string | null
+  size_bytes?: number | null
+}
+
+export type CustomerPurchaseOrderItem = {
+  item_id: number
+  qty: string | number
+  uom: string
+  unit_price: string | number
+  subtotal: string | number
+  tax_code?: string | null
+  tax_reason?: string | null
+  dpp?: string | number | null
+  tax_amount?: string | number | null
+}
+
+export type CustomerPurchaseOrder = {
+  id: number
+  business_unit_id: number
+  customer_id: number
+  po_number: string
+  date: string
+  requested_delivery_date: string
+  attachment: CustomerPurchaseOrderAttachment | null
+  items: CustomerPurchaseOrderItem[]
+  total_amount: string | number
+  tax_amount: string | number
+  status: CustomerPurchaseOrderStatus
+  created_by: number
   created_at: string
   updated_at: string
 }
@@ -247,6 +290,74 @@ export function useSalesOrderDetail(
   })
 }
 
+export function useCustomerPurchaseOrders(
+  unit: number,
+  page = 1,
+  enabled = true
+) {
+  return useO2cList<CustomerPurchaseOrder>(
+    unit,
+    "/customer-purchase-orders",
+    page,
+    enabled
+  )
+}
+
+export function useCustomerPurchaseOrderDetail(
+  unit: number,
+  poId: number | null,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: [
+      "unit",
+      unit,
+      "o2c",
+      "detail",
+      "/customer-purchase-orders",
+      poId,
+    ],
+    queryFn: ({ signal }) =>
+      getData<{ data: CustomerPurchaseOrder }>(
+        `/customer-purchase-orders/${poId}`,
+        signal,
+        undefined,
+        unit
+      ),
+    enabled: enabled && poId !== null,
+  })
+}
+
+export function useCustomerPurchaseOrderAction(unit: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      path,
+      body = {},
+    }: {
+      path: string
+      body?: unknown
+      successMessage?: string
+    }) =>
+      postData<{ data: CustomerPurchaseOrder & SalesOrder }>(path, body, unit),
+    onSuccess: async (result, variables) => {
+      const generated = result.data?.number ?? result.data?.po_number
+      toast.success(
+        variables.successMessage ??
+          (generated ? `Tersimpan (${generated})` : "Perubahan disimpan")
+      )
+      await client.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          (queryKey[0] === "unit" && queryKey[1] === unit) ||
+          (queryKey[0] === "admin" && queryKey[1] === "customers"),
+      })
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error))
+    },
+  })
+}
+
 export function useArAging(unit: number, enabled = true) {
   return useQuery({
     queryKey: ["unit", unit, "o2c", "ar-aging"],
@@ -292,6 +403,7 @@ export function useO2cSave(unit: number) {
 
 export function useO2cLookups(unit: number, enabled = true) {
   const customers = useO2cList<Customer>(unit, "/customers", 1, enabled)
+  const customerPos = useCustomerPurchaseOrders(unit, 1, enabled)
   const orders = useO2cList<SalesOrder>(unit, "/sales-orders", 1, enabled)
   const shipments = useO2cList<Shipment>(unit, "/shipments", 1, enabled)
   const returns = useO2cList<SalesReturn>(unit, "/sales-returns", 1, enabled)
@@ -310,6 +422,7 @@ export function useO2cLookups(unit: number, enabled = true) {
 
   return useMemo(() => {
     const customerList = paginatedItems(customers.data)
+    const customerPoList = paginatedItems(customerPos.data)
     const orderList = paginatedItems(orders.data)
     const shipmentList = paginatedItems(shipments.data)
     const returnList = paginatedItems(returns.data)
@@ -317,11 +430,19 @@ export function useO2cLookups(unit: number, enabled = true) {
     const receiptList = paginatedItems(receipts.data)
 
     const customerById = new Map(customerList.map((c) => [c.id, c]))
+    const customerPoById = new Map(customerPoList.map((po) => [po.id, po]))
     const orderById = new Map(orderList.map((o) => [o.id, o]))
     const orderByPoId = new Map<number, SalesOrder>()
+    const orderByCustomerPoId = new Map<number, SalesOrder>()
     for (const order of orderList) {
       if (order.purchase_order_id !== null) {
         orderByPoId.set(order.purchase_order_id, order)
+      }
+      if (
+        order.customer_purchase_order_id !== null &&
+        order.customer_purchase_order_id !== undefined
+      ) {
+        orderByCustomerPoId.set(order.customer_purchase_order_id, order)
       }
     }
     const shipmentById = new Map(shipmentList.map((s) => [s.id, s]))
@@ -340,6 +461,22 @@ export function useO2cLookups(unit: number, enabled = true) {
       const existing = receiptsByInvoiceId.get(receipt.sales_invoice_id)
       if (existing) existing.push(receipt)
       else receiptsByInvoiceId.set(receipt.sales_invoice_id, [receipt])
+    }
+
+    const todayStr = today()
+    const overdueInvoicesByCustomerId = new Map<number, SalesInvoice[]>()
+    for (const invoice of invoiceList) {
+      if (
+        invoice.due_date < todayStr &&
+        invoiceRemainingCents(invoice) > 0n
+      ) {
+        const shipment = shipmentById.get(invoice.shipment_id)
+        const order = shipment ? orderById.get(shipment.sales_order_id) : undefined
+        if (!order) continue
+        const existing = overdueInvoicesByCustomerId.get(order.customer_id)
+        if (existing) existing.push(invoice)
+        else overdueInvoicesByCustomerId.set(order.customer_id, [invoice])
+      }
     }
 
     function orderStatus(orderId: number): SalesOrderStatus {
@@ -380,9 +517,18 @@ export function useO2cLookups(unit: number, enabled = true) {
     )
 
     return {
-      queries: { customers, orders, shipments, returns, invoices, receipts },
+      queries: {
+        customers,
+        customerPos,
+        orders,
+        shipments,
+        returns,
+        invoices,
+        receipts,
+      },
       lists: {
         customers: customerList,
+        customerPos: customerPoList,
         orders: orderList,
         shipments: shipmentList,
         returns: returnList,
@@ -390,14 +536,17 @@ export function useO2cLookups(unit: number, enabled = true) {
         receipts: receiptList,
       },
       customerById,
+      customerPoById,
       orderById,
       orderByPoId,
+      orderByCustomerPoId,
       shipmentById,
       shipmentByOrderId,
       returnByShipmentId,
       invoiceById,
       invoiceByShipmentId,
       receiptsByInvoiceId,
+      overdueInvoicesByCustomerId,
       orderStatus,
       customerName,
       orderForShipment,
@@ -407,6 +556,7 @@ export function useO2cLookups(unit: number, enabled = true) {
       openInvoices,
       isPending:
         customers.isPending ||
+        customerPos.isPending ||
         orders.isPending ||
         shipments.isPending ||
         returns.isPending ||
@@ -414,11 +564,20 @@ export function useO2cLookups(unit: number, enabled = true) {
         receipts.isPending,
       error:
         customers.error ??
+        customerPos.error ??
         orders.error ??
         shipments.error ??
         returns.error ??
         invoices.error ??
         receipts.error,
     }
-  }, [customers, orders, shipments, returns, invoices, receipts])
+  }, [
+    customers,
+    customerPos,
+    orders,
+    shipments,
+    returns,
+    invoices,
+    receipts,
+  ])
 }

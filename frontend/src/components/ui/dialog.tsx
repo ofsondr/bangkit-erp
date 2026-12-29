@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { X } from "reicon-react"
+import { X } from "@/components/icons"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -101,17 +101,17 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-xl border-t border-border/80 bg-muted/25 px-6 py-4 sm:flex-row sm:justify-end",
+        "-mx-6 -mb-6 mt-1 flex flex-col-reverse gap-2 rounded-b-xl border-t border-border/80 bg-muted/25 px-6 py-4 sm:flex-row sm:items-center sm:justify-end",
         className
       )}
       {...props}
     >
-      {children}
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
+        <DialogPrimitive.Close render={<Button type="button" variant="outline" />}>
           Tutup
         </DialogPrimitive.Close>
       )}
+      {children}
     </div>
   )
 }

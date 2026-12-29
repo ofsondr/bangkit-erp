@@ -9,7 +9,7 @@ import {
   Download,
   ListCheck,
   Refresh,
-} from "reicon-react"
+} from "@/components/icons"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {

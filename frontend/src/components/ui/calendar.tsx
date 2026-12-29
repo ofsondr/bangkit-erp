@@ -8,7 +8,7 @@ import {
 } from "react-day-picker"
 
 import { Button, buttonVariants } from "@/components/ui/button"
-import { ChevronDown, ChevronLeft, ChevronRight } from "reicon-react"
+import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/icons"
 
 function Calendar({
   className,

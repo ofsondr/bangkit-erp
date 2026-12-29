@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useFieldArray, useForm, useWatch } from "react-hook-form"
-import { Plus, Save, Trash2 } from "reicon-react"
+import { Plus, Save, Trash2 } from "@/components/icons"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { Spinner } from "@/components/ui/spinner"
 import { FormCurrencyInput } from "@/components/layout/CurrencyInput"
 import { FormDatePicker } from "@/components/layout/DatePicker"
 import { ErrorMessage } from "@/components/layout/feedback"
@@ -530,18 +529,11 @@ export function SalesOrderForm({
             </dl>
             <Button
               type="submit"
-              disabled={
-                save.isPending ||
-                !master.items.length ||
-                !externalCustomers.length
-              }
+              loading={save.isPending}
+              disabled={!master.items.length || !externalCustomers.length}
             >
-              {save.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <Save aria-hidden data-icon="inline-start" />
-              )}
-              {save.isPending ? "Menyimpan…" : "Buat Sales Order"}
+              <Save aria-hidden data-icon="inline-start" />
+              Buat Sales Order
             </Button>
           </CardFooter>
         </form>

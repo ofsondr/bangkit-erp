@@ -1,5 +1,5 @@
 import { useState } from "react"
-import documentLogo from "@/assets/bangkit-chicken.svg"
+import documentLogo from "@/assets/bangkit-brand.svg"
 import {
   AlertTriangle,
   ArrowSwapHorizontal,
@@ -9,7 +9,7 @@ import {
   Pen,
   Printer,
   XCircle,
-} from "reicon-react"
+} from "@/components/icons"
 import { differenceInCalendarDays } from "date-fns"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -1107,11 +1107,11 @@ export function OrderDetail({
           <DialogFooter showCloseButton>
             <Button
               variant="destructive"
-              disabled={save.isPending || !rejectReason.trim()}
+              loading={save.isPending}
+              disabled={!rejectReason.trim()}
               onClick={submitReject}
             >
-              {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Menolak…" : "Konfirmasi Penolakan"}
+              Konfirmasi Penolakan
             </Button>
           </DialogFooter>
         </DialogContent>
