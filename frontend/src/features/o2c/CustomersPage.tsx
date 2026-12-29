@@ -23,6 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { DataTable } from "@/components/layout/DataTable"
+import { MetricCard } from "@/components/layout/MetricCard"
 import {
   EmptyState,
   ErrorMessage,
@@ -211,37 +212,26 @@ export function CustomersPage({
     <>
       <ErrorMessage error={query.error} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Total customers
-          </span>
-          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-            {channelSummary.total.toLocaleString("en-US")}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            External buyers
-          </span>
-          <span className="text-2xl font-semibold tracking-tight text-primary tabular-nums">
-            {channelSummary.external.toLocaleString("en-US")}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Intercompany PTs
-          </span>
-          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-            {channelSummary.intercompany.toLocaleString("en-US")}
-          </span>
-        </div>
+        <MetricCard
+          label="Total customers"
+          value={channelSummary.total.toLocaleString("en-US")}
+        />
+        <MetricCard
+          label="External buyers"
+          value={channelSummary.external.toLocaleString("en-US")}
+          tone="primary"
+        />
+        <MetricCard
+          label="Intercompany PTs"
+          value={channelSummary.intercompany.toLocaleString("en-US")}
+        />
       </div>
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle>Customers</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
               {query.data
                 ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "customer" : "customers"}`
                 : "Customers for the active business unit"}
@@ -253,7 +243,7 @@ export function CustomersPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search customer name"
-                  placeholder="Search customer…"
+                  placeholder="Search customerÃ¢â‚¬Â¦"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

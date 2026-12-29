@@ -20,27 +20,27 @@
 
 * **DILARANG** install library UI lain (MUI, Ant Design, Chakra, Bootstrap) atau bikin komponen primitif (Button, Dialog, Select, Table, Badge) dari nol jika sudah ada di shadcn/ui (referensi resmi: https://ui.shadcn.com/).
 
-* Gunakan komponen shadcn/ui via CLI (`npx shadcn@latest add <component>`) ke `src/components/ui/`. Jangan ubah file di `src/components/ui/` untuk logic bisnis—buat wrapper di folder feature jika butuh kustomisasi khusus.
+* Gunakan komponen shadcn/ui via CLI (`npx shadcn@latest add <component>`) ke `src/components/ui/`. Jangan ubah file di `src/components/ui/` untuk logic bisnisâ€”buat wrapper di folder feature jika butuh kustomisasi khusus.
 
 * **DILARANG** panggil `fetch`/`axios` langsung di dalam komponen React; wajib lewat service/hook berbasis TanStack Query di masing-masing feature.
 
 ## Folder Structure (Feature-Based)
 
-* `src/components/ui/` — komponen primitif shadcn/ui.
+* `src/components/ui/` â€” komponen primitif shadcn/ui.
 
-* `src/components/layout/` — AppShell, Sidebar, Business Unit Switcher.
+* `src/components/layout/` â€” AppShell, Sidebar, Business Unit Switcher.
 
-* `src/features/p2p/` — Purchase Request, Purchase Order (Ext & Interco), Goods Receipt, Invoice & Payment.
+* `src/features/p2p/` â€” Purchase Request, Purchase Order (Ext & Interco), Goods Receipt, Invoice & Payment.
 
-* `src/features/dashboard/` — Owner AP Aging & Cash Flow monitoring.
+* `src/features/dashboard/` â€” Owner AP Aging & Cash Flow monitoring.
 
-* `src/features/master-data/` — Vendors (Ext & Internal), Items/UoM, Payment Terms.
+* `src/features/master-data/` â€” Vendors (Ext & Internal), Items/UoM, Payment Terms.
 
-* `src/features/legacy-archive/` — Read-only arsip PO lama (Excel/Macro).
+* `src/features/legacy-archive/` â€” Read-only arsip PO lama (Excel/Macro).
 
-* `src/lib/api.ts` — Axios instance & interceptors.
+* `src/lib/api.ts` â€” Axios instance & interceptors.
 
-* `src/utils/format.ts` — Helper format Rupiah (`Rp 1.000.000`) dan tanggal Indonesia.
+* `src/utils/format.ts` â€” Helper format Rupiah (`Rp 1.000.000`) dan tanggal Indonesia.
 
 ## ERP-Specific Frontend Rules
 
@@ -77,3 +77,7 @@ Sebelum menyatakan tugas selesai, wajib jalankan:
 * `npx tsc --noEmit` (pastikan zero TypeScript error)
 
 * `npm run build`
+## Design System & Visual Standards
+
+* Wajib ikuti token warna, tipografi, spacing, radius flat, dan standar komponen di ../DESIGN_SYSTEM.md.
+* Gunakan <Brand /> / <BrandMark /> dari src/components/layout/Brand.tsx untuk identitas Bangkit ERP dan <MetricCard /> dari src/components/layout/MetricCard.tsx untuk kartu ringkasan KPI.

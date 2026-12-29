@@ -65,7 +65,7 @@ export function DatePicker({
           {selected ? tanggal(value) : placeholder}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto rounded-xl p-0">
+      <PopoverContent align="start" className="w-auto p-0">
         <Calendar
           mode="single"
           selected={selected}

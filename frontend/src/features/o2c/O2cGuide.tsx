@@ -23,7 +23,7 @@ export default function O2cGuide() {
       lang="id"
       className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
     >
-      <Card className="lg:sticky lg:top-20">
+      <Card className="lg:sticky lg:top-18">
         <CardContent>
           <nav aria-label="Isi panduan">
             <h2 className="mb-3 text-sm font-semibold">Isi panduan</h2>

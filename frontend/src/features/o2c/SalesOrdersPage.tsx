@@ -32,6 +32,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { DataTable } from "@/components/layout/DataTable"
+import { MetricCard } from "@/components/layout/MetricCard"
 import {
   EmptyState,
   ErrorMessage,
@@ -202,7 +203,7 @@ export function SalesOrdersPage({
         </Button>
         <ErrorMessage error={master.error ?? lookups.queries.customers.error} />
         {(master.isPending || lookups.queries.customers.isPending) && (
-          <WorkspaceLoading label="Loading sales order options…" />
+          <WorkspaceLoading label="Loading sales order optionsÃ¢â‚¬Â¦" />
         )}
         {master.data && lookups.queries.customers.data && (
           <SalesOrderForm
@@ -245,7 +246,7 @@ export function SalesOrdersPage({
         </Button>
         <ErrorMessage error={detail.error} />
         {detail.isPending && (
-          <WorkspaceLoading label="Loading sales order…" />
+          <WorkspaceLoading label="Loading sales orderÃ¢â‚¬Â¦" />
         )}
         {order && (
           <SalesOrderDetail
@@ -269,78 +270,49 @@ export function SalesOrdersPage({
     <>
       <ErrorMessage error={query.error} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <button
-          type="button"
+        <MetricCard
+          label="Open (to deliver)"
+          value={pipeline.open.toLocaleString("en-US")}
+          active={statusFilter === "OPEN"}
           onClick={() =>
             setStatusFilter((prev) => (prev === "OPEN" ? "all" : "OPEN"))
           }
-          className={cn(
-            "flex flex-col gap-1 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/40",
-            statusFilter === "OPEN" && "border-primary bg-secondary/40"
-          )}
-        >
-          <span className="text-xs font-medium text-muted-foreground">
-            Open (to deliver)
-          </span>
-          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-            {pipeline.open.toLocaleString("en-US")}
-          </span>
-        </button>
-        <button
-          type="button"
+        />
+        <MetricCard
+          label="Delivered (to invoice)"
+          value={pipeline.delivered.toLocaleString("en-US")}
+          active={statusFilter === "DELIVERED"}
           onClick={() =>
             setStatusFilter((prev) =>
               prev === "DELIVERED" ? "all" : "DELIVERED"
             )
           }
-          className={cn(
-            "flex flex-col gap-1 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/40",
-            statusFilter === "DELIVERED" && "border-primary bg-secondary/40"
-          )}
-        >
-          <span className="text-xs font-medium text-muted-foreground">
-            Delivered (to invoice)
-          </span>
-          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-            {pipeline.delivered.toLocaleString("en-US")}
-          </span>
-        </button>
-        <button
-          type="button"
+        />
+        <MetricCard
+          label="Invoiced / collecting"
+          value={pipeline.collecting.toLocaleString("en-US")}
+          active={statusFilter === "INVOICED"}
           onClick={() =>
             setStatusFilter((prev) =>
               prev === "INVOICED" ? "all" : "INVOICED"
             )
           }
-          className={cn(
-            "flex flex-col gap-1 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/40",
-            statusFilter === "INVOICED" && "border-primary bg-secondary/40"
-          )}
-        >
-          <span className="text-xs font-medium text-muted-foreground">
-            Invoiced / collecting
-          </span>
-          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-            {pipeline.collecting.toLocaleString("en-US")}
-          </span>
-        </button>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Active SO value
-          </span>
-          <span className="truncate text-lg font-semibold tracking-tight text-primary tabular-nums sm:text-xl">
-            {rupiah(centsToDecimal(pipeline.totalValue))}
-          </span>
-        </div>
+        />
+        <MetricCard
+          label="Active SO value"
+          value={rupiah(centsToDecimal(pipeline.totalValue))}
+          tone="primary"
+          size="compact"
+        />
       </div>
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle>Sales Orders</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "order" : "orders"} · Click any row to open`
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "order" : "orders"} Ã‚Â· Click any row to open`
                 : "Sales orders for the active business unit"}
             </CardDescription>
           </div>
@@ -350,7 +322,7 @@ export function SalesOrdersPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search SO number or customer"
-                  placeholder="Search SO or customer…"
+                  placeholder="Search SO or customerÃ¢â‚¬Â¦"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

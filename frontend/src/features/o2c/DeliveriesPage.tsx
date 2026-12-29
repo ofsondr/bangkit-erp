@@ -32,6 +32,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { DataTable } from "@/components/layout/DataTable"
+import { MetricCard } from "@/components/layout/MetricCard"
 import {
   EmptyState,
   ErrorMessage,
@@ -100,7 +101,7 @@ export function DeliveriesPage({
   function shipmentLabel(shipment: Shipment) {
     const order = lookups.orderById.get(shipment.sales_order_id)
     if (!order) return `SO #${shipment.sales_order_id}`
-    return `${order.number} · ${lookups.customerName(order.customer_id)}`
+    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
   }
 
   const filteredShipments = useMemo(() => {
@@ -259,7 +260,7 @@ export function DeliveriesPage({
             </span>
             {order && (
               <span className="text-xs text-muted-foreground">
-                {order.number} · {lookups.customerName(order.customer_id)}
+                {order.number} Ã‚Â· {lookups.customerName(order.customer_id)}
               </span>
             )}
           </div>
@@ -305,39 +306,23 @@ export function DeliveriesPage({
     <>
       <ErrorMessage error={shipmentsQuery.error ?? returnsQuery.error} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Pending invoice
-          </span>
-          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-            {deliveryStats.pending.toLocaleString("en-US")}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Ready to invoice or return before billing
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Invoiced deliveries
-          </span>
-          <span className="text-2xl font-semibold tracking-tight text-primary tabular-nums">
-            {deliveryStats.invoiced.toLocaleString("en-US")}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Billed as AR invoices
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Returned before invoice
-          </span>
-          <span className="text-2xl font-semibold tracking-tight text-destructive-ink tabular-nums">
-            {deliveryStats.returned.toLocaleString("en-US")}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Full returns closed prior to invoicing
-          </span>
-        </div>
+        <MetricCard
+          label="Pending invoice"
+          value={deliveryStats.pending.toLocaleString("en-US")}
+          hint="Ready to invoice or return before billing"
+        />
+        <MetricCard
+          label="Invoiced deliveries"
+          value={deliveryStats.invoiced.toLocaleString("en-US")}
+          hint="Billed as AR invoices"
+          tone="primary"
+        />
+        <MetricCard
+          label="Returned before invoice"
+          value={deliveryStats.returned.toLocaleString("en-US")}
+          hint="Full returns closed prior to invoicing"
+          tone="destructive"
+        />
       </div>
       <Tabs
         value={tab}
@@ -388,7 +373,7 @@ export function DeliveriesPage({
               <div className="flex flex-col gap-1">
                 <CardTitle>Deliveries (DO)</CardTitle>
                 <CardDescription>
-                  {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
+                  {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
                   Uninvoiced deliveries can either be invoiced or returned in
                   full.
                 </CardDescription>
@@ -399,7 +384,7 @@ export function DeliveriesPage({
                     <InputGroupInput
                       type="search"
                       aria-label="Search DO, SO, or customer"
-                      placeholder="Search DO, SO, or buyer…"
+                      placeholder="Search DO, SO, or buyerÃ¢â‚¬Â¦"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />
@@ -528,7 +513,7 @@ export function DeliveriesPage({
                     <InputGroupInput
                       type="search"
                       aria-label="Search return number, DO, or reason"
-                      placeholder="Search RT, DO, or reason…"
+                      placeholder="Search RT, DO, or reasonÃ¢â‚¬Â¦"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />

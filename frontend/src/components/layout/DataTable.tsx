@@ -40,12 +40,12 @@ export function DataTable<T extends { id: number }>({
 
   return (
     <Table aria-busy={loading}>
-      <TableHeader className="bg-muted/65">
+      <TableHeader>
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id}>
             {group.headers.map((header) => (
               <TableHead
-                className="h-10 px-(--card-padding) text-xs font-semibold text-muted-foreground"
+                
                 scope="col"
                 key={header.id}
               >

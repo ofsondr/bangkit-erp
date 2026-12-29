@@ -31,6 +31,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { DataTable } from "@/components/layout/DataTable"
+import { MetricCard } from "@/components/layout/MetricCard"
 import {
   EmptyState,
   ErrorMessage,
@@ -92,13 +93,13 @@ export function SalesInvoicesPage({
   function shipmentLabel(shipment: Shipment) {
     const order = lookups.orderById.get(shipment.sales_order_id)
     if (!order) return `SO #${shipment.sales_order_id}`
-    return `${order.number} · ${lookups.customerName(order.customer_id)}`
+    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
   }
 
   function invoiceLabel(invoice: SalesInvoice) {
     const order = lookups.orderForInvoice(invoice)
     if (!order) return `DO #${invoice.shipment_id}`
-    return `${order.number} · ${lookups.customerName(order.customer_id)}`
+    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
   }
 
   const rows = useMemo(() => {
@@ -149,7 +150,7 @@ export function SalesInvoicesPage({
             <span className="font-semibold">{row.original.number}</span>
             <span className="text-xs text-muted-foreground">
               {shipment?.number ?? `DO #${row.original.shipment_id}`}
-              {order ? ` · ${order.number}` : ""}
+              {order ? ` Ã‚Â· ${order.number}` : ""}
             </span>
           </div>
         )
@@ -242,37 +243,30 @@ export function SalesInvoicesPage({
     <>
       <ErrorMessage error={query.error} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Total invoiced
-          </span>
-          <span className="text-xl font-semibold tracking-tight tabular-nums">
-            {rupiah(centsToDecimal(summary.invoiced))}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Collected
-          </span>
-          <span className="text-xl font-semibold tracking-tight text-success-foreground tabular-nums">
-            {rupiah(centsToDecimal(summary.collected))}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Outstanding balance
-          </span>
-          <span className="text-xl font-semibold tracking-tight text-primary tabular-nums">
-            {rupiah(centsToDecimal(summary.outstanding))}
-          </span>
-        </div>
+        <MetricCard
+          label="Total invoiced"
+          value={rupiah(centsToDecimal(summary.invoiced))}
+          size="compact"
+        />
+        <MetricCard
+          label="Collected"
+          value={rupiah(centsToDecimal(summary.collected))}
+          tone="success"
+          size="compact"
+        />
+        <MetricCard
+          label="Outstanding balance"
+          value={rupiah(centsToDecimal(summary.outstanding))}
+          tone="primary"
+          size="compact"
+        />
       </div>
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle>AR Invoices</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
               {query.data
                 ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "invoice" : "invoices"}`
                 : "Accounts receivable invoices for the active PT"}
@@ -284,7 +278,7 @@ export function SalesInvoicesPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search AR invoice, DO, SO, or customer"
-                  placeholder="Search invoice or buyer…"
+                  placeholder="Search invoice or buyerÃ¢â‚¬Â¦"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

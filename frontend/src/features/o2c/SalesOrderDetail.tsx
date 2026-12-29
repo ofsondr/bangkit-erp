@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import documentLogo from "@/assets/document-logo.png"
+import documentLogo from "@/assets/bangkit-chicken.svg"
 import { differenceInCalendarDays } from "date-fns"
 import {
   AlertTriangle,
@@ -207,7 +207,7 @@ export function SalesOrderDetail({
             Delivery returned before invoicing ({salesReturn.number})
           </AlertTitle>
           <AlertDescription>
-            Returned on {tanggal(salesReturn.date)} — {salesReturn.reason}. AR
+            Returned on {tanggal(salesReturn.date)} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â {salesReturn.reason}. AR
             invoicing is permanently disabled for this delivery.
           </AlertDescription>
         </Alert>
@@ -217,7 +217,7 @@ export function SalesOrderDetail({
         <CardHeader>
           <div className="flex items-start gap-3.5">
             <img
-              className="size-12 shrink-0 rounded-lg border bg-white object-contain p-1 print:size-16 print:border-0 print:p-0"
+              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-1.5 print:size-14 print:border-0 print:p-0"
               src={documentLogo}
               alt={unitInfo?.name ?? "Bangkit Corp"}
             />
@@ -230,7 +230,7 @@ export function SalesOrderDetail({
                   {unitInfo ? unitInfo.name : order.number}
                 </CardTitle>
                 {unitInfo && (
-                  <Badge variant="secondary" className="text-[11px]">
+                  <Badge variant="secondary">
                     {unitInfo.code}
                   </Badge>
                 )}
@@ -239,7 +239,7 @@ export function SalesOrderDetail({
                 <span className="font-semibold text-foreground">
                   {order.number}
                 </span>
-                <span>·</span>
+                <span>Ãƒâ€šÃ‚Â·</span>
                 <span>{tanggal(order.date)}</span>
                 <StatusBadge status={status} />
                 {order.purchase_order_id !== null && (
@@ -307,7 +307,7 @@ export function SalesOrderDetail({
             <p className="font-semibold">{customerName}</p>
             <p className="text-xs text-muted-foreground">
               {order.purchase_order_id !== null
-                ? `Intercompany sale · Converted from PO #${order.purchase_order_id}`
+                ? `Intercompany sale Ãƒâ€šÃ‚Â· Converted from PO #${order.purchase_order_id}`
                 : "External customer sale"}
             </p>
           </div>
@@ -498,7 +498,7 @@ export function SalesOrderDetail({
                   {salesReturn && (
                     <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
                       <p className="font-semibold text-destructive-ink">
-                        Return {salesReturn.number} ·{" "}
+                        Return {salesReturn.number} Ãƒâ€šÃ‚Â·{" "}
                         {tanggal(salesReturn.date)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -659,21 +659,21 @@ export function SalesOrderDetail({
         open={returnOpen}
         onOpenChange={setReturnOpen}
         presetShipment={shipment}
-        shipmentLabel={() => `${order.number} · ${customerName}`}
+        shipmentLabel={() => `${order.number} Ãƒâ€šÃ‚Â· ${customerName}`}
       />
       <CreateSalesInvoiceDialog
         unit={unit}
         open={invoiceOpen}
         onOpenChange={setInvoiceOpen}
         presetShipment={shipment}
-        shipmentLabel={() => `${order.number} · ${customerName}`}
+        shipmentLabel={() => `${order.number} Ãƒâ€šÃ‚Â· ${customerName}`}
       />
       <CreatePaymentReceiptDialog
         unit={unit}
         open={receiptOpen}
         onOpenChange={setReceiptOpen}
         presetInvoice={invoice}
-        invoiceLabel={() => `${order.number} · ${customerName}`}
+        invoiceLabel={() => `${order.number} Ãƒâ€šÃ‚Â· ${customerName}`}
       />
     </div>
   )

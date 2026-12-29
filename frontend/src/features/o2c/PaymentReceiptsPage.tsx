@@ -22,6 +22,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { DataTable } from "@/components/layout/DataTable"
+import { MetricCard } from "@/components/layout/MetricCard"
 import {
   EmptyState,
   ErrorMessage,
@@ -65,7 +66,7 @@ export function PaymentReceiptsPage({
   function invoiceLabel(invoice: SalesInvoice) {
     const order = lookups.orderForInvoice(invoice)
     if (!order) return `DO #${invoice.shipment_id}`
-    return `${order.number} · ${lookups.customerName(order.customer_id)}`
+    return `${order.number} Ã‚Â· ${lookups.customerName(order.customer_id)}`
   }
 
   const rows = useMemo(() => {
@@ -189,39 +190,31 @@ export function PaymentReceiptsPage({
     <>
       <ErrorMessage error={query.error} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Receipts recorded
-          </span>
-          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-            {summary.count.toLocaleString("en-US")}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Total collected
-          </span>
-          <span className="text-xl font-semibold tracking-tight text-success-foreground tabular-nums">
-            {rupiah(centsToDecimal(summary.totalReceived))}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Remaining open AR ({summary.openCount})
-          </span>
-          <span className="text-xl font-semibold tracking-tight text-primary tabular-nums">
-            {rupiah(centsToDecimal(summary.remainingOpen))}
-          </span>
-        </div>
+        <MetricCard
+          label="Receipts recorded"
+          value={summary.count.toLocaleString("en-US")}
+        />
+        <MetricCard
+          label="Total collected"
+          value={rupiah(centsToDecimal(summary.totalReceived))}
+          tone="success"
+          size="compact"
+        />
+        <MetricCard
+          label={`Remaining open AR (${summary.openCount})`}
+          value={rupiah(centsToDecimal(summary.remainingOpen))}
+          tone="primary"
+          size="compact"
+        />
       </div>
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle>Payment Receipts</CardTitle>
             <CardDescription>
-              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
+              {unitInfo ? `${unitInfo.code} - ${unitInfo.name} Ã‚Â· ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "receipt" : "receipts"} · Shown total ${rupiah(centsToDecimal(pageTotalCents))}`
+                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "receipt" : "receipts"} Ã‚Â· Shown total ${rupiah(centsToDecimal(pageTotalCents))}`
                 : "Customer payment receipts for the active PT"}
             </CardDescription>
           </div>
@@ -231,7 +224,7 @@ export function PaymentReceiptsPage({
                 <InputGroupInput
                   type="search"
                   aria-label="Search receipt, AR invoice, or customer"
-                  placeholder="Search receipt or buyer…"
+                  placeholder="Search receipt or buyerÃ¢â‚¬Â¦"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

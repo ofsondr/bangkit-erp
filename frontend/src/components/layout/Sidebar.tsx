@@ -156,7 +156,7 @@ export function Sidebar({
       collapsible="icon"
       className="border-sidebar-border print:hidden"
     >
-      <SidebarHeader className="h-16 flex-row items-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="h-14 flex-row items-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
         <Brand collapseWithSidebar compact />
       </SidebarHeader>
       <SidebarContent className="py-3">

@@ -46,7 +46,7 @@ function FullScreenLoading({ label }: { label: string }) {
 
 function AppContent() {
   const session = useSession()
-  if (session.isPending) return <FullScreenLoading label="Loading session…" />
+  if (session.isPending) return <FullScreenLoading label="Loading sessionâ€¦" />
   if (session.error && !session.data)
     return (
       <main className="flex min-h-svh items-center justify-center bg-background p-6">
@@ -55,7 +55,7 @@ function AppContent() {
             <Brand />
             <CardTitle>Unable to load workspace</CardTitle>
             <CardDescription>
-              Check that the Bangkit One API server is running and try again.
+              Check that the Bangkit ERP API server is running and try again.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -81,7 +81,7 @@ export function App() {
   return (
     <QueryClientProvider client={client}>
       <Toaster />
-      <Suspense fallback={<FullScreenLoading label="Loading workspace…" />}>
+      <Suspense fallback={<FullScreenLoading label="Loading workspaceâ€¦" />}>
         <AppContent />
       </Suspense>
     </QueryClientProvider>

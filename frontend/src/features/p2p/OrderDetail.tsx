@@ -1,5 +1,5 @@
 import { useState } from "react"
-import documentLogo from "@/assets/document-logo.png"
+import documentLogo from "@/assets/bangkit-chicken.svg"
 import {
   AlertTriangle,
   ArrowSwapHorizontal,
@@ -245,7 +245,7 @@ export function OrderDetail({
         <CardHeader>
           <div className="flex items-start gap-3.5">
             <img
-              className="size-13 shrink-0 rounded-lg border bg-white object-contain p-1 print:size-16 print:border-0 print:p-0"
+              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-1.5 print:size-14 print:border-0 print:p-0"
               src={order.business_unit?.logo_path || documentLogo}
               alt={order.business_unit?.name ?? "Bangkit Corp"}
             />
@@ -774,7 +774,7 @@ export function OrderDetail({
                                     >
                                       <div className="flex flex-wrap items-center gap-2">
                                         <span className="tabular-nums">
-                                          {tanggal(payment.payment_date)} ·{" "}
+                                          {tanggal(payment.payment_date)} Ãƒâ€šÃ‚Â·{" "}
                                           <span className="font-semibold">
                                             {rupiah(payment.amount)}
                                           </span>
@@ -891,7 +891,7 @@ export function OrderDetail({
       {isMobileApproval && (
         <div
           data-screen-only
-          className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t bg-card/95 p-3 shadow-lg backdrop-blur-xs sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t border-border bg-card p-3 sm:hidden"
         >
           <Button
             className="h-11 flex-1"
@@ -937,7 +937,7 @@ export function OrderDetail({
               id="reject-reason"
               rows={3}
               maxLength={1000}
-              placeholder="e.g. Unit price does not match current feed supplier quotation…"
+              placeholder="e.g. Unit price does not match current feed supplier quotationÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦"
               value={rejectReason}
               onChange={(event) => setRejectReason(event.target.value)}
             />
@@ -950,7 +950,7 @@ export function OrderDetail({
               onClick={submitReject}
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Rejecting…" : "Confirm rejection"}
+              {save.isPending ? "RejectingÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : "Confirm rejection"}
             </Button>
           </DialogFooter>
         </DialogContent>

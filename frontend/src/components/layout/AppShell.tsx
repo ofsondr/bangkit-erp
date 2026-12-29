@@ -65,7 +65,7 @@ export function AppShell({
         <SidebarInset className="min-w-0 bg-background [--workspace-gutter:--spacing(4)] sm:[--workspace-gutter:--spacing(6)] print:bg-white">
           <header
             data-screen-only
-            className="sticky top-0 z-10 flex h-16 shrink-0 items-center border-b bg-card/95 backdrop-blur-xs"
+            className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border bg-card"
           >
             <div className="flex w-full min-w-0 items-center justify-between gap-3 px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -164,7 +164,7 @@ export function AppShell({
               className="flex flex-wrap items-start justify-between gap-3"
             >
               <div className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
                   {current.title}
                 </h1>
                 <p className="text-sm text-muted-foreground">

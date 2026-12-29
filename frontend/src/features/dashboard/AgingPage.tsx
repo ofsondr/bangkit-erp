@@ -141,8 +141,8 @@ export function AgingPage({
         `Tanggal: ${tanggal(today())}`,
         `Cakupan: ${scope}`,
         ``,
-        `• Overdue: *${rupiah(overdue)}*`,
-        `• Jatuh Tempo 0-7 Hari: *${rupiah(dueSoon)}*`,
+        `Ã¢â‚¬Â¢ Overdue: *${rupiah(overdue)}*`,
+        `Ã¢â‚¬Â¢ Jatuh Tempo 0-7 Hari: *${rupiah(dueSoon)}*`,
       ]
 
       if (urgentInvoices.length > 0) {
@@ -150,7 +150,7 @@ export function AgingPage({
         for (const inv of urgentInvoices) {
           const tag = inv.bucket === 0 ? "OVERDUE" : "DUE <=7H"
           lines.push(
-            `- [${tag}] ${inv.business_unit_code ?? inv.business_unit_name} | ${inv.vendor_name} (${inv.invoice_number}) · JT ${tanggal(inv.due_date)} · *${rupiah(inv.balance)}*`
+            `- [${tag}] ${inv.business_unit_code ?? inv.business_unit_name} | ${inv.vendor_name} (${inv.invoice_number}) Ã‚Â· JT ${tanggal(inv.due_date)} Ã‚Â· *${rupiah(inv.balance)}*`
           )
         }
       }
@@ -351,7 +351,7 @@ export function AgingPage({
                 )}
                 <p className="text-sm text-muted-foreground">
                   {query.data
-                    ? `${query.data.meta.total.toLocaleString("en-US")} open ${query.data.meta.total === 1 ? "invoice" : "invoices"} · ${flow === "external" ? "External vendors" : "Intercompany group"}`
+                    ? `${query.data.meta.total.toLocaleString("en-US")} open ${query.data.meta.total === 1 ? "invoice" : "invoices"} Ã‚Â· ${flow === "external" ? "External vendors" : "Intercompany group"}`
                     : "Open invoices"}
                 </p>
               </CardContent>
@@ -366,7 +366,7 @@ export function AgingPage({
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <div
-                  className="flex h-3 overflow-hidden rounded-full bg-muted"
+                  className="flex h-2.5 overflow-hidden rounded-md bg-muted"
                   aria-hidden
                 >
                   {total > 0n &&
@@ -391,7 +391,7 @@ export function AgingPage({
                     return (
                       <div
                         key={label}
-                        className="flex min-w-0 flex-col gap-1.5 rounded-lg border bg-muted/30 p-3"
+                        className="flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-3"
                       >
                         <dt className="flex items-center justify-between gap-1">
                           <DueDateBadge bucket={index} label={label} />
@@ -414,11 +414,11 @@ export function AgingPage({
             <CardHeader>
               <CardTitle>Open invoices</CardTitle>
               <CardDescription>
-                {scope} ·{" "}
+                {scope} Ã‚Â·{" "}
                 {flow === "external"
                   ? "External vendors"
                   : "Intercompany vendors"}{" "}
-                · Click any row to inspect the Purchase Order
+                Ã‚Â· Click any row to inspect the Purchase Order
               </CardDescription>
             </CardHeader>
             <CardContent flush>

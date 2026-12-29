@@ -98,7 +98,7 @@ export function NotificationBell({
         <TooltipContent>Notifications</TooltipContent>
       </Tooltip>
 
-      <PopoverContent align="end" className="w-80 rounded-xl p-0 sm:w-96">
+      <PopoverContent align="end" className="w-80 p-0 sm:w-96">
         <PopoverHeader className="flex-row items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <PopoverTitle className="text-sm font-semibold">

@@ -137,7 +137,7 @@ export function CurrencyInput({
   return (
     <InputGroup
       className={cn(
-        "rounded-lg border-input bg-transparent dark:bg-input/30 pointer-coarse:h-11",
+        "pointer-coarse:h-11",
         className
       )}
     >
