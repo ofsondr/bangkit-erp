@@ -4,6 +4,7 @@ use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProcurementController;
+use App\Http\Controllers\SalesController;
 use App\Http\Controllers\SessionController;
 use App\Http\Middleware\ActiveUser;
 use App\Http\Middleware\BusinessUnitContext;
@@ -70,6 +71,21 @@ Route::middleware('web')->group(function (): void {
             Route::get('users', 'users');
             Route::post('users', 'storeUser')->name('admin.users.store');
             Route::put('users/{user}', 'updateUser')->name('admin.users.update')->whereNumber('user');
+        });
+
+        Route::middleware(BusinessUnitContext::class)->controller(SalesController::class)->group(function (): void {
+            foreach (['customers', 'sales_orders', 'shipments', 'sales_returns', 'sales_invoices', 'payment_receipts'] as $table) {
+                Route::get(str_replace('_', '-', $table), 'index')->name($table);
+            }
+            Route::get('sales-orders/{id}', 'order')->whereNumber('id');
+            Route::get('dashboard/ar-aging', 'aging');
+            Route::post('customers', 'store')->name('customer');
+            Route::post('sales-orders', 'store')->name('order');
+            Route::post('intercompany-inbox/{id}/sales-order', 'store')->name('convert')->whereNumber('id');
+            Route::post('sales-orders/{id}/shipments', 'store')->name('ship')->whereNumber('id');
+            Route::post('shipments/{id}/returns', 'store')->name('sale-return')->whereNumber('id');
+            Route::post('shipments/{id}/sales-invoices', 'store')->name('invoice')->whereNumber('id');
+            Route::post('sales-invoices/{id}/receipts', 'store')->name('receipt')->whereNumber('id');
         });
 
         Route::middleware(BusinessUnitContext::class)->controller(ProcurementController::class)->group(function (): void {

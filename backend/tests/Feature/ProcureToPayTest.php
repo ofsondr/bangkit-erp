@@ -92,6 +92,47 @@ class ProcureToPayTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['auditable_id' => $id, 'action' => 'APPROVED', 'user_id' => $approvalD->id]);
     }
 
+    public function test_external_sale_can_be_returned_in_full_before_invoicing(): void
+    {
+        $a = $this->headers('PTA');
+        $this->actingAs($this->account('ADMIN_UNIT', 'PTA'));
+        $customer = $this->postJson('/api/v1/customers', ['name' => 'Restoran'], $a)->assertCreated()->json('data.id');
+        $date = ['date' => '2026-12-29'];
+        $order = $this->postJson('/api/v1/sales-orders', $date + ['customer_id' => $customer, 'items' => [['item_id' => $this->item, 'qty' => '2.50', 'unit_price' => '10.03', 'uom' => 'Kg']]], $a)->assertCreated()->json('data');
+        $this->assertEquals(25.08, $order['total_amount']);
+        $shipment = $this->postJson("/api/v1/sales-orders/{$order['id']}/shipments", $date, $a)->assertCreated()->json('data.id');
+        $return = "/api/v1/shipments/{$shipment}/returns";
+        $this->postJson($return, $date + ['reason' => 'Rejected delivery'], $a)->assertCreated();
+        $this->postJson($return, $date + ['reason' => 'Rejected delivery'], $a)->assertUnprocessable();
+        $this->postJson("/api/v1/shipments/{$shipment}/sales-invoices", $date + ['due_date' => $date['date']], $a)->assertUnprocessable();
+    }
+
+    public function test_seller_converts_an_approved_po_once_and_collects_the_invoice(): void
+    {
+        $buyer = $this->account('ADMIN_UNIT', 'PTD');
+        $seller = $this->account('ADMIN_UNIT', 'PTB');
+        $d = $this->headers('PTD');
+        $b = $this->headers('PTB');
+        $date = ['date' => '2027-01-01'];
+        $po = $this->actingAs($buyer)->postJson('/api/v1/purchase-orders', $this->orderPayload($this->internalVendor), $d)->assertCreated()->json('data.id');
+        $convert = "/api/v1/intercompany-inbox/{$po}/sales-order";
+        $this->postJson($convert, $date, $b)->assertForbidden();
+        $this->postJson($convert, $date, $d)->assertNotFound();
+        $this->actingAs($seller)->postJson($convert, $date, $b)->assertUnprocessable();
+        $this->actingAs($buyer)->postJson("/api/v1/purchase-orders/{$po}/transition", ['action' => 'submit'], $d)->assertOk();
+        $this->actingAs($this->account('APPROVER', 'PTD'))->postJson("/api/v1/purchase-orders/{$po}/transition", ['action' => 'approve'], $d)->assertOk();
+        $order = $this->actingAs($seller)->postJson($convert, $date, $b)->assertCreated()->json('data.id');
+        $this->postJson($convert, $date, $b)->assertCreated()->assertJsonPath('data.id', $order);
+        $this->actingAs($buyer)->getJson("/api/v1/sales-orders/{$order}", $d)->assertNotFound();
+        $ship = $this->actingAs($seller)->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $b)->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $b)->assertUnprocessable();
+        $invoice = $this->postJson("/api/v1/shipments/{$ship}/sales-invoices", $date + ['due_date' => '2027-01-02'], $b)->assertCreated()->json('data');
+        $receipt = "/api/v1/sales-invoices/{$invoice['id']}/receipts";
+        $this->postJson($receipt, $date + ['amount' => '9999999999'], $b)->assertUnprocessable();
+        $this->postJson($receipt, $date + ['amount' => $invoice['total_amount']], $b)->assertCreated();
+        $this->getJson('/api/v1/dashboard/ar-aging', $b)->assertOk()->assertJsonPath('data.current', '0.00');
+    }
+
     public function test_partial_receipts_and_payments_preserve_invoice_balance_and_aging(): void
     {
         $admin = $this->account('ADMIN_UNIT', 'PTA');

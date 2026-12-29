@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\SalesRequest;
+use App\Services\Sales;
+use Brick\Math\BigDecimal;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
+
+class SalesController extends Controller
+{
+    public function store(SalesRequest $request, Sales $sales, ?int $id = null)
+    {
+        $doc = $sales->post($request->attributes->get('businessUnit'), $request->user()->id, $request->route()->getName(), $request->validated(), $id);
+
+        return (new JsonResource((array) $doc))->response()->setStatusCode(201);
+    }
+
+    public function index(Request $request)
+    {
+        $table = $request->route()->getName();
+        $unit = $request->attributes->get('businessUnit')->id;
+
+        return DB::table($table)->where('business_unit_id', $unit)->orderByDesc('id')->paginate(50);
+    }
+
+    public function order(Request $request, int $id)
+    {
+        $unit = $request->attributes->get('businessUnit')->id;
+        $doc = DB::table('sales_orders')->where('business_unit_id', $unit)->find($id);
+        abort_unless($doc, 404);
+        $doc->items = DB::table('sales_order_items')->where('business_unit_id', $unit)->where('sales_order_id', $id)->orderBy('id')->get();
+
+        return new JsonResource((array) $doc);
+    }
+
+    public function aging(Request $request)
+    {
+        $today = today();
+        $invoices = DB::table('sales_invoices')->where('business_unit_id', $request->attributes->get('businessUnit')->id)
+            ->whereColumn('paid_amount', '<', 'total_amount')->orderBy('due_date')->get();
+        $buckets = array_fill_keys(['current', 'days_1_30', 'days_31_60', 'over_60'], '0.00');
+        foreach ($invoices as $invoice) {
+            $days = (int) $today->diffInDays($invoice->due_date, false);
+            $bucket = match (true) {
+                $days >= 0 => 'current',$days >= -30 => 'days_1_30',$days >= -60 => 'days_31_60',default => 'over_60'
+            };
+            $balance = BigDecimal::of((string) $invoice->total_amount)->minus((string) $invoice->paid_amount);
+            $buckets[$bucket] = (string) $balance->plus($buckets[$bucket])->toScale(2);
+        }
+
+        return response()->json(['as_of' => $today->toDateString(), 'data' => $buckets]);
+    }
+}
