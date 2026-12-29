@@ -32,9 +32,9 @@ api.interceptors.request.use(
 
 export function errorMessage(error: unknown) {
   if (axios.isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message ?? "Could not connect to the server."
+    return error.response?.data?.message ?? "Tidak dapat terhubung ke server."
   }
-  return error instanceof Error ? error.message : "Something went wrong."
+  return error instanceof Error ? error.message : "Terjadi kesalahan."
 }
 
 export function businessUnitHeaders(unit?: number) {

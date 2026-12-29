@@ -153,7 +153,7 @@ export function useSave(unit: number) {
         ? putData<{ data: { id: number } }>(path, body, unit)
         : postData<{ data: { id: number } }>(path, body, unit),
     onSuccess: async () => {
-      toast.success("Changes saved")
+      toast.success("Perubahan disimpan")
       await client.invalidateQueries({
         predicate: ({ queryKey }) =>
           (queryKey[0] === "unit" && queryKey[1] === unit) ||

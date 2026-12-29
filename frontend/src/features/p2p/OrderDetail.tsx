@@ -95,11 +95,11 @@ function centsToDecimal(cents: bigint) {
 }
 
 const lifecycleSteps = [
-  { key: "DRAFT", label: "Draft" },
-  { key: "PENDING_APPROVAL", label: "Approval" },
-  { key: "APPROVED", label: "Approved" },
-  { key: "PARTIAL_RECEIVED", label: "Receiving" },
-  { key: "RECEIVED", label: "Received" },
+  { key: "DRAFT", label: "Draf" },
+  { key: "PENDING_APPROVAL", label: "Persetujuan" },
+  { key: "APPROVED", label: "Disetujui" },
+  { key: "PARTIAL_RECEIVED", label: "Penerimaan" },
+  { key: "RECEIVED", label: "Diterima" },
 ] as const
 
 function LifecycleBar({ status }: { status: string }) {
@@ -109,7 +109,7 @@ function LifecycleBar({ status }: { status: string }) {
 
   return (
     <ol
-      aria-label="Purchase order lifecycle"
+      aria-label="Tahapan Purchase Order"
       data-screen-only
       className="grid grid-cols-5 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-3.5"
     >
@@ -224,7 +224,7 @@ export function OrderDetail({
       {order.status === "REJECTED" && order.rejection_reason && (
         <Alert variant="destructive" data-screen-only>
           <AlertTriangle aria-hidden />
-          <AlertTitle>Purchase order rejected</AlertTitle>
+          <AlertTitle>Purchase Order ditolak</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             <span>{order.rejection_reason}</span>
             {canRevise && (
@@ -234,7 +234,7 @@ export function OrderDetail({
                 onClick={() => onRevise?.(order)}
               >
                 <Pen aria-hidden data-icon="inline-start" />
-                Revise &amp; resubmit
+                Revisi &amp; Ajukan Ulang
               </Button>
             )}
           </AlertDescription>
@@ -276,14 +276,14 @@ export function OrderDetail({
                   size="sm"
                   onClick={() => onOpenSalesOrder(convertedSalesOrder.id)}
                 >
-                  Open {convertedSalesOrder.number}
+                  Buka {convertedSalesOrder.number}
                   <ArrowUpRight aria-hidden data-icon="inline-end" />
                 </Button>
               )}
               {canConvertInbox && (
                 <Button size="sm" onClick={() => setConvertOpen(true)}>
                   <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
-                  Convert to Sales Order
+                  Konversi ke Sales Order
                 </Button>
               )}
             </CardAction>
@@ -300,10 +300,10 @@ export function OrderDetail({
                       />
                     }
                   >
-                    <Copy aria-hidden data-icon="inline-start" /> Duplicate
+                    <Copy aria-hidden data-icon="inline-start" /> Duplikat
                   </TooltipTrigger>
                   <TooltipContent>
-                    Copy vendor, terms, and all line items into a new PO draft
+                    Salin vendor, termin, dan seluruh item ke draf PO baru
                   </TooltipContent>
                 </Tooltip>
               )}
@@ -317,11 +317,11 @@ export function OrderDetail({
                     />
                   }
                 >
-                  <Printer aria-hidden data-icon="inline-start" /> Print PDF
+                  <Printer aria-hidden data-icon="inline-start" /> Cetak PDF
                 </TooltipTrigger>
                 <TooltipContent>
-                  Opens print layout with this PT&apos;s letterhead, NPWP, and
-                  signature block
+                  Membuka tampilan cetak dengan kop surat PT, NPWP, dan kolom
+                  tanda tangan
                 </TooltipContent>
               </Tooltip>
             </CardAction>
@@ -333,7 +333,7 @@ export function OrderDetail({
         <CardContent className="grid gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <p className="text-xs font-medium text-muted-foreground">
-              PO number
+              Nomor PO
             </p>
             <h3 className="text-xl font-semibold tracking-[-0.02em]">
               {order.po_number}
@@ -346,14 +346,14 @@ export function OrderDetail({
               )}
               {order.status === "PENDING_APPROVAL" && (
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  ({order.approval_count}/{order.required_approvals} approvals)
+                  ({order.approval_count}/{order.required_approvals} persetujuan)
                 </span>
               )}
             </div>
             <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
               {order.expected_delivery_date && (
                 <div>
-                  <dt className="inline">Expected delivery: </dt>
+                  <dt className="inline">Estimasi pengiriman: </dt>
                   <dd className="inline font-medium text-foreground">
                     {tanggal(order.expected_delivery_date)}
                   </dd>
@@ -361,7 +361,7 @@ export function OrderDetail({
               )}
               {order.purchase_request_number && (
                 <div>
-                  <dt className="inline">PR ref: </dt>
+                  <dt className="inline">Ref. PR: </dt>
                   <dd className="inline font-medium text-foreground">
                     {order.purchase_request_number}
                   </dd>
@@ -369,7 +369,7 @@ export function OrderDetail({
               )}
               {order.legacy_po_ref && (
                 <div>
-                  <dt className="inline">Legacy ref: </dt>
+                  <dt className="inline">Ref. PO lama: </dt>
                   <dd className="inline font-medium text-foreground">
                     {order.legacy_po_ref}
                   </dd>
@@ -395,7 +395,7 @@ export function OrderDetail({
               )}
               {order.payment_term && (
                 <p className="mt-1 text-xs">
-                  Payment terms:{" "}
+                  Termin pembayaran:{" "}
                   <span className="font-semibold text-foreground">
                     {order.payment_term.name}
                   </span>
@@ -410,9 +410,9 @@ export function OrderDetail({
             <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
-                <TableHead>Ordered</TableHead>
-                <TableHead data-screen-only>Received</TableHead>
-                <TableHead className="text-right">Unit price</TableHead>
+                <TableHead>Dipesan</TableHead>
+                <TableHead data-screen-only>Diterima</TableHead>
+                <TableHead className="text-right">Harga Satuan</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
               </TableRow>
             </TableHeader>
@@ -442,7 +442,7 @@ export function OrderDetail({
 
         {order.notes && (
           <CardContent className="border-t pt-4">
-            <p className="text-xs font-medium text-muted-foreground">Notes</p>
+            <p className="text-xs font-medium text-muted-foreground">Catatan</p>
             <p className="mt-1 text-sm whitespace-pre-line">{order.notes}</p>
           </CardContent>
         )}
@@ -459,7 +459,7 @@ export function OrderDetail({
             )}
             {order.tax_amount !== undefined && (
               <div>
-                <dt className="text-xs text-muted-foreground">Tax</dt>
+                <dt className="text-xs text-muted-foreground">Pajak</dt>
                 <dd className="text-sm font-medium">
                   {rupiah(order.tax_amount)}
                 </dd>
@@ -481,7 +481,7 @@ export function OrderDetail({
                   onClick={() => onRevise?.(order)}
                 >
                   <Pen aria-hidden data-icon="inline-start" />
-                  {order.status === "REJECTED" ? "Revise PO" : "Edit draft"}
+                  {order.status === "REJECTED" ? "Revisi PO" : "Ubah Draf"}
                 </Button>
               )}
               {canOrder && order.status === "DRAFT" && (
@@ -495,7 +495,7 @@ export function OrderDetail({
                   }
                 >
                   {save.isPending && <Spinner data-icon="inline-start" />}
-                  Submit
+                  Ajukan
                 </Button>
               )}
               {canApprove && order.status === "PENDING_APPROVAL" && (
@@ -514,7 +514,7 @@ export function OrderDetail({
                     ) : (
                       <Check aria-hidden data-icon="inline-start" />
                     )}
-                    Approve
+                    Setujui
                   </Button>
                   <Button
                     variant="destructive-outline"
@@ -522,7 +522,7 @@ export function OrderDetail({
                     onClick={() => setRejectOpen(true)}
                   >
                     <XCircle aria-hidden data-icon="inline-start" />
-                    Reject
+                    Tolak
                   </Button>
                 </>
               )}
@@ -531,9 +531,9 @@ export function OrderDetail({
                   order.status
                 ) && (
                   <ConfirmAction
-                    label="Cancel PO"
-                    title="Cancel purchase order?"
-                    description={`${order.po_number} will be marked as cancelled.`}
+                    label="Batalkan PO"
+                    title="Batalkan Purchase Order?"
+                    description={`${order.po_number} akan ditandai sebagai dibatalkan.`}
                     disabled={save.isPending}
                     onConfirm={() =>
                       save.mutateAsync({
@@ -550,7 +550,7 @@ export function OrderDetail({
         {!inbox && (
           <CardContent className="hidden border-t pt-8 print:grid print:grid-cols-2 print:gap-12">
             <div className="flex flex-col gap-12 text-sm">
-              <p className="text-xs text-muted-foreground">Prepared by</p>
+              <p className="text-xs text-muted-foreground">Disiapkan oleh</p>
               <div className="border-t pt-1.5">
                 <p className="font-medium">{order.creator_name ?? "Admin"}</p>
                 <p className="text-xs text-muted-foreground">
@@ -559,10 +559,10 @@ export function OrderDetail({
               </div>
             </div>
             <div className="flex flex-col gap-12 text-sm">
-              <p className="text-xs text-muted-foreground">Approved by</p>
+              <p className="text-xs text-muted-foreground">Disetujui oleh</p>
               <div className="border-t pt-1.5">
                 <p className="font-medium">
-                  {order.approver_name ?? "Pending approval"}
+                  {order.approver_name ?? "Menunggu persetujuan"}
                 </p>
                 {order.approved_at && (
                   <p className="text-xs text-muted-foreground">
@@ -579,19 +579,19 @@ export function OrderDetail({
         <div data-screen-only className="flex flex-col gap-4">
           <ErrorMessage error={save.error ?? download.error} />
           <Tabs defaultValue={active ? "receipts" : "audit"} className="gap-4">
-            <TabsList aria-label="Purchase order activity">
+            <TabsList aria-label="Aktivitas Purchase Order">
               {active && (
                 <>
                   <TabsTrigger value="receipts">
-                    Goods receipts ({receiptsCount})
+                    Penerimaan Barang ({receiptsCount})
                   </TabsTrigger>
                   <TabsTrigger value="invoices">
-                    Invoices &amp; payments ({invoicesCount})
+                    Invoice &amp; Pembayaran ({invoicesCount})
                   </TabsTrigger>
                 </>
               )}
               <TabsTrigger value="audit">
-                Audit trail ({auditCount})
+                Riwayat Aktivitas ({auditCount})
               </TabsTrigger>
             </TabsList>
             {active && (
@@ -600,14 +600,14 @@ export function OrderDetail({
                   <Card>
                     <CardHeader>
                       <CardTitle className="inline-flex items-center gap-1.5">
-                        Goods receipts
+                        Penerimaan barang (GR)
                         <InfoTooltip
-                          label="About goods receipts"
-                          text="Lightweight 3-way matching confirmation. Does not modify warehouse inventory in Phase 1."
+                          label="Tentang penerimaan barang"
+                          text="Konfirmasi 3-way matching untuk mencocokkan PO, barang diterima, dan invoice vendor."
                         />
                       </CardTitle>
                       <CardDescription>
-                        Delivery confirmations and Surat Jalan references.
+                        Konfirmasi penerimaan barang dan referensi Surat Jalan.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
@@ -641,8 +641,8 @@ export function OrderDetail({
                         </ul>
                       ) : (
                         <p className="text-sm text-muted-foreground">
-                          No goods receipts yet. Record partial or full delivery
-                          confirmation below.
+                          Belum ada penerimaan barang. Catat konfirmasi
+                          penerimaan sebagian atau lengkap di bawah.
                         </p>
                       )}
                       {canOrder && order.status !== "RECEIVED" && (
@@ -659,20 +659,21 @@ export function OrderDetail({
                   <Card>
                     <CardHeader>
                       <CardTitle className="inline-flex items-center gap-1.5">
-                        Invoices &amp; payments
+                        Invoice &amp; pembayaran
                         <InfoTooltip
-                          label="About invoicing and payment rules"
-                          text="Standard payments require full goods receipt. Cash/COD terms or Advance Payment (DP) are allowed on approved POs with full audit logging."
+                          label="Tentang aturan invoice dan pembayaran"
+                          text="Pembayaran reguler memerlukan barang diterima lengkap. Termin Tunai/COD atau Uang Muka (DP) diperbolehkan pada PO yang disetujui dengan pencatatan riwayat aktivitas."
                         />
                       </CardTitle>
                       <CardDescription>
-                        Vendor bills, due dates, and payment history.
+                        Tagihan vendor, tanggal jatuh tempo, dan riwayat
+                        pembayaran.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
                       {!order.invoices?.length && (
                         <p className="text-sm text-muted-foreground">
-                          No invoices recorded yet.
+                          Belum ada invoice yang tercatat.
                         </p>
                       )}
                       {order.invoices?.map((invoice) => {
@@ -705,7 +706,7 @@ export function OrderDetail({
                                         ? 2
                                         : invoiceDueBucket(invoice.due_date)
                                     }
-                                    label={`Due date ${tanggal(invoice.due_date)}`}
+                                    label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
                                   />
                                   <StatusBadge status={invoice.payment_status} />
                                 </CardDescription>
@@ -722,7 +723,7 @@ export function OrderDetail({
                                       })
                                     }
                                   >
-                                    Download attachment
+                                    Unduh lampiran
                                   </Button>
                                 </CardAction>
                               )}
@@ -732,7 +733,7 @@ export function OrderDetail({
                                 <dl className="grid grid-cols-3 gap-4 tabular-nums">
                                   <div>
                                     <dt className="text-xs text-muted-foreground">
-                                      Invoiced
+                                      Ditagihkan
                                     </dt>
                                     <dd className="font-semibold">
                                       {rupiah(invoice.total_amount)}
@@ -740,7 +741,7 @@ export function OrderDetail({
                                   </div>
                                   <div>
                                     <dt className="text-xs text-muted-foreground">
-                                      Paid ({paidPct}%)
+                                      Dibayar ({paidPct}%)
                                     </dt>
                                     <dd className="font-semibold">
                                       {rupiah(invoice.paid_amount)}
@@ -748,7 +749,7 @@ export function OrderDetail({
                                   </div>
                                   <div>
                                     <dt className="text-xs text-muted-foreground">
-                                      Remaining
+                                      Sisa tagihan
                                     </dt>
                                     <dd className="font-semibold text-primary">
                                       {rupiah(centsToDecimal(remainingCents))}
@@ -757,13 +758,13 @@ export function OrderDetail({
                                 </dl>
                                 <Progress
                                   value={paidPct}
-                                  aria-label={`Invoice ${invoice.invoice_number} payment progress`}
+                                  aria-label={`Progres pembayaran invoice ${invoice.invoice_number}`}
                                 />
                               </div>
                               {invoice.payments.length > 0 && (
                                 <div className="flex flex-col gap-2">
                                   <p className="text-xs font-medium text-muted-foreground">
-                                    Payment history
+                                    Riwayat pembayaran
                                   </p>
                                   {invoice.payments.map((payment) => (
                                     <div
@@ -786,7 +787,7 @@ export function OrderDetail({
                                         )}
                                         {payment.is_advance && (
                                           <Badge variant="warning">
-                                            Advance / DP
+                                            Uang Muka (DP)
                                           </Badge>
                                         )}
                                         {payment.reference_no && (
@@ -806,7 +807,7 @@ export function OrderDetail({
                                             })
                                           }
                                         >
-                                          Download proof
+                                          Unduh bukti
                                         </Button>
                                       )}
                                     </div>
@@ -841,9 +842,9 @@ export function OrderDetail({
             <TabsContent value="audit" keepMounted>
               <Card>
                 <CardHeader>
-                  <CardTitle>Audit trail</CardTitle>
+                  <CardTitle>Riwayat aktivitas</CardTitle>
                   <CardDescription>
-                    Status changes, approvals, and payment events.
+                    Perubahan status, persetujuan, dan catatan pembayaran.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -863,7 +864,7 @@ export function OrderDetail({
                             </span>
                             {entry.actor_name && (
                               <span className="text-muted-foreground">
-                                by {entry.actor_name}
+                                oleh {entry.actor_name}
                               </span>
                             )}
                           </div>
@@ -875,7 +876,7 @@ export function OrderDetail({
                     </ol>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      No audit entries recorded yet.
+                      Belum ada riwayat aktivitas tercatat.
                     </p>
                   )}
                 </CardContent>
@@ -905,7 +906,7 @@ export function OrderDetail({
             ) : (
               <Check aria-hidden data-icon="inline-start" />
             )}
-            Approve PO
+            Setujui PO
           </Button>
           <Button
             variant="destructive-outline"
@@ -914,7 +915,7 @@ export function OrderDetail({
             onClick={() => setRejectOpen(true)}
           >
             <XCircle aria-hidden data-icon="inline-start" />
-            Reject
+            Tolak
           </Button>
         </div>
       )}
@@ -922,18 +923,19 @@ export function OrderDetail({
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reject {order.po_number}</DialogTitle>
+            <DialogTitle>Tolak {order.po_number}</DialogTitle>
             <DialogDescription>
-              Add a short note so the unit admin knows what to fix.
+              Tambahkan catatan singkat agar admin unit tahu bagian yang perlu
+              diperbaiki.
             </DialogDescription>
           </DialogHeader>
           <Field>
-            <FieldLabel htmlFor="reject-reason">Rejection reason</FieldLabel>
+            <FieldLabel htmlFor="reject-reason">Alasan penolakan</FieldLabel>
             <Textarea
               id="reject-reason"
               rows={3}
               maxLength={1000}
-              placeholder="e.g. Unit price does not match current feed supplier quotation…"
+              placeholder="cth. Harga satuan tidak sesuai dengan penawaran vendor pakan terbaru…"
               value={rejectReason}
               onChange={(event) => setRejectReason(event.target.value)}
             />
@@ -946,7 +948,7 @@ export function OrderDetail({
               onClick={submitReject}
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Rejecting…" : "Confirm rejection"}
+              {save.isPending ? "Menolak…" : "Konfirmasi Penolakan"}
             </Button>
           </DialogFooter>
         </DialogContent>

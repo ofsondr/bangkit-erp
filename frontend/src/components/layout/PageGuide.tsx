@@ -28,235 +28,235 @@ type GuideEntry = {
 
 const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
   aging: {
-    title: "AP Aging Dashboard Guide",
+    title: "Panduan Dashboard AP Aging",
     audience: "Owner & Finance Holding",
     summary:
-      "Monitor unpaid and partially paid vendor invoices across all four Bangkit Corp entities, grouped by due date urgency.",
+      "Pantau tagihan vendor yang belum lunas atau dibayar sebagian di keempat entitas Bangkit Corp, dikelompokkan berdasarkan prioritas jatuh tempo.",
     steps: [
-      "Review any Purchase Orders awaiting your approval in the top widget and click Review or Approve.",
-      "Switch between Real Cash Out (external vendors) and Intercompany (internal group billing) using the top tabs.",
-      "Filter by All business units or narrow down to one specific PT, then use Export CSV or Copy WA for reporting.",
-      "Inspect monthly spend per PT and top external vendors in the summary charts below the open invoices table.",
+      "Tinjau Purchase Order yang menunggu persetujuan di panel atas, lalu klik Tinjau atau Setujui.",
+      "Ganti tampilan antara Real Cash Out (vendor eksternal) dan Intercompany (tagihan internal grup) lewat tab di bagian atas.",
+      "Pilih Semua PT atau fokus ke satu PT tertentu, lalu gunakan Ekspor CSV atau Salin WA untuk pelaporan.",
+      "Cek belanja bulanan per PT dan 5 vendor eksternal terbesar pada grafik ringkasan di bawah tabel tagihan terbuka.",
     ],
     tips: [
-      "Real Cash Out excludes internal group transfers so you always see true cash leaving the group.",
-      "Due dates are calculated automatically from each invoice date plus the PO payment terms (TOP).",
+      "Real Cash Out memisahkan transaksi internal grup agar Anda selalu melihat arus kas keluar sebenarnya.",
+      "Tanggal jatuh tempo dihitung otomatis dari tanggal invoice ditambah termin pembayaran (TOP) pada PO.",
     ],
   },
   arAging: {
-    title: "AR Aging Dashboard Guide",
-    audience: "Owner, Finance Holding & Unit Teams",
+    title: "Panduan Dashboard AR Aging",
+    audience: "Owner, Finance Holding & Tim Unit",
     summary:
-      "Track unpaid customer invoices for the active PT grouped into Current, 1–30, 31–60, and >60 days overdue buckets.",
+      "Pantau tagihan pelanggan yang belum lunas untuk PT aktif dalam kelompok Belum JT, 1–30 hari, 31–60 hari, dan >60 hari lewat jatuh tempo.",
     steps: [
-      "Select the PT you want to review in the top Business unit switcher.",
-      "Inspect total outstanding AR and bucket percentages in the top summary cards and chart.",
-      "Review open AR invoices sorted by due date below, click Receipt to log a customer payment, or click any row to open its Sales Order.",
+      "Pilih PT yang ingin diperiksa melalui pemilih PT Aktif di kanan atas.",
+      "Lihat total sisa piutang dan persentase tiap kelompok jatuh tempo pada kartu ringkasan dan grafik.",
+      "Tinjau daftar invoice AR terbuka yang diurutkan dari jatuh tempo terdekat, klik Catat Pembayaran untuk mencatat uang masuk, atau klik baris untuk membuka Sales Order terkait.",
     ],
     tips: [
-      "AR Aging always reflects the currently selected Active PT.",
-      "Once an AR invoice is paid in full, it automatically clears from AR Aging.",
+      "AR Aging selalu menampilkan data sesuai PT Aktif yang sedang dipilih.",
+      "Begitu invoice AR lunas sepenuhnya, data akan otomatis hilang dari daftar AR Aging.",
     ],
   },
   closing: {
-    title: "Monthly Closing Guide",
-    audience: "Owner, Finance Holding & Unit Teams",
+    title: "Panduan Closing Bulanan",
+    audience: "Owner, Finance Holding & Tim Unit",
     summary:
-      "Review monthly AR and AP gross debit/credit activity for the active PT using temporary POC account mappings.",
+      "Tinjau ringkasan aktivitas debit/kredit bruto AR dan AP bulanan untuk PT aktif menggunakan pemetaan akun sementara POC.",
     steps: [
-      "Select the active PT in the top Business unit switcher and pick the target month (YYYY-MM).",
-      "Inspect the four KPI summary cards and period totals table grouped by AR Invoice, AR Receipt, AP Invoice, and AP Payment.",
-      "Click any summary card or use the filters to narrow down document-level entries below.",
+      "Pilih PT aktif melalui pemilih PT di kanan atas lalu pilih bulan dan tahun periode laporan.",
+      "Periksa empat kartu ringkasan KPI dan tabel total periode berdasarkan Invoice AR, Penerimaan AR, Invoice AP, dan Pembayaran AP.",
+      "Klik kartu ringkasan atau gunakan filter untuk menyaring daftar entri per dokumen di bawahnya.",
     ],
     tips: [
-      "SALES_GROSS and PURCHASES_GROSS are temporary gross POC mappings computed from saved documents.",
-      "Opening balances, separate tax/VAT, COGS/HPP, bank reconciliation, permanent GL posting, and period locks are outside this POC.",
+      "SALES_GROSS dan PURCHASES_GROSS adalah pemetaan bruto sementara untuk POC yang dihitung langsung dari dokumen tersimpan.",
+      "Saldo awal, pemisahan PPN/pajak, HPP/COGS, rekonsiliasi bank, posting GL permanen, dan kunci periode belum termasuk dalam POC ini.",
     ],
   },
   inventory: {
-    title: "Inventory & Stock Guide",
-    audience: "Admin Unit, Owner, Admin & View-Only Roles",
+    title: "Panduan Inventaris & Stok",
+    audience: "Admin Unit, Owner, Admin & Akses Lihat-Saja",
     summary:
-      "Track real-time stock balances per site and warehouse, audit signed stock movements, and execute direct stock transfers.",
+      "Pantau saldo stok real-time per site dan gudang, telusuri riwayat mutasi bertanda (+/-), dan lakukan transfer stok langsung.",
     steps: [
-      "Review real-time balances in the Stock balances tab, filter by site, warehouse, or negative balances, and verify available quantities.",
-      "Switch to Movement history to trace PO receipts, SO deliveries, returns, and stock transfers with signed quantities.",
-      "Click Transfer stock (or Transfer on any positive balance row) to move stock within the active PT or across PTs (Owner/Admin).",
+      "Periksa saldo real-time di tab Saldo Stok, saring menurut site, gudang, atau saldo negatif, lalu pastikan jumlah tersedia.",
+      "Buka tab Riwayat Mutasi untuk melacak penerimaan PO, pengiriman SO, retur, dan transfer stok beserta tanda masuk/keluar.",
+      "Klik Transfer Stok (atau tombol Transfer pada baris stok positif) untuk memindahkan stok di dalam PT aktif atau antar-PT (khusus Owner/Admin).",
     ],
     tips: [
-      "Admin Unit accounts can transfer stock between sites/warehouses within their active PT; cross-PT transfers require Owner or Admin access.",
-      "Negative balances appear honestly when Sales Order deliveries are recorded before opening stock or Purchase Order receipts.",
-      "Each transfer carries a unique UUID reference so retrying the same request never duplicates the movement.",
+      "Akun Admin Unit dapat mentransfer stok antar-site/gudang dalam PT aktif; transfer lintas PT memerlukan akses Owner atau Admin.",
+      "Saldo negatif ditampilkan apa adanya jika pengiriman Sales Order dicatat sebelum stok awal atau penerimaan PO masuk.",
+      "Setiap transfer membawa referensi UUID unik sehingga pengiriman ulang tidak akan menggandakan mutasi.",
     ],
   },
   orders: {
-    title: "Purchase Order Guide",
+    title: "Panduan Purchase Order",
     audience: "Admin Unit, Approver, Finance & Owner",
     summary:
-      "Create official external or intercompany Purchase Orders, run approval steps, print PT-branded PDFs, and track receipts, invoices, and payments.",
+      "Buat Purchase Order eksternal maupun intercompany, jalankan persetujuan, cetak PDF ber-kop PT, serta pantau penerimaan barang, invoice, dan pembayaran.",
     steps: [
-      "Select the active PT in the top Business unit switcher before creating or reviewing documents.",
-      "Create a new PO or click Duplicate on an existing PO for repeat orders. Pick an Approved PR to auto-fill line items.",
-      "Submit drafts for approval. Rejected POs show the rejection reason and can be updated via Revise & resubmit.",
-      "Once approved, use Print PDF for a PT-branded copy or Export CSV to download filtered PO lists.",
-      "Record Goods Receipts, Invoices, and Payments below the PO. Cash/COD terms or Advance Payment (DP) can be settled before full receipt with audit logging.",
+      "Pastikan PT Aktif di kanan atas sudah benar sebelum membuat atau memeriksa dokumen.",
+      "Klik Buat PO baru, atau klik Duplikat pada PO lama untuk pesanan berulang. Pilih PR yang sudah disetujui untuk mengisi daftar item secara otomatis.",
+      "Ajukan draf untuk persetujuan. PO yang ditolak menampilkan alasan penolakan dan bisa diperbaiki lewat Revisi & Ajukan Ulang.",
+      "Setelah disetujui, gunakan Cetak PDF untuk salinan resmi ber-kop PT atau Ekspor CSV untuk mengunduh daftar PO.",
+      "Catat Penerimaan Barang (GR), Invoice, dan Pembayaran di bagian bawah PO. Termin Tunai/COD atau Uang Muka (DP) bisa dibayarkan sebelum barang diterima lengkap dengan catatan riwayat aktivitas.",
     ],
     tips: [
-      "Only PT Bangkit Mitra Unggas (Distribution) can issue intercompany POs to PT Bangkit Setia Sentosa Primatama, PT Gemilang Setia Sejahtera, or PT Mustika Mitra Mandiri.",
-      "Each PT keeps its own independent PO numbering format and reset period.",
+      "Hanya PT Bangkit Mitra Unggas (Distribusi) yang dapat membuat PO intercompany ke PT Bangkit Setia Sentosa Primatama, PT Gemilang Setia Sejahtera, atau PT Mustika Mitra Mandiri.",
+      "Setiap PT memiliki format penomoran PO dan periode reset nomor masing-masing.",
     ],
   },
   requests: {
-    title: "Purchase Request Guide",
+    title: "Panduan Purchase Request",
     audience: "Admin Unit & Approver",
     summary:
-      "Capture internal farm or RPA purchasing requests before issuing a formal Purchase Order. Optional for urgent direct POs.",
+      "Catat permintaan pembelian internal dari farm atau RPA sebelum menerbitkan Purchase Order resmi. Bersifat opsional untuk PO mendesak.",
     steps: [
-      "Click New request, select the requested date, add item quantities and units (Sak, Kg, Box, Ekor, Pcs, Trip), and save as draft.",
-      "Click Open on any request row to inspect the requested items and notes before taking action.",
-      "Submit the draft so the unit Approver can review and Approve or Reject it.",
-      "Once approved, the request appears in the Request reference dropdown when creating a new Purchase Order and auto-fills its line items.",
+      "Klik Buat PR, pilih tanggal permintaan, tambahkan item beserta jumlah dan satuannya (Sak, Kg, Box, Ekor, Pcs, Trip), lalu simpan sebagai draf.",
+      "Klik Buka pada baris PR untuk melihat detail item dan catatan sebelum mengambil tindakan.",
+      "Ajukan draf agar Approver unit dapat meninjau lalu menyetujui atau menolak.",
+      "Setelah disetujui, PR akan muncul di pilihan Referensi PR saat membuat PO baru dan mengisi daftar item secara otomatis.",
     ],
     tips: [
-      "Converting an approved PR into a PO automatically marks the PR status as Converted to PO so it cannot be ordered twice.",
+      "Mengonversi PR yang disetujui ke PO akan otomatis mengubah status PR menjadi Dikonversi ke PO agar tidak dipesan dua kali.",
     ],
   },
   inbox: {
-    title: "Intercompany Inbox Guide",
+    title: "Panduan Inbox Intercompany",
     audience:
       "PT Bangkit Setia Sentosa Primatama, PT Gemilang Setia Sejahtera & PT Mustika Mitra Mandiri",
     summary:
-      "Displays approved intercompany Purchase Orders sent by PT Bangkit Mitra Unggas to the active production entity, with one-click conversion into a Sales Order.",
+      "Menampilkan Purchase Order intercompany yang sudah disetujui dari PT Bangkit Mitra Unggas ke PT produksi aktif, lengkap dengan konversi langsung ke Sales Order.",
     steps: [
-      "Select one of the principal production PTs in the top Business unit switcher.",
-      "Browse incoming approved orders from PT Bangkit Mitra Unggas in the table.",
-      "Click Open to inspect line items, or click Convert to SO to create the matching Sales Order in this PT.",
+      "Pilih salah satu PT produksi prinsipal pada pemilih PT Aktif di kanan atas.",
+      "Lihat daftar pesanan masuk yang sudah disetujui dari PT Bangkit Mitra Unggas di tabel.",
+      "Klik Buka untuk memeriksa rincian item, atau klik Konversi ke SO untuk membuat Sales Order di PT ini.",
     ],
     tips: [
-      "Converting an intercompany PO automatically registers the buyer PT as an intercompany customer and copies all line items and tax.",
-      "Each intercompany PO can only be converted once.",
+      "Konversi PO intercompany otomatis mendaftarkan PT pembeli sebagai pelanggan intercompany serta menyalin seluruh item dan pajak.",
+      "Setiap PO intercompany hanya bisa dikonversi satu kali.",
     ],
   },
   customers: {
-    title: "Customers Guide",
+    title: "Panduan Daftar Pelanggan",
     audience: "Admin Unit & Owner/Admin",
     summary:
-      "Maintain customer records scoped per PT for Order to Cash transactions.",
+      "Kelola data pelanggan untuk tiap PT dalam transaksi Order to Cash.",
     steps: [
-      "Select the active PT in the top Business unit switcher.",
-      "Click New customer to register an external buyer for the active PT.",
-      "Use the channel filter to distinguish external buyers from intercompany PT customers.",
+      "Pilih PT Aktif melalui pemilih di kanan atas.",
+      "Klik Pelanggan Baru untuk mendaftarkan pembeli eksternal di PT aktif.",
+      "Gunakan filter kanal untuk memisahkan pembeli eksternal dan pelanggan intercompany.",
     ],
     tips: [
-      "Intercompany customers are registered automatically when you convert an incoming intercompany PO into a Sales Order.",
+      "Pelanggan intercompany terdaftar otomatis saat Anda mengonversi PO intercompany masuk menjadi Sales Order.",
     ],
   },
   salesOrders: {
-    title: "Sales Orders Guide",
+    title: "Panduan Sales Order",
     audience: "Admin Unit, Finance Holding & Owner/Admin",
     summary:
-      "Create external Sales Orders, convert approved intercompany POs, and drive the full Order to Cash lifecycle from Delivery to Payment Receipt.",
+      "Buat Sales Order eksternal, konversi PO intercompany yang disetujui, dan jalankan seluruh alur Order to Cash dari Pengiriman hingga Penerimaan Pembayaran.",
     steps: [
-      "Click New sales order to create an external sale, or Convert PO to turn an approved intercompany PO into an SO.",
-      "Open any Sales Order to record its Delivery Order (DO).",
-      "From a delivered SO, either Issue AR invoice or Record return (before invoice).",
-      "Once invoiced, record partial or full Payment Receipts until the invoice is Paid.",
+      "Klik Buat Sales Order untuk penjualan eksternal, atau Konversi PO untuk mengubah PO intercompany yang disetujui menjadi SO.",
+      "Buka detail Sales Order untuk mencatat Pengiriman (DO).",
+      "Dari SO yang sudah dikirim, lanjutkan dengan Terbitkan Invoice AR atau Catat Retur (sebelum invoice).",
+      "Setelah invoice terbit, catat Penerimaan Pembayaran secara bertahap maupun penuh hingga statusnya Lunas.",
     ],
     tips: [
-      "Manual Sales Orders accept external customers only.",
-      "Document numbers (SO, DO, RT, AR, RC) are generated automatically using each PT's numbering format.",
+      "Sales Order manual hanya menerima pelanggan eksternal.",
+      "Nomor dokumen (SO, DO, RT, AR, RC) dibuat otomatis mengikuti format penomoran masing-masing PT.",
     ],
   },
   deliveries: {
-    title: "Deliveries & Returns Guide",
+    title: "Panduan Pengiriman & Retur",
     audience: "Admin Unit, Finance Holding & Owner/Admin",
     summary:
-      "Manage Delivery Orders (DO) and full pre-invoice sales returns (RT) for the active PT.",
+      "Kelola Surat Jalan / Delivery Order (DO) dan retur penjualan penuh sebelum invoice (RT) untuk PT aktif.",
     steps: [
-      "Click Record delivery to issue a DO for any open Sales Order.",
-      "For deliveries marked Pending invoice, click Invoice to create an AR invoice or Return to record a full return before invoicing.",
-      "Switch to the Returns before invoice tab to review all recorded sales returns and their reasons.",
+      "Klik Catat Pengiriman untuk menerbitkan DO bagi Sales Order yang masih terbuka.",
+      "Pada pengiriman berstatus Belum Ditagih, klik Terbitkan Invoice untuk membuat invoice AR atau Retur untuk mencatat pengembalian penuh sebelum penagihan.",
+      "Buka tab Retur Sebelum Invoice (RT) untuk melihat seluruh retur penjualan beserta alasannya.",
     ],
     tips: [
-      "Returns are only permitted before an AR invoice is issued, and permanently prevent invoicing that delivery.",
+      "Retur hanya diperbolehkan sebelum invoice AR diterbitkan dan otomatis menutup jalur penagihan untuk pengiriman tersebut.",
     ],
   },
   salesInvoices: {
-    title: "AR Invoices Guide",
+    title: "Panduan Invoice AR",
     audience: "Admin Unit, Finance Holding & Owner/Admin",
     summary:
-      "Issue Accounts Receivable invoices from completed deliveries, monitor due dates, and track settlement progress.",
+      "Terbitkan invoice piutang (AR) dari pengiriman yang selesai, pantau tanggal jatuh tempo, dan lacak progres pelunasan.",
     steps: [
-      "Click Issue AR invoice to bill any delivered (and unreturned) Sales Order.",
-      "Filter by Unpaid, Partially paid, or Paid to focus on open receivables.",
-      "Click Receipt on any open invoice to record an incoming customer payment.",
+      "Klik Terbitkan Invoice AR untuk menagih Sales Order yang sudah dikirim dan tidak diretur.",
+      "Gunakan filter Belum Dibayar, Dibayar Sebagian, atau Lunas untuk memfokuskan penagihan.",
+      "Klik Catat Pembayaran pada invoice yang masih terbuka untuk mencatat uang masuk dari pelanggan.",
     ],
     tips: [
-      "Invoice total automatically matches the linked Sales Order total.",
-      "Due date must be on or after the invoice date.",
+      "Nilai total invoice otomatis mengikuti total Sales Order terkait.",
+      "Tanggal jatuh tempo tidak boleh lebih awal dari tanggal invoice.",
     ],
   },
   paymentReceipts: {
-    title: "Payment Receipts Guide",
+    title: "Panduan Penerimaan Pembayaran",
     audience: "Admin Unit, Finance Holding & Owner/Admin",
     summary:
-      "Track all incoming customer payment receipts (RC) applied to Accounts Receivable invoices.",
+      "Pantau seluruh bukti penerimaan pembayaran pelanggan (RC) yang dialokasikan ke invoice AR.",
     steps: [
-      "Click Record receipt to log a partial or full payment against an open AR invoice.",
-      "Use Fill remaining in the dialog to quickly settle the full outstanding balance.",
-      "Click any row to open the linked Sales Order and full collection progress.",
+      "Klik Catat Pembayaran untuk mencatat pembayaran sebagian atau pelunasan atas invoice AR yang masih terbuka.",
+      "Gunakan tombol Isi sisa tagihan di dialog untuk langsung mengisi seluruh sisa yang belum dibayar.",
+      "Klik baris mana saja untuk membuka Sales Order terkait beserta progres penagihannya.",
     ],
     tips: [
-      "Payment date must be on or after the invoice date, and total receipts cannot exceed the invoice total.",
+      "Tanggal pembayaran harus sama dengan atau setelah tanggal invoice, dan total pembayaran tidak boleh melebihi nilai invoice.",
     ],
   },
   archive: {
-    title: "Legacy PO Archive Guide",
+    title: "Panduan Arsip PO Lama",
     audience: "Owner & Finance Holding",
     summary:
-      "Read-only historical lookup for closed Purchase Orders imported from the previous Excel/Macro workflow.",
+      "Pencarian riwayat baca-saja untuk Purchase Order tertutup yang diimpor dari sistem Excel/Macro sebelumnya.",
     steps: [
-      "Type a legacy PO number or vendor name in the search box and press Search.",
-      "Download Template CSV and click Import CSV to migrate closed historical Excel/Macro orders cleanly at cut-off.",
+      "Ketik nomor PO lama atau nama vendor pada kolom pencarian, lalu tekan Cari.",
+      "Unduh Templat CSV dan klik Impor CSV untuk memigrasikan riwayat PO lama secara rapi saat cut-off.",
     ],
     tips: [
-      "Legacy records are stored in an isolated archive table and never affect active AP Aging or new PO numbering.",
-      "Open POs from cut-off are entered as active POs with their old number stored in Legacy PO number.",
+      "Data arsip disimpan di tabel terpisah dan tidak memengaruhi AP Aging aktif maupun penomoran PO baru.",
+      "PO yang masih berjalan saat cut-off dicatat sebagai PO aktif dengan nomor lamanya diisi di kolom Nomor PO lama.",
     ],
   },
   leads: {
-    title: "Leads Inbox Guide",
+    title: "Panduan Leads Komersial",
     audience: "Owner & Finance Holding",
     summary:
-      "Review incoming B2B commercial inquiries received through the public lead intake API.",
+      "Tinjau permintaan penawaran B2B yang masuk melalui API formulir leads publik.",
     steps: [
-      "Filter inquiries by product interest (Live Bird, SBB, SBL, Other) or search by buyer name, company, or email.",
-      "Review the buyer contact details and volume request to follow up via PT Bangkit Mitra Unggas sales.",
+      "Filter permintaan berdasarkan produk yang diminati (Live Bird, SBB, SBL, Lainnya) atau cari nama pembeli, perusahaan, maupun email.",
+      "Periksa detail kontak dan kebutuhan volume pembeli untuk ditindaklanjuti tim penjualan PT Bangkit Mitra Unggas.",
     ],
     tips: [
-      "External websites and landing pages can submit inquiries directly to POST /api/v1/leads.",
+      "Website eksternal dan landing page dapat mengirim permintaan langsung ke endpoint POST /api/v1/leads.",
     ],
   },
   master: {
-    title: "Master Data & User Management Guide",
+    title: "Panduan Master Data & Pengguna",
     audience: "Admin Unit, Finance Holding & Owner/Admin",
     summary:
-      "Maintain shared suppliers, poultry items, payment terms, PT legal profiles, and user roles directly in the ERP.",
+      "Kelola data vendor, katalog item unggas, termin pembayaran, profil legal PT, dan akun pengguna langsung dari ERP.",
     steps: [
-      "Add or update external vendors in the Vendors tab. Internal PT vendors are protected from accidental deletion or linkage edits.",
-      "Manage SKUs, categories, and default units (Sak, Kg, Box, Ekor, Pcs, Trip) in Items & UoM.",
-      "Update PT letterhead addresses, NPWP, logos, and PO approval steps in Business units (Owner/Admin).",
-      "Create accounts, assign PT scopes, toggle active status, or reset passwords in Users & roles (Owner/Admin).",
+      "Tambah atau perbarui vendor eksternal di tab Vendor. Vendor internal PT dilindungi agar tidak terhapus atau terputus relasinya.",
+      "Atur SKU, kategori, dan satuan default (Sak, Kg, Box, Ekor, Pcs, Trip) di tab Item & Satuan.",
+      "Perbarui alamat kop surat, NPWP, logo, dan jumlah tahap persetujuan PO di tab Unit Bisnis (Owner/Admin).",
+      "Buat akun, atur cakupan PT, aktif/nonaktifkan akses, atau reset kata sandi di tab Pengguna & Peran (Owner/Admin).",
     ],
     tips: [
-      "Deactivating a vendor or item hides it from new PO drafts while preserving historical transaction records.",
+      "Menonaktifkan vendor atau item akan menyembunyikannya dari draf PO baru tanpa menghapus riwayat transaksi lama.",
     ],
   },
 }
 
 export function InfoTooltip({
   text,
-  label = "More information",
+  label = "Informasi selengkapnya",
 }: {
   text: string
   label?: string
@@ -301,9 +301,9 @@ export function PageGuide({ page }: { page: Page }) {
           }
         >
           <HelpCircle aria-hidden data-icon="inline-start" />
-          Guide
+          Panduan
         </TooltipTrigger>
-        <TooltipContent>Open step-by-step guide for this page</TooltipContent>
+        <TooltipContent>Buka panduan langkah demi langkah halaman ini</TooltipContent>
       </Tooltip>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
@@ -316,7 +316,7 @@ export function PageGuide({ page }: { page: Page }) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Step-by-step
+              Langkah demi langkah
             </h3>
             <ol className="flex flex-col gap-2 text-sm">
               {guide.steps.map((step, index) => (
@@ -332,7 +332,7 @@ export function PageGuide({ page }: { page: Page }) {
           <Separator />
           <div className="flex flex-col gap-1.5">
             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Key rules &amp; tips
+              Aturan &amp; catatan penting
             </h3>
             <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm text-muted-foreground">
               {guide.tips.map((tip) => (

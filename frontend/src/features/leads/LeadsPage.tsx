@@ -50,7 +50,7 @@ type Lead = {
 const columns: ColumnDef<Lead>[] = [
   {
     id: "buyer",
-    header: "Buyer",
+    header: "Calon Pembeli",
     cell: ({ row }) => (
       <div className="flex flex-col">
         <span className="font-medium">{row.original.name}</span>
@@ -64,7 +64,7 @@ const columns: ColumnDef<Lead>[] = [
   },
   {
     id: "product",
-    header: "Product",
+    header: "Produk",
     cell: ({ row }) => (
       <Badge variant="secondary">
         {productLabels[row.original.product] ?? row.original.product}
@@ -73,7 +73,7 @@ const columns: ColumnDef<Lead>[] = [
   },
   {
     id: "contact",
-    header: "Contact",
+    header: "Kontak",
     cell: ({ row }) => (
       <div className="flex flex-col text-xs">
         <a
@@ -90,7 +90,7 @@ const columns: ColumnDef<Lead>[] = [
   },
   {
     accessorKey: "message",
-    header: "Inquiry",
+    header: "Pesan / Kebutuhan",
     cell: ({ row }) => (
       <p className="max-w-md text-sm whitespace-normal">
         {row.original.message}
@@ -99,7 +99,7 @@ const columns: ColumnDef<Lead>[] = [
   },
   {
     id: "received",
-    header: "Received",
+    header: "Diterima",
     cell: ({ row }) => (
       <span className="text-xs text-muted-foreground tabular-nums">
         {tanggalWaktu(row.original.created_at)}
@@ -131,11 +131,11 @@ export function LeadsPage() {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Commercial inquiries</CardTitle>
+            <CardTitle>Permintaan penawaran komersial</CardTitle>
             <CardDescription>
               {query.data
-                ? `${query.data.meta.total.toLocaleString("en-US")} incoming inquiries`
-                : "Incoming B2B buyer inquiries"}
+                ? `${query.data.meta.total.toLocaleString("id-ID")} permintaan masuk`
+                : "Permintaan penawaran B2B yang masuk"}
             </CardDescription>
           </div>
           <CardAction>
@@ -148,15 +148,15 @@ export function LeadsPage() {
               }}
             >
               <OptionSelect
-                label="Filter by product"
+                label="Filter berdasarkan produk"
                 className="w-36"
                 value={product}
                 options={[
-                  { value: "all", label: "All products" },
+                  { value: "all", label: "Semua produk" },
                   { value: "LIVE_BIRD", label: "Live Bird" },
                   { value: "SBB", label: "SBB" },
                   { value: "SBL", label: "SBL" },
-                  { value: "OTHER", label: "Other" },
+                  { value: "OTHER", label: "Lainnya" },
                 ]}
                 onChange={(value) => {
                   setProduct(value || "all")
@@ -166,9 +166,9 @@ export function LeadsPage() {
               <InputGroup className="w-56">
                 <InputGroupInput
                   type="search"
-                  aria-label="Search buyer, company, or email"
+                  aria-label="Cari pembeli, perusahaan, atau email"
                   maxLength={100}
-                  placeholder="Search buyer or company…"
+                  placeholder="Cari pembeli atau perusahaan…"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                 />
@@ -176,7 +176,7 @@ export function LeadsPage() {
                   <InputGroupButton
                     type="submit"
                     size="icon-xs"
-                    aria-label="Search"
+                    aria-label="Cari"
                   >
                     <Search aria-hidden />
                   </InputGroupButton>
@@ -195,7 +195,7 @@ export function LeadsPage() {
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Clear
+                  Hapus
                 </Button>
               )}
               <Tooltip>
@@ -207,7 +207,7 @@ export function LeadsPage() {
                       variant="outline"
                       disabled={query.isFetching}
                       onClick={() => void query.refetch()}
-                      aria-label="Refresh leads"
+                      aria-label="Muat ulang leads"
                     />
                   }
                 >
@@ -216,7 +216,7 @@ export function LeadsPage() {
                     className={cn(query.isFetching && "animate-spin")}
                   />
                 </TooltipTrigger>
-                <TooltipContent>Refresh inquiries</TooltipContent>
+                <TooltipContent>Muat ulang permintaan</TooltipContent>
               </Tooltip>
             </form>
           </CardAction>
@@ -230,8 +230,12 @@ export function LeadsPage() {
           {query.data?.data.length === 0 && (
             <EmptyState
               icon={Envelope}
-              title={hasFilter ? "No matching inquiries" : "No inquiries yet"}
-              description="Incoming B2B leads submitted to POST /api/v1/leads appear here."
+              title={
+                hasFilter
+                  ? "Tidak ada permintaan yang cocok"
+                  : "Belum ada permintaan masuk"
+              }
+              description="Permintaan B2B yang dikirim ke POST /api/v1/leads akan muncul di sini."
               action={
                 hasFilter ? (
                   <Button
@@ -243,7 +247,7 @@ export function LeadsPage() {
                       setPage(1)
                     }}
                   >
-                    Reset filters
+                    Reset filter
                   </Button>
                 ) : undefined
               }

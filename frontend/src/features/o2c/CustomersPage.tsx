@@ -128,7 +128,7 @@ export function CustomersPage({
   const columns: ColumnDef<Customer>[] = [
     {
       accessorKey: "name",
-      header: "Customer",
+      header: "Pelanggan",
       cell: ({ row }) => {
         const linked = row.original.linked_business_unit_id
           ? unitById.get(row.original.linked_business_unit_id)
@@ -138,7 +138,7 @@ export function CustomersPage({
             <span className="font-semibold">{row.original.name}</span>
             {linked && (
               <span className="text-xs text-muted-foreground">
-                Linked PT: {linked.code} - {linked.name}
+                PT Terkait: {linked.code} - {linked.name}
               </span>
             )}
           </div>
@@ -147,29 +147,29 @@ export function CustomersPage({
     },
     {
       id: "type",
-      header: "Channel",
+      header: "Kanal",
       cell: ({ row }) =>
         row.original.linked_business_unit_id !== null ? (
           <Badge variant="intercompany">Intercompany</Badge>
         ) : (
-          <Badge variant="outline">External</Badge>
+          <Badge variant="outline">Eksternal</Badge>
         ),
     },
     {
       id: "orders",
-      header: () => <div className="text-right">Sales Orders</div>,
+      header: () => <div className="text-right">Sales Order</div>,
       cell: ({ row }) => {
         const stat = statsByCustomer.get(row.original.id)
         return (
           <div className="text-right tabular-nums">
-            {stat ? stat.count.toLocaleString("en-US") : "0"}
+            {stat ? stat.count.toLocaleString("id-ID") : "0"}
           </div>
         )
       },
     },
     {
       id: "volume",
-      header: () => <div className="text-right">Sales volume</div>,
+      header: () => <div className="text-right">Nilai Penjualan</div>,
       cell: ({ row }) => {
         const stat = statsByCustomer.get(row.original.id)
         return (
@@ -181,7 +181,7 @@ export function CustomersPage({
     },
     {
       id: "created_at",
-      header: "Added",
+      header: "Ditambahkan",
       cell: ({ row }) =>
         typeof row.original.created_at === "string"
           ? tanggal(row.original.created_at.slice(0, 10))
@@ -189,7 +189,7 @@ export function CustomersPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => {
         const stat = statsByCustomer.get(row.original.id)
         if (!stat) return null
@@ -200,7 +200,7 @@ export function CustomersPage({
               size="sm"
               onClick={() => onOpenSalesOrder(stat.latestOrderId)}
             >
-              Latest SO <ArrowUpRight aria-hidden data-icon="inline-end" />
+              SO Terbaru <ArrowUpRight aria-hidden data-icon="inline-end" />
             </Button>
           </div>
         )
@@ -213,28 +213,28 @@ export function CustomersPage({
       <ErrorMessage error={query.error} />
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
-          label="Total customers"
-          value={channelSummary.total.toLocaleString("en-US")}
+          label="Total pelanggan"
+          value={channelSummary.total.toLocaleString("id-ID")}
         />
         <MetricCard
-          label="External buyers"
-          value={channelSummary.external.toLocaleString("en-US")}
+          label="Pembeli eksternal"
+          value={channelSummary.external.toLocaleString("id-ID")}
           tone="primary"
         />
         <MetricCard
-          label="Intercompany PTs"
-          value={channelSummary.intercompany.toLocaleString("en-US")}
+          label="PT Intercompany"
+          value={channelSummary.intercompany.toLocaleString("id-ID")}
         />
       </div>
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Customers</CardTitle>
+            <CardTitle>Daftar pelanggan</CardTitle>
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "customer" : "customers"}`
-                : "Customers for the active business unit"}
+                ? `${meta.total.toLocaleString("id-ID")} pelanggan`
+                : "Pelanggan untuk PT aktif"}
             </CardDescription>
           </div>
           <CardAction>
@@ -242,8 +242,8 @@ export function CustomersPage({
               <InputGroup className="w-56">
                 <InputGroupInput
                   type="search"
-                  aria-label="Search customer name"
-                  placeholder="Search customer…"
+                  aria-label="Cari nama pelanggan"
+                  placeholder="Cari pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -252,12 +252,12 @@ export function CustomersPage({
                 </InputGroupAddon>
               </InputGroup>
               <OptionSelect
-                label="Filter by channel"
+                label="Filter berdasarkan kanal"
                 className="w-40"
                 value={typeFilter}
                 options={[
-                  { value: "all", label: "All channels" },
-                  { value: "external", label: "External" },
+                  { value: "all", label: "Semua kanal" },
+                  { value: "external", label: "Eksternal" },
                   { value: "intercompany", label: "Intercompany" },
                 ]}
                 onChange={(value) => setTypeFilter(value || "all")}
@@ -273,7 +273,7 @@ export function CustomersPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Clear
+                  Hapus
                 </Button>
               )}
               <Tooltip>
@@ -284,7 +284,7 @@ export function CustomersPage({
                       variant="outline"
                       disabled={query.isFetching}
                       onClick={() => void query.refetch()}
-                      aria-label="Refresh customers"
+                      aria-label="Muat ulang daftar pelanggan"
                     />
                   }
                 >
@@ -293,12 +293,12 @@ export function CustomersPage({
                     className={cn(query.isFetching && "animate-spin")}
                   />
                 </TooltipTrigger>
-                <TooltipContent>Refresh customers</TooltipContent>
+                <TooltipContent>Muat ulang pelanggan</TooltipContent>
               </Tooltip>
               {canCreate && (
                 <Button onClick={() => setCreateOpen(true)}>
                   <Plus aria-hidden data-icon="inline-start" />
-                  New customer
+                  Pelanggan Baru
                 </Button>
               )}
             </div>
@@ -313,11 +313,15 @@ export function CustomersPage({
           {!query.isPending && rows.length === 0 && (
             <EmptyState
               icon={Users}
-              title={hasFilters ? "No matching customers" : "No customers yet"}
+              title={
+                hasFilters
+                  ? "Tidak ada pelanggan yang cocok"
+                  : "Belum ada pelanggan"
+              }
               description={
                 hasFilters
-                  ? "Try clearing your search or switching the channel filter."
-                  : "Add external customers for this PT or convert an intercompany PO to register internal buyers automatically."
+                  ? "Coba hapus pencarian atau ubah filter kanal."
+                  : "Tambahkan pelanggan eksternal untuk PT ini atau konversi PO intercompany untuk mendaftarkan pembeli internal otomatis."
               }
               action={
                 hasFilters ? (
@@ -328,12 +332,12 @@ export function CustomersPage({
                       setTypeFilter("all")
                     }}
                   >
-                    Reset filters
+                    Reset filter
                   </Button>
                 ) : canCreate ? (
                   <Button onClick={() => setCreateOpen(true)}>
                     <Plus aria-hidden data-icon="inline-start" />
-                    New customer
+                    Pelanggan Baru
                   </Button>
                 ) : undefined
               }

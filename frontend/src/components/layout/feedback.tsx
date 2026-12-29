@@ -71,6 +71,8 @@ export function Pagination({
         <PaginationItem>
           <PaginationPrevious
             href="#prev"
+            text="Sebelumnya"
+            aria-label="Halaman sebelumnya"
             aria-disabled={page <= 1}
             className={page <= 1 ? "pointer-events-none opacity-50" : undefined}
             onClick={(event) => {
@@ -93,6 +95,8 @@ export function Pagination({
         <PaginationItem>
           <PaginationNext
             href="#next"
+            text="Berikutnya"
+            aria-label="Halaman berikutnya"
             aria-disabled={page >= lastPage}
             className={
               page >= lastPage ? "pointer-events-none opacity-50" : undefined

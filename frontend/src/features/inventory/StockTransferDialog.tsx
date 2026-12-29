@@ -47,49 +47,49 @@ const STANDARD_UOMS = ["Sak", "Kg", "Box", "Ekor", "Pcs", "Trip"] as const
 
 const transferSchema = z
   .object({
-    reference: z.string().uuid("Reference must be a valid UUID."),
-    item_id: z.string().min(1, "Select an item to transfer."),
+    reference: z.string().uuid("Referensi harus berupa UUID yang valid."),
+    item_id: z.string().min(1, "Pilih item yang akan ditransfer."),
     uom: z
       .string()
       .trim()
-      .min(1, "Enter or select a unit of measure.")
-      .max(20, "Maximum 20 characters."),
+      .min(1, "Pilih atau masukkan satuan.")
+      .max(20, "Maksimal 20 karakter."),
     from_site: z
       .string()
       .trim()
       .regex(
         LOCATION_REGEX,
-        "Use 1–32 uppercase letters, numbers, underscores, or hyphens."
+        "Gunakan 1–32 huruf kapital, angka, garis bawah (_), atau tanda hubung (-)."
       ),
     from_warehouse: z
       .string()
       .trim()
       .regex(
         LOCATION_REGEX,
-        "Use 1–32 uppercase letters, numbers, underscores, or hyphens."
+        "Gunakan 1–32 huruf kapital, angka, garis bawah (_), atau tanda hubung (-)."
       ),
-    destination_unit_id: z.string().min(1, "Select destination PT."),
+    destination_unit_id: z.string().min(1, "Pilih PT tujuan."),
     to_site: z
       .string()
       .trim()
       .regex(
         LOCATION_REGEX,
-        "Use 1–32 uppercase letters, numbers, underscores, or hyphens."
+        "Gunakan 1–32 huruf kapital, angka, garis bawah (_), atau tanda hubung (-)."
       ),
     to_warehouse: z
       .string()
       .trim()
       .regex(
         LOCATION_REGEX,
-        "Use 1–32 uppercase letters, numbers, underscores, or hyphens."
+        "Gunakan 1–32 huruf kapital, angka, garis bawah (_), atau tanda hubung (-)."
       ),
     qty: z
       .string()
       .trim()
-      .regex(QTY_REGEX, "Enter a positive quantity (up to 2 decimal places).")
+      .regex(QTY_REGEX, "Masukkan jumlah positif (maksimal 2 angka desimal).")
       .refine(
         (value) => Number(value) >= 0.01,
-        "Quantity must be at least 0.01."
+        "Jumlah minimal adalah 0,01."
       ),
   })
 
@@ -264,7 +264,7 @@ export function StockTransferDialog({
         value: String(u.id),
         label:
           u.id === unit
-            ? `${u.code} - ${u.name} (Active PT)`
+            ? `${u.code} - ${u.name} (PT Aktif)`
             : `${u.code} - ${u.name}`,
       })),
     [units, unit]
@@ -291,7 +291,7 @@ export function StockTransferDialog({
     ) {
       setError("to_warehouse", {
         type: "manual",
-        message: "Destination must differ from source site/warehouse or PT.",
+        message: "Tujuan harus berbeda dari site/gudang asal atau PT asal.",
       })
       return
     }
@@ -299,7 +299,7 @@ export function StockTransferDialog({
     if (availableQty !== null && Number(values.qty) > availableQty) {
       setError("qty", {
         type: "manual",
-        message: `Exceeds available balance (${formatQty(availableQty)} ${unitLabel(values.uom)}).`,
+        message: `Melebihi saldo tersedia (${formatQty(availableQty)} ${unitLabel(values.uom)}).`,
       })
       return
     }
@@ -329,15 +329,15 @@ export function StockTransferDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2 pr-6">
-            <DialogTitle>Transfer stock</DialogTitle>
+            <DialogTitle>Transfer stok</DialogTitle>
             <Badge variant={isCrossUnit ? "intercompany" : "secondary"}>
-              {isCrossUnit ? "Cross-PT transfer" : "Same-PT transfer"}
+              {isCrossUnit ? "Transfer lintas PT" : "Transfer dalam PT"}
             </Badge>
           </div>
           <DialogDescription>
-            Move physical inventory directly between warehouses or business
-            units. Direct transfers do not create sales orders or intercompany
-            eliminations.
+            Pindahkan stok fisik secara langsung antar gudang atau antar unit
+            bisnis. Transfer langsung tidak membuat Sales Order maupun eliminasi
+            intercompany.
           </DialogDescription>
         </DialogHeader>
 
@@ -345,11 +345,11 @@ export function StockTransferDialog({
           <FieldGroup>
             {positiveBalances.length > 0 && (
               <Field>
-                <FieldLabel>Pick from available stock (optional)</FieldLabel>
+                <FieldLabel>Pilih dari stok tersedia (opsional)</FieldLabel>
                 <OptionSelect
-                  label="Pick from available stock"
+                  label="Pilih dari stok tersedia"
                   value={selectedBalanceKey}
-                  placeholder="Select a positive balance to auto-fill source & item…"
+                  placeholder="Pilih saldo positif untuk mengisi asal & item otomatis…"
                   options={positiveBalances.map((b) => ({
                     value: balanceOptionKey(b),
                     label: `${itemName(b.item_id)} · ${b.site}/${b.warehouse} (${formatQty(b.balance)} ${unitLabel(b.uom)})`,
@@ -357,7 +357,8 @@ export function StockTransferDialog({
                   onChange={applyBalancePreset}
                 />
                 <FieldDescription>
-                  Auto-fills item, UoM, and source location from current stock.
+                  Mengisi item, satuan, dan lokasi asal secara otomatis dari
+                  stok saat ini.
                 </FieldDescription>
               </Field>
             )}
@@ -369,7 +370,7 @@ export function StockTransferDialog({
                   control={control}
                   name="item_id"
                   label="Item"
-                  placeholder="Select item"
+                  placeholder="Pilih item"
                   options={itemOptions}
                   afterChange={(nextItemId) => {
                     const fallbackUom = defaultUomByItemId.get(nextItemId)
@@ -382,12 +383,12 @@ export function StockTransferDialog({
               </Field>
 
               <Field data-invalid={!!errors.uom}>
-                <FieldLabel>UoM</FieldLabel>
+                <FieldLabel>Satuan</FieldLabel>
                 <FormSelect
                   control={control}
                   name="uom"
-                  label="Unit of measure"
-                  placeholder="Select UoM"
+                  label="Satuan"
+                  placeholder="Pilih satuan"
                   options={uomOptions}
                 />
                 {errors.uom && <FieldError errors={[errors.uom]} />}
@@ -399,7 +400,7 @@ export function StockTransferDialog({
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Source location
+                  Lokasi asal
                 </span>
                 <Badge variant="secondary">
                   {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : `PT #${unit}`}
@@ -407,11 +408,11 @@ export function StockTransferDialog({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field data-invalid={!!errors.from_site}>
-                  <FieldLabel htmlFor="transfer-from-site">From site</FieldLabel>
+                  <FieldLabel htmlFor="transfer-from-site">Site asal</FieldLabel>
                   <Input
                     id="transfer-from-site"
                     maxLength={32}
-                    placeholder="e.g. MAIN"
+                    placeholder="cth. MAIN"
                     aria-invalid={!!errors.from_site}
                     {...register("from_site", {
                       onChange: (event) => {
@@ -430,12 +431,12 @@ export function StockTransferDialog({
 
                 <Field data-invalid={!!errors.from_warehouse}>
                   <FieldLabel htmlFor="transfer-from-wh">
-                    From warehouse
+                    Gudang asal
                   </FieldLabel>
                   <Input
                     id="transfer-from-wh"
                     maxLength={32}
-                    placeholder="e.g. MAIN"
+                    placeholder="cth. MAIN"
                     aria-invalid={!!errors.from_warehouse}
                     {...register("from_warehouse", {
                       onChange: (event) => {
@@ -455,7 +456,7 @@ export function StockTransferDialog({
               {watchedItemId && watchedUom && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-muted-foreground">
-                    Available at {watchedFromSite || "—"} /{" "}
+                    Tersedia di {watchedFromSite || "—"} /{" "}
                     {watchedFromWarehouse || "—"}:
                   </span>
                   {availableQty !== null ? (
@@ -470,7 +471,8 @@ export function StockTransferDialog({
                     </span>
                   ) : (
                     <span className="text-muted-foreground">
-                      Not listed on current balance page (verified on submit)
+                      Tidak tercantum di halaman saldo ini (diverifikasi saat
+                      kirim)
                     </span>
                   )}
                 </div>
@@ -480,23 +482,23 @@ export function StockTransferDialog({
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Destination location
+                  Lokasi tujuan
                 </span>
                 {!allowCrossUnit && (
                   <span className="text-xs text-muted-foreground">
-                    Restricted to active PT
+                    Khusus dalam PT aktif
                   </span>
                 )}
               </div>
 
               <Field data-invalid={!!errors.destination_unit_id}>
-                <FieldLabel>Destination PT</FieldLabel>
+                <FieldLabel>PT tujuan</FieldLabel>
                 {allowCrossUnit ? (
                   <FormSelect
                     control={control}
                     name="destination_unit_id"
-                    label="Destination PT"
-                    placeholder="Select destination business unit"
+                    label="PT tujuan"
+                    placeholder="Pilih PT tujuan"
                     options={unitOptions}
                   />
                 ) : (
@@ -512,8 +514,8 @@ export function StockTransferDialog({
                 )}
                 <FieldDescription>
                   {allowCrossUnit
-                    ? "Select the active PT for an internal warehouse move, or another PT for a cross-entity transfer."
-                    : "Admin Unit accounts can transfer within the active PT. Cross-PT transfers require Owner or Admin access."}
+                    ? "Pilih PT aktif untuk pemindahan gudang internal, atau pilih PT lain untuk transfer lintas entitas."
+                    : "Akun Admin Unit hanya dapat mentransfer dalam PT aktif. Transfer lintas PT membutuhkan akses Owner atau Admin."}
                 </FieldDescription>
                 {errors.destination_unit_id && (
                   <FieldError errors={[errors.destination_unit_id]} />
@@ -522,11 +524,11 @@ export function StockTransferDialog({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field data-invalid={!!errors.to_site}>
-                  <FieldLabel htmlFor="transfer-to-site">To site</FieldLabel>
+                  <FieldLabel htmlFor="transfer-to-site">Site tujuan</FieldLabel>
                   <Input
                     id="transfer-to-site"
                     maxLength={32}
-                    placeholder="e.g. FARM02"
+                    placeholder="cth. FARM02"
                     aria-invalid={!!errors.to_site}
                     {...register("to_site", {
                       onChange: (event) => {
@@ -558,11 +560,11 @@ export function StockTransferDialog({
                 </Field>
 
                 <Field data-invalid={!!errors.to_warehouse}>
-                  <FieldLabel htmlFor="transfer-to-wh">To warehouse</FieldLabel>
+                  <FieldLabel htmlFor="transfer-to-wh">Gudang tujuan</FieldLabel>
                   <Input
                     id="transfer-to-wh"
                     maxLength={32}
-                    placeholder="e.g. WH01"
+                    placeholder="cth. WH01"
                     aria-invalid={!!errors.to_warehouse}
                     {...register("to_warehouse", {
                       onChange: (event) => {
@@ -598,7 +600,7 @@ export function StockTransferDialog({
                 </Field>
               </div>
               <p className="text-xs text-muted-foreground">
-                Location codes use 1–32 uppercase characters (A–Z, 0–9,{" "}
+                Kode lokasi menggunakan 1–32 karakter kapital (A–Z, 0–9,{" "}
                 <code>_</code>, <code>-</code>).
               </p>
             </div>
@@ -606,7 +608,7 @@ export function StockTransferDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={!!errors.qty}>
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor="transfer-qty">Quantity</FieldLabel>
+                  <FieldLabel htmlFor="transfer-qty">Jumlah</FieldLabel>
                   {availableQty !== null && availableQty > 0 && (
                     <button
                       type="button"
@@ -621,7 +623,7 @@ export function StockTransferDialog({
                       }
                       className="text-xs font-medium text-primary hover:underline"
                     >
-                      Use max ({formatQty(availableQty)})
+                      Isi maks. ({formatQty(availableQty)})
                     </button>
                   )}
                 </div>
@@ -635,14 +637,14 @@ export function StockTransferDialog({
                   {...register("qty")}
                 />
                 <FieldDescription>
-                  Minimum 0.01, up to 2 decimal places.
+                  Minimal 0,01, maksimal 2 angka desimal.
                 </FieldDescription>
                 {errors.qty && <FieldError errors={[errors.qty]} />}
               </Field>
 
               <Field data-invalid={!!errors.reference}>
                 <FieldLabel htmlFor="transfer-reference">
-                  Idempotency reference (UUID)
+                  Referensi unik (UUID)
                 </FieldLabel>
                 <div className="flex items-center gap-2">
                   <Input
@@ -659,7 +661,7 @@ export function StockTransferDialog({
                           type="button"
                           variant="outline"
                           size="icon"
-                          aria-label="Generate new UUID reference"
+                          aria-label="Buat referensi UUID baru"
                           onClick={() =>
                             setValue("reference", generateUuid(), {
                               shouldValidate: true,
@@ -670,11 +672,11 @@ export function StockTransferDialog({
                     >
                       <Refresh aria-hidden />
                     </TooltipTrigger>
-                    <TooltipContent>Generate new UUID</TooltipContent>
+                    <TooltipContent>Buat UUID baru</TooltipContent>
                   </Tooltip>
                 </div>
                 <FieldDescription>
-                  Prevents duplicate transfers if the same request is retried.
+                  Mencegah duplikasi transfer jika permintaan dikirim ulang.
                 </FieldDescription>
                 {errors.reference && <FieldError errors={[errors.reference]} />}
               </Field>
@@ -690,7 +692,7 @@ export function StockTransferDialog({
               disabled={transfer.isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Batal
             </Button>
             <Button type="submit" disabled={transfer.isPending}>
               {transfer.isPending ? (
@@ -698,7 +700,7 @@ export function StockTransferDialog({
               ) : (
                 <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
               )}
-              {transfer.isPending ? "Transferring…" : "Confirm transfer"}
+              {transfer.isPending ? "Memproses…" : "Konfirmasi Transfer"}
             </Button>
           </DialogFooter>
         </form>

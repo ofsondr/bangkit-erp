@@ -37,7 +37,7 @@ const price = z
   .string()
   .regex(
     /^\d{1,13}(\.\d{1,2})?$/,
-    "Enter an amount with up to two decimal places."
+    "Masukkan nominal dengan maksimal dua angka desimal."
   )
 const formSchema = z.object({
   vendor_id: z.string(),
@@ -51,13 +51,13 @@ const formSchema = z.object({
   items: z
     .array(
       z.object({
-        item_id: z.string().min(1, "Select an item."),
+        item_id: z.string().min(1, "Pilih item."),
         qty: z
           .string()
-          .regex(/^\d{1,10}(\.\d{1,2})?$/, "Enter a valid quantity.")
+          .regex(/^\d{1,10}(\.\d{1,2})?$/, "Masukkan jumlah yang valid.")
           .refine(
             (value) => Number(value) > 0,
-            "The quantity must be greater than zero."
+            "Jumlah harus lebih besar dari nol."
           ),
         uom: z.enum(units),
         unit_price: price,
@@ -130,13 +130,13 @@ export function OrderForm({
               context.addIssue({
                 code: "custom",
                 path: ["vendor_id"],
-                message: "Select a vendor.",
+                message: "Pilih vendor.",
               })
             if (!values.payment_term_id)
               context.addIssue({
                 code: "custom",
                 path: ["payment_term_id"],
-                message: "Select payment terms.",
+                message: "Pilih termin pembayaran.",
               })
           })
     ),
@@ -260,19 +260,19 @@ export function OrderForm({
       <CardHeader>
         <CardTitle>
           {request
-            ? "Draft Purchase Request"
+            ? "Draf Purchase Request"
             : isRevising
-              ? `Revise ${reviseOrder?.po_number}`
+              ? `Revisi ${reviseOrder?.po_number}`
               : duplicateFrom
-                ? `Duplicate from ${duplicateFrom.po_number}`
-                : "Draft Purchase Order"}
+                ? `Duplikat dari ${duplicateFrom.po_number}`
+                : "Draf Purchase Order"}
         </CardTitle>
         <CardDescription>
           {request
-            ? "Internal request for operational approval."
+            ? "Permintaan pembelian internal untuk persetujuan operasional."
             : isRevising
-              ? "Update details, then save as draft or resubmit."
-              : "Document number is generated per active PT format."}
+              ? "Perbarui rincian, lalu simpan sebagai draf atau ajukan ulang."
+              : "Nomor dokumen dibuat otomatis sesuai format PT aktif."}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit((values) => submitOrder(values, false))}>
@@ -284,15 +284,15 @@ export function OrderForm({
                   <FieldLabel className="inline-flex items-center gap-1.5">
                     Vendor
                     <InfoTooltip
-                      label="About vendor selection"
-                      text="Internal PT vendors appear automatically when creating a PO from PT Bangkit Mitra Unggas (Distribution)."
+                      label="Tentang pemilihan vendor"
+                      text="Vendor internal PT muncul otomatis saat membuat PO dari PT Bangkit Mitra Unggas (Distribusi)."
                     />
                   </FieldLabel>
                   <FormSelect
                     control={control}
                     name="vendor_id"
                     label="Vendor"
-                    placeholder="Select a vendor"
+                    placeholder="Pilih vendor"
                     options={master.vendors.map((vendor) => ({
                       value: String(vendor.id),
                       label:
@@ -306,17 +306,17 @@ export function OrderForm({
                 </Field>
                 <Field data-invalid={!!errors.payment_term_id}>
                   <FieldLabel className="inline-flex items-center gap-1.5">
-                    Payment terms
+                    Termin pembayaran
                     <InfoTooltip
-                      label="About payment terms"
-                      text="Used to calculate the invoice due date automatically (invoice date plus TOP days)."
+                      label="Tentang termin pembayaran"
+                      text="Digunakan untuk menghitung tanggal jatuh tempo invoice otomatis (tanggal invoice ditambah hari TOP)."
                     />
                   </FieldLabel>
                   <FormSelect
                     control={control}
                     name="payment_term_id"
-                    label="Payment terms"
-                    placeholder="Select payment terms"
+                    label="Termin pembayaran"
+                    placeholder="Pilih termin pembayaran"
                     options={master.payment_terms.map((term) => ({
                       value: String(term.id),
                       label: term.name,
@@ -329,19 +329,19 @@ export function OrderForm({
                 {!isRevising && (
                   <Field>
                     <FieldLabel className="inline-flex items-center gap-1.5">
-                      Request reference
+                      Referensi PR
                       <InfoTooltip
-                        label="About request reference"
-                        text="Optional. Selecting an approved PR automatically fills the line items below and marks the PR as Converted."
+                        label="Tentang referensi PR"
+                        text="Opsional. Memilih PR yang sudah disetujui akan mengisi daftar item di bawah secara otomatis dan mengubah status PR menjadi Dikonversi ke PO."
                       />
                     </FieldLabel>
                     <FormSelect
                       control={control}
                       name="purchase_request_id"
-                      label="Request reference"
-                      placeholder="No request"
+                      label="Referensi PR"
+                      placeholder="Tanpa PR"
                       options={[
-                        { value: "none", label: "No request" },
+                        { value: "none", label: "Tanpa PR" },
                         ...requests
                           .filter((row) => row.status === "APPROVED")
                           .map((row) => ({
@@ -355,37 +355,37 @@ export function OrderForm({
               </>
             )}
             <Field data-invalid={!!errors.order_date}>
-              <FieldLabel>Date</FieldLabel>
+              <FieldLabel>Tanggal</FieldLabel>
               <FormDatePicker
                 control={control}
                 name="order_date"
-                label="Date"
-                placeholder="Select date"
+                label="Tanggal"
+                placeholder="Pilih tanggal"
               />
               {errors.order_date && <FieldError errors={[errors.order_date]} />}
             </Field>
             {!request && (
               <>
                 <Field>
-                  <FieldLabel>Expected delivery</FieldLabel>
+                  <FieldLabel>Estimasi pengiriman</FieldLabel>
                   <FormDatePicker
                     control={control}
                     name="expected_delivery_date"
-                    label="Expected delivery"
-                    placeholder="Optional delivery date"
+                    label="Estimasi pengiriman"
+                    placeholder="Tanggal kirim (opsional)"
                     clearable
                   />
                 </Field>
                 <Field>
                   <FieldLabel className="inline-flex items-center gap-1.5">
-                    Legacy PO number
+                    Nomor PO lama
                     <InfoTooltip
-                      label="About legacy PO reference"
-                      text="Optional reference for open POs migrated from the previous Excel/Macro system at cut-off."
+                      label="Tentang referensi PO lama"
+                      text="Referensi opsional untuk PO aktif yang dimigrasikan dari sistem Excel/Macro sebelumnya saat cut-off."
                     />
                   </FieldLabel>
                   <Input
-                    placeholder="Optional cut-off reference"
+                    placeholder="Referensi cut-off (opsional)"
                     {...register("legacy_po_ref")}
                     maxLength={60}
                   />
@@ -400,10 +400,9 @@ export function OrderForm({
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
-                <h3 className="text-sm font-semibold">Line items</h3>
+                <h3 className="text-sm font-semibold">Daftar item</h3>
                 <p className="text-xs text-muted-foreground">
-                  {fields.length} {fields.length === 1 ? "item" : "items"} in
-                  this draft
+                  {fields.length} item dalam draf ini
                 </p>
               </div>
               <Button
@@ -413,7 +412,7 @@ export function OrderForm({
                 disabled={fields.length >= 100}
                 onClick={() => append(defaultLine)}
               >
-                <Plus aria-hidden data-icon="inline-start" /> Add item
+                <Plus aria-hidden data-icon="inline-start" /> Tambah Item
               </Button>
             </div>
 
@@ -448,7 +447,7 @@ export function OrderForm({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          aria-label={`Remove item ${index + 1}`}
+                          aria-label={`Hapus item ${index + 1}`}
                           disabled={fields.length === 1}
                           onClick={() => remove(index)}
                         >
@@ -463,7 +462,7 @@ export function OrderForm({
                           control={control}
                           name={`items.${index}.item_id`}
                           label="Item"
-                          placeholder="Select an item"
+                          placeholder="Pilih item"
                           options={itemOptions}
                           afterChange={(value) => {
                             const preferred = master.items.find(
@@ -477,7 +476,7 @@ export function OrderForm({
                         />
                       </Field>
                       <Field data-invalid={!!errors.items?.[index]?.qty}>
-                        <FieldLabel>Quantity</FieldLabel>
+                        <FieldLabel>Jumlah</FieldLabel>
                         <Input
                           required
                           inputMode="decimal"
@@ -486,11 +485,11 @@ export function OrderForm({
                         />
                       </Field>
                       <Field>
-                        <FieldLabel>Unit</FieldLabel>
+                        <FieldLabel>Satuan</FieldLabel>
                         <FormSelect
                           control={control}
                           name={`items.${index}.uom`}
-                          label="Unit of measure"
+                          label="Satuan"
                           options={units.map((unit) => ({
                             value: unit,
                             label: unitLabel(unit),
@@ -501,13 +500,13 @@ export function OrderForm({
                         <Field
                           data-invalid={!!errors.items?.[index]?.unit_price}
                         >
-                          <FieldLabel>Unit price (IDR)</FieldLabel>
+                          <FieldLabel>Harga satuan (Rp)</FieldLabel>
                           <FormCurrencyInput
                             control={control}
                             name={`items.${index}.unit_price`}
                             required
                             placeholder="0"
-                            ariaLabel="Unit price in IDR"
+                            ariaLabel="Harga satuan dalam Rupiah"
                           />
                         </Field>
                       )}
@@ -528,13 +527,13 @@ export function OrderForm({
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             {!request && (
               <Field data-invalid={!!errors.tax_amount}>
-                <FieldLabel>Tax (IDR)</FieldLabel>
+                <FieldLabel>Pajak (Rp)</FieldLabel>
                 <FormCurrencyInput
                   control={control}
                   name="tax_amount"
                   required
                   placeholder="0"
-                  ariaLabel="Tax amount in IDR"
+                  ariaLabel="Nominal pajak dalam Rupiah"
                 />
                 {errors.tax_amount && (
                   <FieldError errors={[errors.tax_amount]} />
@@ -542,9 +541,9 @@ export function OrderForm({
               </Field>
             )}
             <Field className={request ? "sm:col-span-2" : undefined}>
-              <FieldLabel>Notes</FieldLabel>
+              <FieldLabel>Catatan</FieldLabel>
               <Textarea
-                placeholder="Delivery schedule, handling instructions, or payment remarks…"
+                placeholder="Jadwal pengiriman, instruksi penanganan, atau catatan pembayaran…"
                 {...register("notes")}
                 rows={2}
                 maxLength={4000}
@@ -564,14 +563,14 @@ export function OrderForm({
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Tax</dt>
+                <dt className="text-xs text-muted-foreground">Pajak</dt>
                 <dd className="font-medium">
                   {rupiah(centsToDecimal(taxCents))}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">
-                  Estimated total
+                  Estimasi total
                 </dt>
                 <dd className="text-lg font-semibold tracking-[-0.02em] text-primary">
                   {rupiah(centsToDecimal(totalCents))}
@@ -593,10 +592,10 @@ export function OrderForm({
                 <Save aria-hidden data-icon="inline-start" />
               )}
               {save.isPending
-                ? "Saving…"
+                ? "Menyimpan…"
                 : isRevising
-                  ? "Save as draft"
-                  : "Save draft"}
+                  ? "Simpan sebagai Draf"
+                  : "Simpan Draf"}
             </Button>
             {isRevising && (
               <Button
@@ -609,7 +608,7 @@ export function OrderForm({
                 ) : (
                   <Send aria-hidden data-icon="inline-start" />
                 )}
-                Save &amp; resubmit
+                Simpan &amp; Ajukan Ulang
               </Button>
             )}
           </div>

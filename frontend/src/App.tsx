@@ -46,16 +46,16 @@ function FullScreenLoading({ label }: { label: string }) {
 
 function AppContent() {
   const session = useSession()
-  if (session.isPending) return <FullScreenLoading label="Loading session…" />
+  if (session.isPending) return <FullScreenLoading label="Memuat sesi…" />
   if (session.error && !session.data)
     return (
       <main className="flex min-h-svh items-center justify-center bg-background p-6">
         <Card className="w-full max-w-md">
           <CardHeader>
             <Brand />
-            <CardTitle>Unable to load workspace</CardTitle>
+            <CardTitle>Gagal memuat ruang kerja</CardTitle>
             <CardDescription>
-              Make sure the Bangkit ERP server is running, then try again.
+              Pastikan server Bangkit ERP aktif, lalu coba lagi.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -64,7 +64,7 @@ function AppContent() {
           <CardFooter>
             <Button onClick={() => void session.refetch()}>
               <Refresh aria-hidden data-icon="inline-start" />
-              Try again
+              Coba lagi
             </Button>
           </CardFooter>
         </Card>
@@ -81,7 +81,7 @@ export function App() {
   return (
     <QueryClientProvider client={client}>
       <Toaster />
-      <Suspense fallback={<FullScreenLoading label="Loading workspace…" />}>
+      <Suspense fallback={<FullScreenLoading label="Memuat ruang kerja…" />}>
         <AppContent />
       </Suspense>
     </QueryClientProvider>

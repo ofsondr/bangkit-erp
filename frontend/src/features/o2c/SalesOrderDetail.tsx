@@ -71,9 +71,9 @@ import {
 
 const lifecycleSteps = [
   { key: "OPEN", label: "Sales Order" },
-  { key: "DELIVERED", label: "Delivered (DO)" },
-  { key: "INVOICED", label: "AR Invoice" },
-  { key: "PAID", label: "Paid" },
+  { key: "DELIVERED", label: "Terkirim (DO)" },
+  { key: "INVOICED", label: "Invoice AR" },
+  { key: "PAID", label: "Lunas" },
 ] as const
 
 function dueBucket(dueDate: string | null | undefined) {
@@ -98,7 +98,7 @@ function O2cLifecycleBar({ status }: { status: SalesOrderStatus }) {
 
   return (
     <ol
-      aria-label="Order to Cash lifecycle"
+      aria-label="Tahapan Order to Cash"
       className="grid grid-cols-2 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-3.5 sm:grid-cols-4"
     >
       {lifecycleSteps.map((step, index) => {
@@ -204,11 +204,11 @@ export function SalesOrderDetail({
         <Alert variant="destructive">
           <AlertTriangle aria-hidden />
           <AlertTitle>
-            Delivery returned before invoicing ({salesReturn.number})
+            Pengiriman diretur sebelum invoice ({salesReturn.number})
           </AlertTitle>
           <AlertDescription>
-            Returned on {tanggal(salesReturn.date)} — {salesReturn.reason}. AR
-            invoicing is permanently disabled for this delivery.
+            Diretur pada {tanggal(salesReturn.date)} — {salesReturn.reason}.
+            Penerbitan invoice AR dinonaktifkan permanen untuk pengiriman ini.
           </AlertDescription>
         </Alert>
       )}
@@ -260,22 +260,22 @@ export function SalesOrderDetail({
                 }
               >
                 <Printer aria-hidden data-icon="inline-start" />
-                Print PDF
+                Cetak PDF
               </TooltipTrigger>
               <TooltipContent>
-                Print Sales Order summary with PT header
+                Cetak ringkasan Sales Order dengan kop PT
               </TooltipContent>
             </Tooltip>
             {canDeliver && (
               <Button size="sm" onClick={() => setDeliverOpen(true)}>
                 <Truck aria-hidden data-icon="inline-start" />
-                Record delivery (DO)
+                Catat Pengiriman (DO)
               </Button>
             )}
             {canIssueInvoice && (
               <Button size="sm" onClick={() => setInvoiceOpen(true)}>
                 <Invoice aria-hidden data-icon="inline-start" />
-                Issue AR invoice
+                Terbitkan Invoice AR
               </Button>
             )}
             {canReturn && (
@@ -285,13 +285,13 @@ export function SalesOrderDetail({
                 onClick={() => setReturnOpen(true)}
               >
                 <Undo aria-hidden data-icon="inline-start" />
-                Return before invoice
+                Retur Sebelum Invoice
               </Button>
             )}
             {canReceivePayment && (
               <Button size="sm" onClick={() => setReceiptOpen(true)}>
                 <Wallet aria-hidden data-icon="inline-start" />
-                Record receipt
+                Catat Pembayaran
               </Button>
             )}
           </CardAction>
@@ -302,18 +302,18 @@ export function SalesOrderDetail({
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm sm:col-span-2">
             <p className="text-xs font-medium text-muted-foreground">
-              Customer &amp; channel
+              Pelanggan &amp; kanal
             </p>
             <p className="font-semibold">{customerName}</p>
             <p className="text-xs text-muted-foreground">
               {order.purchase_order_id !== null
-                ? `Intercompany sale · Converted from PO #${order.purchase_order_id}`
-                : "External customer sale"}
+                ? `Penjualan intercompany · Konversi dari PO #${order.purchase_order_id}`
+                : "Penjualan pelanggan eksternal"}
             </p>
           </div>
           <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
-              Delivery &amp; invoice
+              Pengiriman &amp; invoice
             </p>
             <dl className="grid gap-1 text-xs">
               <div>
@@ -321,24 +321,24 @@ export function SalesOrderDetail({
                 <dd className="inline font-medium text-foreground">
                   {shipment
                     ? `${shipment.number} (${tanggal(shipment.date)})`
-                    : "Pending"}
+                    : "Menunggu"}
                 </dd>
               </div>
               <div>
                 <dt className="inline text-muted-foreground">AR: </dt>
                 <dd className="inline font-medium text-foreground">
                   {invoice
-                    ? `${invoice.number} (Due ${tanggal(invoice.due_date)})`
+                    ? `${invoice.number} (JT ${tanggal(invoice.due_date)})`
                     : salesReturn
-                      ? `Returned (${salesReturn.number})`
-                      : "Pending"}
+                      ? `Diretur (${salesReturn.number})`
+                      : "Menunggu"}
                 </dd>
               </div>
             </dl>
           </div>
           <div className="flex flex-col justify-between gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
             <p className="text-xs font-medium text-muted-foreground">
-              Receivable status
+              Status piutang
             </p>
             <p className="text-base font-semibold text-primary">
               {invoice
@@ -349,10 +349,10 @@ export function SalesOrderDetail({
             </p>
             <p className="text-xs text-muted-foreground">
               {invoice
-                ? `Collected ${rupiah(invoice.paid_amount)} (${paidPct}%)`
+                ? `Tertagih ${rupiah(invoice.paid_amount)} (${paidPct}%)`
                 : salesReturn
-                  ? "Closed via pre-invoice return"
-                  : "Not yet billed"}
+                  ? "Ditutup lewat retur sebelum invoice"
+                  : "Belum ditagihkan"}
             </p>
           </div>
         </CardContent>
@@ -362,8 +362,8 @@ export function SalesOrderDetail({
             <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead className="text-right">Unit price</TableHead>
+                <TableHead>Jumlah</TableHead>
+                <TableHead className="text-right">Harga Satuan</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
               </TableRow>
             </TableHeader>
@@ -402,7 +402,7 @@ export function SalesOrderDetail({
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Tax</dt>
+              <dt className="text-xs text-muted-foreground">Pajak</dt>
               <dd className="text-sm font-medium">
                 {rupiah(centsToDecimal(taxCents))}
               </dd>
@@ -422,37 +422,38 @@ export function SalesOrderDetail({
         defaultValue={invoice ? "billing" : "delivery"}
         className="gap-4"
       >
-        <TabsList aria-label="Sales order activity">
+        <TabsList aria-label="Aktivitas Sales Order">
           <TabsTrigger value="delivery">
-            Delivery &amp; return ({shipment ? 1 : 0})
+            Pengiriman &amp; Retur ({shipment ? 1 : 0})
           </TabsTrigger>
           <TabsTrigger value="billing">
-            AR Invoice &amp; receipts ({invoice ? 1 : 0})
+            Invoice AR &amp; Pembayaran ({invoice ? 1 : 0})
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="delivery" keepMounted>
           <Card>
             <CardHeader>
-              <CardTitle>Delivery (DO) &amp; pre-invoice return</CardTitle>
+              <CardTitle>Pengiriman (DO) &amp; retur sebelum invoice</CardTitle>
               <CardDescription>
-                Deliver before invoicing, or record a pre-invoice return.
+                Catat pengiriman sebelum penagihan, atau catat retur penuh
+                sebelum invoice terbit.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {!shipment ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/25 p-4">
                   <div className="flex flex-col gap-0.5 text-sm">
-                    <p className="font-medium">No delivery recorded yet</p>
+                    <p className="font-medium">Belum ada pengiriman tercatat</p>
                     <p className="text-xs text-muted-foreground">
-                      Issue a Delivery Order (DO) dated on or after{" "}
+                      Terbitkan Pengiriman (DO) bertanggal pada atau setelah{" "}
                       {tanggal(order.date)}.
                     </p>
                   </div>
                   {canDeliver && (
                     <Button size="sm" onClick={() => setDeliverOpen(true)}>
                       <Truck aria-hidden data-icon="inline-start" />
-                      Record delivery (DO)
+                      Catat Pengiriman (DO)
                     </Button>
                   )}
                 </div>
@@ -462,7 +463,7 @@ export function SalesOrderDetail({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{shipment.number}</span>
                       <span className="text-sm text-muted-foreground">
-                        Delivered {tanggal(shipment.date)}
+                        Terkirim {tanggal(shipment.date)}
                       </span>
                       <StatusBadge
                         status={
@@ -478,7 +479,7 @@ export function SalesOrderDetail({
                       {canIssueInvoice && (
                         <Button size="sm" onClick={() => setInvoiceOpen(true)}>
                           <Invoice aria-hidden data-icon="inline-start" />
-                          Issue AR invoice
+                          Terbitkan Invoice AR
                         </Button>
                       )}
                       {canReturn && (
@@ -488,7 +489,7 @@ export function SalesOrderDetail({
                           onClick={() => setReturnOpen(true)}
                         >
                           <Undo aria-hidden data-icon="inline-start" />
-                          Record return
+                          Catat Retur
                         </Button>
                       )}
                     </div>
@@ -497,11 +498,11 @@ export function SalesOrderDetail({
                   {salesReturn && (
                     <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
                       <p className="font-semibold text-destructive-ink">
-                        Return {salesReturn.number} ·{" "}
+                        Retur {salesReturn.number} ·{" "}
                         {tanggal(salesReturn.date)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Reason: {salesReturn.reason}
+                        Alasan: {salesReturn.reason}
                       </p>
                     </div>
                   )}
@@ -514,34 +515,36 @@ export function SalesOrderDetail({
         <TabsContent value="billing" keepMounted>
           <Card>
             <CardHeader>
-              <CardTitle>AR Invoice &amp; payment receipts</CardTitle>
+              <CardTitle>Invoice AR &amp; penerimaan pembayaran</CardTitle>
               <CardDescription>
-                Customer invoice, due date, and payment receipts.
+                Tagihan pelanggan, jatuh tempo, dan riwayat penerimaan
+                pembayaran.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {salesReturn ? (
                 <p className="text-sm text-muted-foreground">
-                  This delivery was returned ({salesReturn.number}) before
-                  invoicing, so no AR invoice can be created.
+                  Pengiriman ini sudah diretur ({salesReturn.number}) sebelum
+                  penagihan, sehingga invoice AR tidak dapat diterbitkan.
                 </p>
               ) : !shipment ? (
                 <p className="text-sm text-muted-foreground">
-                  Record a delivery (DO) first before issuing an AR invoice.
+                  Catat pengiriman (DO) terlebih dahulu sebelum menerbitkan
+                  invoice AR.
                 </p>
               ) : !invoice ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/25 p-4">
                   <div className="flex flex-col gap-0.5 text-sm">
-                    <p className="font-medium">Ready to invoice</p>
+                    <p className="font-medium">Siap ditagihkan</p>
                     <p className="text-xs text-muted-foreground">
-                      Delivery {shipment.number} is awaiting an AR invoice for{" "}
-                      {rupiah(order.total_amount)}.
+                      Pengiriman {shipment.number} menunggu penerbitan invoice
+                      AR sebesar {rupiah(order.total_amount)}.
                     </p>
                   </div>
                   {canIssueInvoice && (
                     <Button size="sm" onClick={() => setInvoiceOpen(true)}>
                       <Invoice aria-hidden data-icon="inline-start" />
-                      Issue AR invoice
+                      Terbitkan Invoice AR
                     </Button>
                   )}
                 </div>
@@ -551,14 +554,14 @@ export function SalesOrderDetail({
                     <div className="flex flex-col gap-1">
                       <CardTitle>{invoice.number}</CardTitle>
                       <CardDescription className="flex flex-wrap items-center gap-2">
-                        <span>Issued {tanggal(invoice.date)}</span>
+                        <span>Terbit {tanggal(invoice.date)}</span>
                         <DueDateBadge
                           bucket={
                             invoiceStatus === "PAID"
                               ? 2
                               : dueBucket(invoice.due_date)
                           }
-                          label={`Due ${tanggal(invoice.due_date)}`}
+                          label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
                         />
                         {invoiceStatus && (
                           <StatusBadge status={invoiceStatus} />
@@ -569,7 +572,7 @@ export function SalesOrderDetail({
                       <CardAction>
                         <Button size="sm" onClick={() => setReceiptOpen(true)}>
                           <Wallet aria-hidden data-icon="inline-start" />
-                          Record receipt
+                          Catat Pembayaran
                         </Button>
                       </CardAction>
                     )}
@@ -579,7 +582,7 @@ export function SalesOrderDetail({
                       <dl className="grid grid-cols-1 gap-3 tabular-nums sm:grid-cols-3">
                         <div>
                           <dt className="text-xs text-muted-foreground">
-                            Invoiced
+                            Ditagihkan
                           </dt>
                           <dd className="font-semibold">
                             {rupiah(invoice.total_amount)}
@@ -587,7 +590,7 @@ export function SalesOrderDetail({
                         </div>
                         <div>
                           <dt className="text-xs text-muted-foreground">
-                            Collected ({paidPct}%)
+                            Tertagih ({paidPct}%)
                           </dt>
                           <dd className="font-semibold">
                             {rupiah(invoice.paid_amount)}
@@ -595,7 +598,7 @@ export function SalesOrderDetail({
                         </div>
                         <div>
                           <dt className="text-xs text-muted-foreground">
-                            Remaining
+                            Sisa tagihan
                           </dt>
                           <dd className="font-semibold text-primary">
                             {rupiah(centsToDecimal(remainingCents))}
@@ -604,17 +607,17 @@ export function SalesOrderDetail({
                       </dl>
                       <Progress
                         value={paidPct}
-                        aria-label={`AR Invoice ${invoice.number} collection progress`}
+                        aria-label={`Progres penagihan invoice AR ${invoice.number}`}
                       />
                     </div>
 
                     <div className="flex flex-col gap-2">
                       <p className="text-xs font-medium text-muted-foreground">
-                        Payment receipts ({receipts.length})
+                        Penerimaan pembayaran ({receipts.length})
                       </p>
                       {receipts.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                          No payment receipts recorded yet.
+                          Belum ada penerimaan pembayaran yang tercatat.
                         </p>
                       ) : (
                         receipts.map((receipt) => (

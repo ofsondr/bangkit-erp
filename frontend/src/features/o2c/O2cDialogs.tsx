@@ -42,8 +42,8 @@ const customerSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Enter customer name.")
-    .max(150, "Maximum 150 characters."),
+    .min(1, "Masukkan nama pelanggan.")
+    .max(150, "Maksimal 150 karakter."),
 })
 
 export function CreateCustomerDialog({
@@ -80,9 +80,9 @@ export function CreateCustomerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New customer</DialogTitle>
+          <DialogTitle>Pelanggan baru</DialogTitle>
           <DialogDescription>
-            Add an external buyer for the active PT.
+            Tambahkan pembeli eksternal untuk PT aktif.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -92,7 +92,7 @@ export function CreateCustomerDialog({
               {
                 path: "/customers",
                 body: { name: values.name },
-                successMessage: `Customer "${values.name}" added`,
+                successMessage: `Pelanggan "${values.name}" ditambahkan`,
               },
               {
                 onSuccess: (result) => {
@@ -105,12 +105,12 @@ export function CreateCustomerDialog({
         >
           <FieldGroup>
             <Field data-invalid={!!errors.name}>
-              <FieldLabel htmlFor="customer-name">Customer name</FieldLabel>
+              <FieldLabel htmlFor="customer-name">Nama pelanggan</FieldLabel>
               <Input
                 id="customer-name"
                 required
                 maxLength={150}
-                placeholder="e.g. Restoran Nusantara"
+                placeholder="cth. Restoran Nusantara"
                 aria-invalid={!!errors.name}
                 {...register("name")}
               />
@@ -125,11 +125,11 @@ export function CreateCustomerDialog({
               disabled={save.isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Saving…" : "Add customer"}
+              {save.isPending ? "Menyimpan…" : "Tambah Pelanggan"}
             </Button>
           </DialogFooter>
         </form>
@@ -139,8 +139,8 @@ export function CreateCustomerDialog({
 }
 
 const convertPoSchema = z.object({
-  purchase_order_id: z.string().min(1, "Select an intercompany PO."),
-  date: z.iso.date("Select sales order date."),
+  purchase_order_id: z.string().min(1, "Pilih PO intercompany."),
+  date: z.iso.date("Pilih tanggal Sales Order."),
 })
 
 export function ConvertIntercompanyPoDialog({
@@ -216,10 +216,10 @@ export function ConvertIntercompanyPoDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Convert intercompany PO to Sales Order</DialogTitle>
+          <DialogTitle>Konversi PO intercompany ke Sales Order</DialogTitle>
           <DialogDescription>
-            Copies line items and tax from the approved intercompany PO into a
-            new Sales Order.
+            Menyalin daftar item dan pajak dari PO intercompany yang disetujui
+            ke Sales Order baru.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -244,8 +244,8 @@ export function ConvertIntercompanyPoDialog({
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-semibold">{presetOrder.po_number}</p>
                 <p className="text-xs text-muted-foreground">
-                  {presetOrder.buyer_name ?? "Intercompany buyer"} · PO date{" "}
-                  {tanggal(presetOrder.order_date)} ·{" "}
+                  {presetOrder.buyer_name ?? "Pembeli intercompany"} · Tanggal
+                  PO {tanggal(presetOrder.order_date)} ·{" "}
                   <span className="font-medium text-foreground tabular-nums">
                     {rupiah(presetOrder.total_amount)}
                   </span>
@@ -253,27 +253,27 @@ export function ConvertIntercompanyPoDialog({
               </div>
             ) : (
               <Field data-invalid={!!errors.purchase_order_id}>
-                <FieldLabel>Approved intercompany PO</FieldLabel>
+                <FieldLabel>PO intercompany disetujui</FieldLabel>
                 <FormSelect
                   control={control}
                   name="purchase_order_id"
-                  label="Approved intercompany PO"
+                  label="PO intercompany disetujui"
                   placeholder={
                     inbox.isPending
-                      ? "Loading inbox…"
+                      ? "Memuat inbox…"
                       : eligiblePos.length
-                        ? "Select a PO to convert"
-                        : "No unconverted intercompany POs"
+                        ? "Pilih PO untuk dikonversi"
+                        : "Tidak ada PO intercompany yang belum dikonversi"
                   }
                   options={eligiblePos.map((po) => ({
                     value: String(po.id),
-                    label: `${po.po_number} · ${po.buyer_name ?? "Buyer"} (${rupiah(po.total_amount)})`,
+                    label: `${po.po_number} · ${po.buyer_name ?? "Pembeli"} (${rupiah(po.total_amount)})`,
                   }))}
                 />
                 {!inbox.isPending && eligiblePos.length === 0 && (
                   <FieldDescription>
-                    Incoming approved POs from PT Bangkit Mitra Unggas appear
-                    when a production PT (BSSP, GSS, MMM) is selected.
+                    PO disetujui dari PT Bangkit Mitra Unggas akan muncul saat
+                    PT produksi (BSSP, GSS, MMM) dipilih.
                   </FieldDescription>
                 )}
                 {errors.purchase_order_id && (
@@ -283,16 +283,17 @@ export function ConvertIntercompanyPoDialog({
             )}
 
             <Field data-invalid={!!errors.date}>
-              <FieldLabel>Sales Order date</FieldLabel>
+              <FieldLabel>Tanggal Sales Order</FieldLabel>
               <FormDatePicker
                 control={control}
                 name="date"
-                label="Sales Order date"
-                placeholder="Select date"
+                label="Tanggal Sales Order"
+                placeholder="Pilih tanggal"
               />
               {activePo && (
                 <FieldDescription>
-                  Must be on or after PO date ({tanggal(activePo.order_date)}).
+                  Harus sama dengan atau setelah tanggal PO (
+                  {tanggal(activePo.order_date)}).
                 </FieldDescription>
               )}
               {errors.date && <FieldError errors={[errors.date]} />}
@@ -308,7 +309,7 @@ export function ConvertIntercompanyPoDialog({
               disabled={save.isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Batal
             </Button>
             <Button
               type="submit"
@@ -317,7 +318,7 @@ export function ConvertIntercompanyPoDialog({
               }
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Converting…" : "Convert to Sales Order"}
+              {save.isPending ? "Mengonversi…" : "Konversi ke Sales Order"}
             </Button>
           </DialogFooter>
         </form>
@@ -327,8 +328,8 @@ export function ConvertIntercompanyPoDialog({
 }
 
 const deliverySchema = z.object({
-  sales_order_id: z.string().min(1, "Select a Sales Order."),
-  date: z.iso.date("Select delivery date."),
+  sales_order_id: z.string().min(1, "Pilih Sales Order."),
+  date: z.iso.date("Pilih tanggal pengiriman."),
 })
 
 export function CreateDeliveryDialog({
@@ -385,10 +386,10 @@ export function CreateDeliveryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Record delivery (DO)</DialogTitle>
+          <DialogTitle>Catat pengiriman (DO)</DialogTitle>
           <DialogDescription>
-            Issue a Delivery Order for an open Sales Order. Each Sales Order has
-            one delivery record.
+            Terbitkan Surat Jalan / Delivery Order untuk Sales Order yang masih
+            terbuka. Setiap Sales Order memiliki satu catatan pengiriman.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -413,7 +414,7 @@ export function CreateDeliveryDialog({
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-semibold">{presetOrder.number}</p>
                 <p className="text-xs text-muted-foreground">
-                  {customerName(presetOrder.customer_id)} · SO date{" "}
+                  {customerName(presetOrder.customer_id)} · Tanggal SO{" "}
                   {tanggal(presetOrder.date)} ·{" "}
                   <span className="font-medium text-foreground tabular-nums">
                     {rupiah(presetOrder.total_amount)}
@@ -422,15 +423,15 @@ export function CreateDeliveryDialog({
               </div>
             ) : (
               <Field data-invalid={!!errors.sales_order_id}>
-                <FieldLabel>Open Sales Order</FieldLabel>
+                <FieldLabel>Sales Order terbuka</FieldLabel>
                 <FormSelect
                   control={control}
                   name="sales_order_id"
-                  label="Open Sales Order"
+                  label="Sales Order terbuka"
                   placeholder={
                     unshippedOrders.length
-                      ? "Select a Sales Order"
-                      : "All Sales Orders are already delivered"
+                      ? "Pilih Sales Order"
+                      : "Semua Sales Order sudah dikirim"
                   }
                   options={unshippedOrders.map((order) => ({
                     value: String(order.id),
@@ -444,16 +445,16 @@ export function CreateDeliveryDialog({
             )}
 
             <Field data-invalid={!!errors.date}>
-              <FieldLabel>Delivery date</FieldLabel>
+              <FieldLabel>Tanggal pengiriman</FieldLabel>
               <FormDatePicker
                 control={control}
                 name="date"
-                label="Delivery date"
-                placeholder="Select delivery date"
+                label="Tanggal pengiriman"
+                placeholder="Pilih tanggal pengiriman"
               />
               {activeOrder && (
                 <FieldDescription>
-                  Must be on or after Sales Order date (
+                  Harus sama dengan atau setelah tanggal Sales Order (
                   {tanggal(activeOrder.date)}).
                 </FieldDescription>
               )}
@@ -470,7 +471,7 @@ export function CreateDeliveryDialog({
               disabled={save.isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Batal
             </Button>
             <Button
               type="submit"
@@ -479,7 +480,7 @@ export function CreateDeliveryDialog({
               }
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Recording…" : "Record delivery"}
+              {save.isPending ? "Menyimpan…" : "Catat Pengiriman"}
             </Button>
           </DialogFooter>
         </form>
@@ -489,13 +490,13 @@ export function CreateDeliveryDialog({
 }
 
 const returnSchema = z.object({
-  shipment_id: z.string().min(1, "Select a delivery."),
-  date: z.iso.date("Select return date."),
+  shipment_id: z.string().min(1, "Pilih pengiriman."),
+  date: z.iso.date("Pilih tanggal retur."),
   reason: z
     .string()
     .trim()
-    .min(1, "Enter return reason.")
-    .max(255, "Maximum 255 characters."),
+    .min(1, "Masukkan alasan retur.")
+    .max(255, "Maksimal 255 karakter."),
 })
 
 export function CreateReturnDialog({
@@ -555,16 +556,17 @@ export function CreateReturnDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Record sales return (before invoice)</DialogTitle>
+          <DialogTitle>Catat retur penjualan (sebelum invoice)</DialogTitle>
           <DialogDescription>
-            Records a full delivery return prior to invoicing. Once returned, an
-            AR invoice can no longer be issued for this delivery.
+            Mencatat pengembalian penuh sebelum penagihan. Setelah diretur,
+            invoice AR tidak lagi dapat diterbitkan untuk pengiriman ini.
           </DialogDescription>
         </DialogHeader>
         <Alert variant="destructive">
           <AlertTriangle aria-hidden />
           <AlertDescription>
-            Returns are final and only permitted before an AR invoice is issued.
+            Retur bersifat final dan hanya diizinkan sebelum invoice AR
+            diterbitkan.
           </AlertDescription>
         </Alert>
         <form
@@ -589,21 +591,21 @@ export function CreateReturnDialog({
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-semibold">{presetShipment.number}</p>
                 <p className="text-xs text-muted-foreground">
-                  {shipmentLabel(presetShipment)} · Delivered{" "}
+                  {shipmentLabel(presetShipment)} · Terkirim{" "}
                   {tanggal(presetShipment.date)}
                 </p>
               </div>
             ) : (
               <Field data-invalid={!!errors.shipment_id}>
-                <FieldLabel>Delivery (uninvoiced)</FieldLabel>
+                <FieldLabel>Pengiriman (belum ditagih)</FieldLabel>
                 <FormSelect
                   control={control}
                   name="shipment_id"
-                  label="Delivery"
+                  label="Pengiriman"
                   placeholder={
                     pendingShipments.length
-                      ? "Select an uninvoiced delivery"
-                      : "No deliveries eligible for return"
+                      ? "Pilih pengiriman yang belum ditagih"
+                      : "Tidak ada pengiriman yang dapat diretur"
                   }
                   options={pendingShipments.map((shipment) => ({
                     value: String(shipment.id),
@@ -617,16 +619,16 @@ export function CreateReturnDialog({
             )}
 
             <Field data-invalid={!!errors.date}>
-              <FieldLabel>Return date</FieldLabel>
+              <FieldLabel>Tanggal retur</FieldLabel>
               <FormDatePicker
                 control={control}
                 name="date"
-                label="Return date"
-                placeholder="Select return date"
+                label="Tanggal retur"
+                placeholder="Pilih tanggal retur"
               />
               {activeShipment && (
                 <FieldDescription>
-                  Must be on or after delivery date (
+                  Harus sama dengan atau setelah tanggal pengiriman (
                   {tanggal(activeShipment.date)}).
                 </FieldDescription>
               )}
@@ -634,13 +636,13 @@ export function CreateReturnDialog({
             </Field>
 
             <Field data-invalid={!!errors.reason}>
-              <FieldLabel htmlFor="return-reason">Return reason</FieldLabel>
+              <FieldLabel htmlFor="return-reason">Alasan retur</FieldLabel>
               <Textarea
                 id="return-reason"
                 rows={3}
                 maxLength={255}
                 required
-                placeholder="e.g. Delivery rejected by customer due to temperature / quality issue"
+                placeholder="cth. Pengiriman ditolak pelanggan karena kendala suhu / kualitas"
                 aria-invalid={!!errors.reason}
                 {...register("reason")}
               />
@@ -657,7 +659,7 @@ export function CreateReturnDialog({
               disabled={save.isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Batal
             </Button>
             <Button
               type="submit"
@@ -668,7 +670,7 @@ export function CreateReturnDialog({
               }
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Recording…" : "Confirm return"}
+              {save.isPending ? "Menyimpan…" : "Konfirmasi Retur"}
             </Button>
           </DialogFooter>
         </form>
@@ -679,13 +681,13 @@ export function CreateReturnDialog({
 
 const invoiceSchema = z
   .object({
-    shipment_id: z.string().min(1, "Select a delivery."),
-    date: z.iso.date("Select invoice date."),
-    due_date: z.iso.date("Select due date."),
+    shipment_id: z.string().min(1, "Pilih pengiriman."),
+    date: z.iso.date("Pilih tanggal invoice."),
+    due_date: z.iso.date("Pilih tanggal jatuh tempo."),
   })
   .refine((values) => values.due_date >= values.date, {
     path: ["due_date"],
-    message: "Due date must be on or after invoice date.",
+    message: "Tanggal jatuh tempo harus sama dengan atau setelah tanggal invoice.",
   })
 
 export function CreateSalesInvoiceDialog({
@@ -744,10 +746,10 @@ export function CreateSalesInvoiceDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Issue AR invoice</DialogTitle>
+          <DialogTitle>Terbitkan invoice AR</DialogTitle>
           <DialogDescription>
-            Creates an Accounts Receivable invoice using the Sales Order total.
-            Deliveries that were returned cannot be invoiced.
+            Membuat invoice piutang (AR) mengikuti total Sales Order. Pengiriman
+            yang sudah diretur tidak dapat ditagihkan.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -772,21 +774,21 @@ export function CreateSalesInvoiceDialog({
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-semibold">{presetShipment.number}</p>
                 <p className="text-xs text-muted-foreground">
-                  {shipmentLabel(presetShipment)} · Delivered{" "}
+                  {shipmentLabel(presetShipment)} · Terkirim{" "}
                   {tanggal(presetShipment.date)}
                 </p>
               </div>
             ) : (
               <Field data-invalid={!!errors.shipment_id}>
-                <FieldLabel>Delivery (pending invoice)</FieldLabel>
+                <FieldLabel>Pengiriman (belum ditagih)</FieldLabel>
                 <FormSelect
                   control={control}
                   name="shipment_id"
-                  label="Delivery"
+                  label="Pengiriman"
                   placeholder={
                     pendingShipments.length
-                      ? "Select a delivery"
-                      : "No deliveries awaiting invoice"
+                      ? "Pilih pengiriman"
+                      : "Tidak ada pengiriman yang menunggu invoice"
                   }
                   options={pendingShipments.map((shipment) => ({
                     value: String(shipment.id),
@@ -801,28 +803,28 @@ export function CreateSalesInvoiceDialog({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <Field data-invalid={!!errors.date}>
-                <FieldLabel>Invoice date</FieldLabel>
+                <FieldLabel>Tanggal invoice</FieldLabel>
                 <FormDatePicker
                   control={control}
                   name="date"
-                  label="Invoice date"
-                  placeholder="Select invoice date"
+                  label="Tanggal invoice"
+                  placeholder="Pilih tanggal invoice"
                 />
                 {activeShipment && (
                   <FieldDescription>
-                    On or after {tanggal(activeShipment.date)}.
+                    Pada atau setelah {tanggal(activeShipment.date)}.
                   </FieldDescription>
                 )}
                 {errors.date && <FieldError errors={[errors.date]} />}
               </Field>
 
               <Field data-invalid={!!errors.due_date}>
-                <FieldLabel>Due date</FieldLabel>
+                <FieldLabel>Tanggal jatuh tempo</FieldLabel>
                 <FormDatePicker
                   control={control}
                   name="due_date"
-                  label="Due date"
-                  placeholder="Select due date"
+                  label="Tanggal jatuh tempo"
+                  placeholder="Pilih jatuh tempo"
                 />
                 {errors.due_date && <FieldError errors={[errors.due_date]} />}
               </Field>
@@ -838,7 +840,7 @@ export function CreateSalesInvoiceDialog({
               disabled={save.isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Batal
             </Button>
             <Button
               type="submit"
@@ -848,7 +850,7 @@ export function CreateSalesInvoiceDialog({
               }
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Issuing…" : "Issue AR invoice"}
+              {save.isPending ? "Menerbitkan…" : "Terbitkan Invoice AR"}
             </Button>
           </DialogFooter>
         </form>
@@ -858,15 +860,15 @@ export function CreateSalesInvoiceDialog({
 }
 
 const receiptSchema = z.object({
-  sales_invoice_id: z.string().min(1, "Select an AR invoice."),
-  date: z.iso.date("Select payment date."),
+  sales_invoice_id: z.string().min(1, "Pilih invoice AR."),
+  date: z.iso.date("Pilih tanggal pembayaran."),
   amount: z
     .string()
     .regex(
       /^\d{1,13}(\.\d{1,2})?$/,
-      "Enter an amount with up to two decimal places."
+      "Masukkan nominal dengan maksimal dua angka desimal."
     )
-    .refine((value) => Number(value) > 0, "Amount must be greater than zero."),
+    .refine((value) => Number(value) > 0, "Nominal harus lebih besar dari nol."),
 })
 
 export function CreatePaymentReceiptDialog({
@@ -931,9 +933,10 @@ export function CreatePaymentReceiptDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Record payment receipt</DialogTitle>
+          <DialogTitle>Catat penerimaan pembayaran</DialogTitle>
           <DialogDescription>
-            Record partial or full customer payment against an open AR invoice.
+            Catat pembayaran sebagian atau pelunasan dari pelanggan untuk
+            invoice AR yang terbuka.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -958,7 +961,7 @@ export function CreatePaymentReceiptDialog({
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-semibold">{presetInvoice.number}</p>
                 <p className="text-xs text-muted-foreground">
-                  {invoiceLabel(presetInvoice)} · Outstanding{" "}
+                  {invoiceLabel(presetInvoice)} · Sisa tagihan{" "}
                   <span className="font-semibold text-primary tabular-nums">
                     {rupiah(centsToDecimal(remaining))}
                   </span>
@@ -966,19 +969,19 @@ export function CreatePaymentReceiptDialog({
               </div>
             ) : (
               <Field data-invalid={!!errors.sales_invoice_id}>
-                <FieldLabel>Open AR invoice</FieldLabel>
+                <FieldLabel>Invoice AR terbuka</FieldLabel>
                 <FormSelect
                   control={control}
                   name="sales_invoice_id"
-                  label="Open AR invoice"
+                  label="Invoice AR terbuka"
                   placeholder={
                     openInvoices.length
-                      ? "Select an open AR invoice"
-                      : "No open AR invoices"
+                      ? "Pilih invoice AR yang terbuka"
+                      : "Tidak ada invoice AR terbuka"
                   }
                   options={openInvoices.map((inv) => ({
                     value: String(inv.id),
-                    label: `${inv.number} · ${invoiceLabel(inv)} (Rem: ${rupiah(centsToDecimal(invoiceRemainingCents(inv)))})`,
+                    label: `${inv.number} · ${invoiceLabel(inv)} (Sisa: ${rupiah(centsToDecimal(invoiceRemainingCents(inv)))})`,
                   }))}
                   afterChange={(value) => {
                     const picked = openInvoices.find(
@@ -999,17 +1002,17 @@ export function CreatePaymentReceiptDialog({
             )}
 
             <Field data-invalid={!!errors.date}>
-              <FieldLabel>Payment date</FieldLabel>
+              <FieldLabel>Tanggal pembayaran</FieldLabel>
               <FormDatePicker
                 control={control}
                 name="date"
-                label="Payment date"
-                placeholder="Select payment date"
+                label="Tanggal pembayaran"
+                placeholder="Pilih tanggal pembayaran"
               />
               {activeInvoice && (
                 <FieldDescription>
-                  Must be on or after invoice date ({tanggal(activeInvoice.date)}
-                  ).
+                  Harus sama dengan atau setelah tanggal invoice (
+                  {tanggal(activeInvoice.date)}).
                 </FieldDescription>
               )}
               {errors.date && <FieldError errors={[errors.date]} />}
@@ -1017,7 +1020,7 @@ export function CreatePaymentReceiptDialog({
 
             <Field data-invalid={!!errors.amount}>
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel>Receipt amount (IDR)</FieldLabel>
+                <FieldLabel>Nominal diterima (Rp)</FieldLabel>
                 {activeInvoice && remaining > 0n && (
                   <Button
                     type="button"
@@ -1030,7 +1033,7 @@ export function CreatePaymentReceiptDialog({
                       })
                     }
                   >
-                    Fill remaining ({rupiah(centsToDecimal(remaining))})
+                    Isi sisa tagihan ({rupiah(centsToDecimal(remaining))})
                   </Button>
                 )}
               </div>
@@ -1039,7 +1042,7 @@ export function CreatePaymentReceiptDialog({
                 name="amount"
                 required
                 placeholder="0"
-                ariaLabel="Payment receipt amount in IDR"
+                ariaLabel="Nominal penerimaan pembayaran dalam Rupiah"
               />
               {errors.amount && <FieldError errors={[errors.amount]} />}
             </Field>
@@ -1054,7 +1057,7 @@ export function CreatePaymentReceiptDialog({
               disabled={save.isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Batal
             </Button>
             <Button
               type="submit"
@@ -1063,7 +1066,7 @@ export function CreatePaymentReceiptDialog({
               }
             >
               {save.isPending && <Spinner data-icon="inline-start" />}
-              {save.isPending ? "Recording…" : "Record receipt"}
+              {save.isPending ? "Menyimpan…" : "Catat Pembayaran"}
             </Button>
           </DialogFooter>
         </form>

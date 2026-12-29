@@ -163,7 +163,7 @@ export function DeliveriesPage({
   const deliveryColumns: ColumnDef<Shipment>[] = [
     {
       accessorKey: "number",
-      header: "Delivery (DO)",
+      header: "Pengiriman (DO)",
       cell: ({ row }) => (
         <span className="font-semibold">{row.original.number}</span>
       ),
@@ -182,7 +182,7 @@ export function DeliveriesPage({
     },
     {
       id: "customer",
-      header: "Customer",
+      header: "Pelanggan",
       cell: ({ row }) => {
         const order = lookups.orderById.get(row.original.sales_order_id)
         return order ? lookups.customerName(order.customer_id) : "-"
@@ -190,7 +190,7 @@ export function DeliveriesPage({
     },
     {
       accessorKey: "date",
-      header: "Delivery date",
+      header: "Tanggal Pengiriman",
       cell: ({ row }) => tanggal(row.original.date),
     },
     {
@@ -200,7 +200,7 @@ export function DeliveriesPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => {
         const status = shipmentStatus(row.original)
         const pending = status === "PENDING_INVOICE"
@@ -213,7 +213,7 @@ export function DeliveriesPage({
                 onClick={() => setInvoiceTarget(row.original)}
               >
                 <Invoice aria-hidden data-icon="inline-start" />
-                Invoice
+                Terbitkan Invoice
               </Button>
             )}
             {pending && canSales && (
@@ -223,7 +223,7 @@ export function DeliveriesPage({
                 onClick={() => setReturnTarget(row.original)}
               >
                 <Undo aria-hidden data-icon="inline-start" />
-                Return
+                Retur
               </Button>
             )}
             <Button
@@ -242,14 +242,14 @@ export function DeliveriesPage({
   const returnColumns: ColumnDef<SalesReturn>[] = [
     {
       accessorKey: "number",
-      header: "Return (RT)",
+      header: "Retur (RT)",
       cell: ({ row }) => (
         <span className="font-semibold">{row.original.number}</span>
       ),
     },
     {
       id: "shipment",
-      header: "Delivery / SO",
+      header: "Pengiriman / SO",
       cell: ({ row }) => {
         const shipment = lookups.shipmentById.get(row.original.shipment_id)
         const order = lookups.orderForShipment(row.original.shipment_id)
@@ -269,12 +269,12 @@ export function DeliveriesPage({
     },
     {
       accessorKey: "date",
-      header: "Return date",
+      header: "Tanggal Retur",
       cell: ({ row }) => tanggal(row.original.date),
     },
     {
       accessorKey: "reason",
-      header: "Reason",
+      header: "Alasan",
       cell: ({ row }) => (
         <span className="line-clamp-2 max-w-md text-sm">
           {row.original.reason}
@@ -283,7 +283,7 @@ export function DeliveriesPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => {
         const order = lookups.orderForShipment(row.original.shipment_id)
         if (!order) return null
@@ -307,20 +307,20 @@ export function DeliveriesPage({
       <ErrorMessage error={shipmentsQuery.error ?? returnsQuery.error} />
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
-          label="Pending invoice"
-          value={deliveryStats.pending.toLocaleString("en-US")}
-          hint="Ready to invoice or return before billing"
+          label="Belum ditagih"
+          value={deliveryStats.pending.toLocaleString("id-ID")}
+          hint="Siap diterbitkan invoice atau diretur sebelum penagihan"
         />
         <MetricCard
-          label="Invoiced deliveries"
-          value={deliveryStats.invoiced.toLocaleString("en-US")}
-          hint="Billed as AR invoices"
+          label="Sudah ditagih"
+          value={deliveryStats.invoiced.toLocaleString("id-ID")}
+          hint="Sudah diterbitkan sebagai invoice AR"
           tone="primary"
         />
         <MetricCard
-          label="Returned before invoice"
-          value={deliveryStats.returned.toLocaleString("en-US")}
-          hint="Full returns closed prior to invoicing"
+          label="Diretur sebelum invoice"
+          value={deliveryStats.returned.toLocaleString("id-ID")}
+          hint="Retur penuh selesai sebelum penagihan"
           tone="destructive"
         />
       </div>
@@ -334,13 +334,13 @@ export function DeliveriesPage({
         className="gap-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList aria-label="Deliveries and returns">
+          <TabsList aria-label="Pengiriman dan retur">
             <TabsTrigger value="deliveries">
-              Deliveries (DO)
+              Pengiriman (DO)
               {shipmentsQuery.data ? ` (${shipmentsMeta.total})` : ""}
             </TabsTrigger>
             <TabsTrigger value="returns">
-              Returns before invoice (RT)
+              Retur Sebelum Invoice (RT)
               {returnsQuery.data ? ` (${returnsMeta.total})` : ""}
             </TabsTrigger>
           </TabsList>
@@ -353,14 +353,14 @@ export function DeliveriesPage({
                   disabled={lookups.pendingShipments.length === 0}
                 >
                   <Undo aria-hidden data-icon="inline-start" />
-                  Record return
+                  Catat Retur
                 </Button>
                 <Button
                   onClick={() => setDeliveryOpen(true)}
                   disabled={lookups.unshippedOrders.length === 0}
                 >
                   <Plus aria-hidden data-icon="inline-start" />
-                  Record delivery
+                  Catat Pengiriman
                 </Button>
               </>
             )}
@@ -371,10 +371,11 @@ export function DeliveriesPage({
           <Card>
             <CardHeader>
               <div className="flex flex-col gap-1">
-                <CardTitle>Deliveries (DO)</CardTitle>
+                <CardTitle>Pengiriman (DO)</CardTitle>
                 <CardDescription>
                   {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
-                  Uninvoiced deliveries can be billed or returned.
+                  Pengiriman yang belum ditagih dapat dibuatkan invoice atau
+                  diretur.
                 </CardDescription>
               </div>
               <CardAction>
@@ -382,8 +383,8 @@ export function DeliveriesPage({
                   <InputGroup className="w-56">
                     <InputGroupInput
                       type="search"
-                      aria-label="Search DO, SO, or customer"
-                      placeholder="Search DO, SO, or buyer…"
+                      aria-label="Cari DO, SO, atau pelanggan"
+                      placeholder="Cari DO, SO, atau pelanggan…"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />
@@ -395,14 +396,14 @@ export function DeliveriesPage({
                     </InputGroupAddon>
                   </InputGroup>
                   <OptionSelect
-                    label="Filter by delivery status"
+                    label="Filter berdasarkan status pengiriman"
                     className="w-40"
                     value={statusFilter}
                     options={[
-                      { value: "all", label: "All statuses" },
-                      { value: "PENDING_INVOICE", label: "Pending invoice" },
-                      { value: "INVOICED", label: "Invoiced" },
-                      { value: "RETURNED", label: "Returned" },
+                      { value: "all", label: "Semua status" },
+                      { value: "PENDING_INVOICE", label: "Belum Ditagih" },
+                      { value: "INVOICED", label: "Sudah Ditagih" },
+                      { value: "RETURNED", label: "Diretur" },
                     ]}
                     onChange={(value) => setStatusFilter(value || "all")}
                   />
@@ -417,7 +418,7 @@ export function DeliveriesPage({
                       }}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Clear
+                      Hapus
                     </Button>
                   )}
                   <Tooltip>
@@ -428,7 +429,7 @@ export function DeliveriesPage({
                           variant="outline"
                           disabled={shipmentsQuery.isFetching}
                           onClick={() => void shipmentsQuery.refetch()}
-                          aria-label="Refresh deliveries"
+                          aria-label="Muat ulang pengiriman"
                         />
                       }
                     >
@@ -439,7 +440,7 @@ export function DeliveriesPage({
                         )}
                       />
                     </TooltipTrigger>
-                    <TooltipContent>Refresh deliveries</TooltipContent>
+                    <TooltipContent>Muat ulang pengiriman</TooltipContent>
                   </Tooltip>
                 </div>
               </CardAction>
@@ -456,13 +457,13 @@ export function DeliveriesPage({
                   icon={Truck}
                   title={
                     hasDeliveryFilters
-                      ? "No matching deliveries"
-                      : "No deliveries yet"
+                      ? "Tidak ada pengiriman yang cocok"
+                      : "Belum ada pengiriman"
                   }
                   description={
                     hasDeliveryFilters
-                      ? "Try clearing your search or status filter."
-                      : "Record a Delivery Order from any open Sales Order."
+                      ? "Coba hapus pencarian atau filter status."
+                      : "Catat pengiriman (DO) dari Sales Order yang masih terbuka."
                   }
                   action={
                     hasDeliveryFilters ? (
@@ -473,12 +474,12 @@ export function DeliveriesPage({
                           setStatusFilter("all")
                         }}
                       >
-                        Reset filters
+                        Reset filter
                       </Button>
                     ) : canSales && lookups.unshippedOrders.length > 0 ? (
                       <Button onClick={() => setDeliveryOpen(true)}>
                         <Plus aria-hidden data-icon="inline-start" />
-                        Record delivery
+                        Catat Pengiriman
                       </Button>
                     ) : undefined
                   }
@@ -501,9 +502,9 @@ export function DeliveriesPage({
           <Card>
             <CardHeader>
               <div className="flex flex-col gap-1">
-                <CardTitle>Sales returns (before invoice)</CardTitle>
+                <CardTitle>Retur penjualan (sebelum invoice)</CardTitle>
                 <CardDescription>
-                  Delivery returns recorded before AR invoicing.
+                  Retur pengiriman yang dicatat sebelum invoice AR diterbitkan.
                 </CardDescription>
               </div>
               <CardAction>
@@ -511,8 +512,8 @@ export function DeliveriesPage({
                   <InputGroup className="w-56">
                     <InputGroupInput
                       type="search"
-                      aria-label="Search return number, DO, or reason"
-                      placeholder="Search RT, DO, or reason…"
+                      aria-label="Cari nomor retur, DO, atau alasan"
+                      placeholder="Cari RT, DO, atau alasan…"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />
@@ -531,7 +532,7 @@ export function DeliveriesPage({
                       onClick={() => setSearch("")}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Clear
+                      Hapus
                     </Button>
                   )}
                   <Tooltip>
@@ -542,7 +543,7 @@ export function DeliveriesPage({
                           variant="outline"
                           disabled={returnsQuery.isFetching}
                           onClick={() => void returnsQuery.refetch()}
-                          aria-label="Refresh returns"
+                          aria-label="Muat ulang retur"
                         />
                       }
                     >
@@ -553,7 +554,7 @@ export function DeliveriesPage({
                         )}
                       />
                     </TooltipTrigger>
-                    <TooltipContent>Refresh returns</TooltipContent>
+                    <TooltipContent>Muat ulang retur</TooltipContent>
                   </Tooltip>
                 </div>
               </CardAction>
@@ -573,18 +574,18 @@ export function DeliveriesPage({
                   icon={Undo}
                   title={
                     hasReturnFilters
-                      ? "No matching returns"
-                      : "No sales returns recorded"
+                      ? "Tidak ada retur yang cocok"
+                      : "Belum ada retur penjualan"
                   }
                   description={
                     hasReturnFilters
-                      ? "Try clearing your search query."
-                      : "Deliveries rejected before invoicing can be returned here."
+                      ? "Coba hapus kata pencarian."
+                      : "Pengiriman yang ditolak sebelum penagihan dapat diretur di sini."
                   }
                   action={
                     hasReturnFilters ? (
                       <Button variant="outline" onClick={() => setSearch("")}>
-                        Reset filters
+                        Reset filter
                       </Button>
                     ) : canSales && lookups.pendingShipments.length > 0 ? (
                       <Button
@@ -592,7 +593,7 @@ export function DeliveriesPage({
                         onClick={() => setReturnPickerOpen(true)}
                       >
                         <Undo aria-hidden data-icon="inline-start" />
-                        Record return
+                        Catat Retur
                       </Button>
                     ) : undefined
                   }

@@ -185,7 +185,7 @@ export function Workspace({
       notifications={<NotificationBell onSelect={handleNotificationSelect} />}
     >
       <ErrorMessage error={logout.error} />
-      <Suspense fallback={<WorkspaceLoading label="Loading page…" />}>
+      <Suspense fallback={<WorkspaceLoading label="Memuat halaman…" />}>
         {page === "o2cGuide" ? (
           <O2cGuide />
         ) : page === "aging" ? (
@@ -204,7 +204,7 @@ export function Workspace({
           <MasterDataPage role={user.role} units={units} />
         ) : unit === null ? (
           <Card>
-            <CardContent>This account has no active business unit.</CardContent>
+            <CardContent>Akun ini belum memiliki PT aktif.</CardContent>
           </Card>
         ) : page === "arAging" ? (
           <ArAgingPage

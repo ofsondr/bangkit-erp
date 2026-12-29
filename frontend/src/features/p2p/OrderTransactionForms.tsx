@@ -24,29 +24,29 @@ const amount = z
   .string()
   .regex(
     /^\d{1,13}(\.\d{1,2})?$/,
-    "Enter an amount with up to two decimal places."
+    "Masukkan nominal dengan maksimal dua angka desimal."
   )
-  .refine((value) => Number(value) > 0, "The amount must be greater than zero.")
+  .refine((value) => Number(value) > 0, "Nominal harus lebih besar dari nol.")
 const upload = z
   .custom<FileList>()
   .optional()
   .refine(
     (files) => !files?.[0] || files[0].size <= 10 * 1024 * 1024,
-    "Attachments can be up to 10 MB."
+    "Ukuran lampiran maksimal 10 MB."
   )
 const accepted = ".pdf,.jpg,.jpeg,.png"
 const invoiceSchema = z.object({
   invoice_number: z
     .string()
     .trim()
-    .min(1, "Enter the invoice number.")
+    .min(1, "Masukkan nomor invoice.")
     .max(100),
-  invoice_date: z.iso.date("Enter the invoice date."),
+  invoice_date: z.iso.date("Masukkan tanggal invoice."),
   total_amount: amount,
   attachment: upload,
 })
 const paymentSchema = z.object({
-  payment_date: z.iso.date("Enter the payment date."),
+  payment_date: z.iso.date("Masukkan tanggal pembayaran."),
   amount,
   payment_method: z.enum(["TRANSFER", "CASH", "GIRO"]),
   reference_no: z.string().max(100),
@@ -54,7 +54,7 @@ const paymentSchema = z.object({
   proof: upload,
 })
 const receiptSchema = z.object({
-  received_date: z.iso.date("Enter the receipt date."),
+  received_date: z.iso.date("Masukkan tanggal penerimaan."),
   vendor_delivery_note_no: z.string().max(100),
   quantities: z.record(
     z.string(),
@@ -62,7 +62,7 @@ const receiptSchema = z.object({
       .string()
       .regex(
         /^$|^\d{1,10}(\.\d{1,2})?$/,
-        "Enter a quantity with up to two decimal places."
+        "Masukkan jumlah dengan maksimal dua angka desimal."
       )
   ),
 })
@@ -100,18 +100,19 @@ export function InvoiceForm({ path, save }: { path: string; save: Save }) {
       })}
     >
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold">Record vendor invoice</h3>
+        <h3 className="text-sm font-semibold">Catat invoice vendor</h3>
         <p className="text-xs text-muted-foreground">
-          Due date follows invoice date plus PO payment terms.
+          Tanggal jatuh tempo dihitung dari tanggal invoice ditambah termin
+          pembayaran PO.
         </p>
       </div>
       <FieldGroup className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field data-invalid={!!errors.invoice_number}>
-          <FieldLabel>Invoice number</FieldLabel>
+          <FieldLabel>Nomor invoice</FieldLabel>
           <Input
             required
             maxLength={100}
-            placeholder="e.g. INV/2026/001"
+            placeholder="cth. INV/2026/001"
             aria-invalid={!!errors.invoice_number}
             {...register("invoice_number")}
           />
@@ -120,28 +121,28 @@ export function InvoiceForm({ path, save }: { path: string; save: Save }) {
           )}
         </Field>
         <Field data-invalid={!!errors.invoice_date}>
-          <FieldLabel>Invoice date</FieldLabel>
+          <FieldLabel>Tanggal invoice</FieldLabel>
           <FormDatePicker
             control={control}
             name="invoice_date"
-            label="Invoice date"
-            placeholder="Select invoice date"
+            label="Tanggal invoice"
+            placeholder="Pilih tanggal invoice"
           />
           {errors.invoice_date && <FieldError errors={[errors.invoice_date]} />}
         </Field>
         <Field data-invalid={!!errors.total_amount}>
-          <FieldLabel>Invoice amount (IDR)</FieldLabel>
+          <FieldLabel>Nominal invoice (Rp)</FieldLabel>
           <FormCurrencyInput
             control={control}
             name="total_amount"
             required
             placeholder="0"
-            ariaLabel="Invoice amount in IDR"
+            ariaLabel="Nominal invoice dalam Rupiah"
           />
           {errors.total_amount && <FieldError errors={[errors.total_amount]} />}
         </Field>
         <Field data-invalid={!!errors.attachment}>
-          <FieldLabel>Attachment (PDF/Image)</FieldLabel>
+          <FieldLabel>Lampiran (PDF/Gambar)</FieldLabel>
           <Input
             type="file"
             accept={accepted}
@@ -154,7 +155,7 @@ export function InvoiceForm({ path, save }: { path: string; save: Save }) {
       <div>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending && <Spinner data-icon="inline-start" />}
-          {save.isPending ? "Recording…" : "Record invoice"}
+          {save.isPending ? "Menyimpan…" : "Catat Invoice"}
         </Button>
       </div>
     </form>
@@ -203,61 +204,61 @@ export function PaymentForm({
       <Separator />
       <div className="flex flex-col gap-0.5">
         <h4 className="text-sm font-semibold">
-          {preReceipt ? "Record advance payment / DP" : "Record payment"}
+          {preReceipt ? "Catat uang muka (DP)" : "Catat pembayaran"}
         </h4>
         <p className="text-xs text-muted-foreground">
           {preReceipt
             ? isCashTerm
-              ? "Cash / COD term allows settlement before full goods receipt and is logged in the audit trail."
-              : "Goods are not yet fully received. Tick Advance Payment / DP below to log a down payment."
-            : "Supports partial or full settlement against the remaining invoice balance."}
+              ? "Termin Tunai/COD mengizinkan pembayaran sebelum barang diterima lengkap dan dicatat dalam riwayat aktivitas."
+              : "Barang belum diterima lengkap. Centang Uang Muka (DP) di bawah untuk mencatat pembayaran di muka."
+            : "Mendukung pembayaran sebagian maupun pelunasan atas sisa tagihan invoice."}
         </p>
       </div>
       <FieldGroup className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field data-invalid={!!errors.payment_date}>
-          <FieldLabel>Payment date</FieldLabel>
+          <FieldLabel>Tanggal pembayaran</FieldLabel>
           <FormDatePicker
             control={control}
             name="payment_date"
-            label="Payment date"
-            placeholder="Select payment date"
+            label="Tanggal pembayaran"
+            placeholder="Pilih tanggal pembayaran"
           />
           {errors.payment_date && <FieldError errors={[errors.payment_date]} />}
         </Field>
         <Field data-invalid={!!errors.amount}>
-          <FieldLabel>Amount (IDR)</FieldLabel>
+          <FieldLabel>Nominal (Rp)</FieldLabel>
           <FormCurrencyInput
             control={control}
             name="amount"
             required
             placeholder="0"
-            ariaLabel="Payment amount in IDR"
+            ariaLabel="Nominal pembayaran dalam Rupiah"
           />
           {errors.amount && <FieldError errors={[errors.amount]} />}
         </Field>
         <Field>
-          <FieldLabel>Payment method</FieldLabel>
+          <FieldLabel>Metode pembayaran</FieldLabel>
           <FormSelect
             control={control}
             name="payment_method"
-            label="Payment method"
+            label="Metode pembayaran"
             options={[
-              { value: "TRANSFER", label: "Bank transfer" },
-              { value: "CASH", label: "Cash" },
+              { value: "TRANSFER", label: "Transfer Bank" },
+              { value: "CASH", label: "Tunai" },
               { value: "GIRO", label: "Giro" },
             ]}
           />
         </Field>
         <Field>
-          <FieldLabel>Reference number</FieldLabel>
+          <FieldLabel>Nomor referensi</FieldLabel>
           <Input
             maxLength={100}
-            placeholder="Bank transfer / giro ref"
+            placeholder="No. referensi transfer / giro"
             {...register("reference_no")}
           />
         </Field>
         <Field data-invalid={!!errors.proof} className="sm:col-span-2">
-          <FieldLabel>Proof of payment (PDF/Image)</FieldLabel>
+          <FieldLabel>Bukti pembayaran (PDF/Gambar)</FieldLabel>
           <Input
             type="file"
             accept={accepted}
@@ -280,7 +281,7 @@ export function PaymentForm({
               )}
             />
             <FieldLabel htmlFor={`advance-${path}`} className="font-normal">
-              Mark as Advance Payment / DP (before full goods receipt)
+              Tandai sebagai Uang Muka (DP) sebelum barang diterima lengkap
             </FieldLabel>
           </Field>
         )}
@@ -289,10 +290,10 @@ export function PaymentForm({
         <Button type="submit" disabled={save.isPending}>
           {save.isPending && <Spinner data-icon="inline-start" />}
           {save.isPending
-            ? "Recording…"
+            ? "Menyimpan…"
             : preReceipt
-              ? "Record advance payment"
-              : "Record payment"}
+              ? "Catat Uang Muka"
+              : "Catat Pembayaran"}
         </Button>
       </div>
     </form>
@@ -340,7 +341,7 @@ export function ReceiptForm({
           }))
         if (!items.length) {
           setError("root", {
-            message: "Enter a received quantity for at least one item.",
+            message: "Masukkan jumlah diterima untuk minimal satu item.",
           })
           return
         }
@@ -351,29 +352,29 @@ export function ReceiptForm({
       })}
     >
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold">Record goods receipt</h3>
+        <h3 className="text-sm font-semibold">Catat penerimaan barang (GR)</h3>
         <p className="text-xs text-muted-foreground">
-          Enter received quantities for partial or complete delivery.
+          Masukkan jumlah yang diterima untuk pengiriman sebagian atau lengkap.
         </p>
       </div>
       <FieldGroup className="grid gap-3 sm:grid-cols-2">
         <Field data-invalid={!!errors.received_date}>
-          <FieldLabel>Receipt date</FieldLabel>
+          <FieldLabel>Tanggal penerimaan</FieldLabel>
           <FormDatePicker
             control={control}
             name="received_date"
-            label="Receipt date"
-            placeholder="Select receipt date"
+            label="Tanggal penerimaan"
+            placeholder="Pilih tanggal penerimaan"
           />
           {errors.received_date && (
             <FieldError errors={[errors.received_date]} />
           )}
         </Field>
         <Field>
-          <FieldLabel>Delivery note (Surat Jalan)</FieldLabel>
+          <FieldLabel>Nomor Surat Jalan</FieldLabel>
           <Input
             maxLength={100}
-            placeholder="e.g. SJ/2026/001"
+            placeholder="cth. SJ/2026/001"
             {...register("vendor_delivery_note_no")}
           />
         </Field>
@@ -387,12 +388,12 @@ export function ReceiptForm({
               </FieldLabel>
               <Input
                 inputMode="decimal"
-                placeholder={`Remaining: ${remaining}`}
+                placeholder={`Sisa: ${remaining}`}
                 aria-invalid={!!fieldErr}
                 {...register(`quantities.${item.id}`)}
               />
               <FieldDescription className="tabular-nums">
-                Ordered {item.qty} · Received {item.qty_received} · Remaining{" "}
+                Dipesan {item.qty} · Diterima {item.qty_received} · Sisa{" "}
                 {remaining} {unitLabel(item.uom)}
               </FieldDescription>
               {fieldErr && <FieldError errors={[fieldErr]} />}
@@ -408,7 +409,7 @@ export function ReceiptForm({
       <div>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending && <Spinner data-icon="inline-start" />}
-          {save.isPending ? "Recording…" : "Record receipt"}
+          {save.isPending ? "Menyimpan…" : "Catat Penerimaan"}
         </Button>
       </div>
     </form>

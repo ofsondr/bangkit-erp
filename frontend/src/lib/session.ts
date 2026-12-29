@@ -73,7 +73,7 @@ export function useLogin() {
     onSuccess: (session) => {
       setCsrfToken(session.csrf_token)
       client.setQueryData(["session"], session)
-      toast.success(`Signed in as ${session.user.name}`)
+      toast.success(`Berhasil masuk sebagai ${session.user.name}`)
     },
     onError: (error) => {
       toast.error(errorMessage(error))
@@ -92,7 +92,7 @@ export function useLogout() {
         predicate: (query) => query.queryKey[0] !== "session",
       })
       client.setQueryData(["session"], null)
-      toast.success("Signed out")
+      toast.success("Berhasil keluar")
     },
     onError: (error) => {
       toast.error(errorMessage(error))

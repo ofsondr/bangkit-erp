@@ -1,4 +1,5 @@
 import { format, isValid, parseISO } from "date-fns"
+import { id as idLocale } from "date-fns/locale"
 
 const currency = new Intl.NumberFormat("id-ID", {
   style: "currency",
@@ -26,7 +27,7 @@ export function rupiah(value: string | number | null | undefined) {
 
 export function tanggal(value: string | null | undefined, fallback = "-") {
   const parsed = parseIsoDate(value)
-  return parsed ? format(parsed, "d MMM yyyy") : fallback
+  return parsed ? format(parsed, "d MMM yyyy", { locale: idLocale }) : fallback
 }
 
 export function tanggalWaktu(
@@ -40,7 +41,9 @@ export function tanggalWaktu(
     ? trimmed
     : trimmed.replace(" ", "T")
   const parsed = parseISO(normalized)
-  return isValid(parsed) ? format(parsed, "d MMM yyyy, HH:mm") : fallback
+  return isValid(parsed)
+    ? format(parsed, "d MMM yyyy, HH:mm", { locale: idLocale })
+    : fallback
 }
 
 export function today() {
@@ -63,52 +66,52 @@ export function unitLabel(code: string) {
 }
 
 export const statusLabels: Record<string, string> = {
-  DRAFT: "Draft",
-  OPEN: "Open",
-  DELIVERED: "Delivered",
-  PENDING_INVOICE: "Pending invoice",
-  INVOICED: "Invoiced",
-  RETURNED: "Returned",
-  SUBMITTED: "Awaiting approval",
-  PENDING_APPROVAL: "Awaiting approval",
-  APPROVED: "Approved",
-  REJECTED: "Rejected",
-  CANCELLED: "Cancelled",
-  PARTIAL_RECEIVED: "Partially received",
-  RECEIVED: "Received in full",
-  CONVERTED: "Converted to PO",
-  UNPAID: "Unpaid",
-  PARTIAL: "Partially paid",
-  PAID: "Paid",
+  DRAFT: "Draf",
+  OPEN: "Terbuka",
+  DELIVERED: "Terkirim",
+  PENDING_INVOICE: "Belum Ditagih",
+  INVOICED: "Sudah Ditagih",
+  RETURNED: "Diretur",
+  SUBMITTED: "Menunggu Persetujuan",
+  PENDING_APPROVAL: "Menunggu Persetujuan",
+  APPROVED: "Disetujui",
+  REJECTED: "Ditolak",
+  CANCELLED: "Dibatalkan",
+  PARTIAL_RECEIVED: "Diterima Sebagian",
+  RECEIVED: "Diterima Lengkap",
+  CONVERTED: "Dikonversi ke PO",
+  UNPAID: "Belum Dibayar",
+  PARTIAL: "Dibayar Sebagian",
+  PAID: "Lunas",
 }
 
 export const auditActionLabels: Record<string, string> = {
-  CREATED: "Draft created",
-  REVISED: "Order revised",
-  SUBMITTED: "Submitted for approval",
-  APPROVAL_RECORDED: "Approval step recorded",
-  APPROVED: "Approved",
-  REJECTED: "Rejected",
-  CANCELLED: "Cancelled",
-  PARTIAL_RECEIVED: "Goods partially received",
-  RECEIVED: "Goods received in full",
-  ADVANCE_PAYMENT: "Advance / DP payment recorded",
+  CREATED: "Draf dibuat",
+  REVISED: "Pesanan direvisi",
+  SUBMITTED: "Diajukan untuk persetujuan",
+  APPROVAL_RECORDED: "Tahap persetujuan dicatat",
+  APPROVED: "Disetujui",
+  REJECTED: "Ditolak",
+  CANCELLED: "Dibatalkan",
+  PARTIAL_RECEIVED: "Barang diterima sebagian",
+  RECEIVED: "Barang diterima lengkap",
+  ADVANCE_PAYMENT: "Uang muka (DP) dicatat",
 }
 
 export const itemCategoryLabels: Record<string, string> = {
-  FEED: "Feed",
+  FEED: "Pakan",
   DOC: "DOC",
-  OVK: "OVK / Vaccine",
+  OVK: "OVK / Vaksin",
   LIVE_BIRD: "Live Bird",
   SBB_SBL: "SBB / SBL",
-  PACKAGING: "Packaging",
-  LOGISTICS: "Logistics",
-  OTHER: "Other",
+  PACKAGING: "Kemasan",
+  LOGISTICS: "Logistik",
+  OTHER: "Lainnya",
 }
 
 export const paymentMethodLabels: Record<string, string> = {
-  TRANSFER: "Bank transfer",
-  CASH: "Cash",
+  TRANSFER: "Transfer Bank",
+  CASH: "Tunai",
   GIRO: "Giro",
 }
 
@@ -116,7 +119,7 @@ export const productLabels: Record<string, string> = {
   LIVE_BIRD: "Live Bird",
   SBB: "SBB (Sudah Bersih Bulu)",
   SBL: "SBL (Sudah Bersih Lengkap)",
-  OTHER: "Other",
+  OTHER: "Lainnya",
 }
 
 export const roleLabels: Record<string, string> = {

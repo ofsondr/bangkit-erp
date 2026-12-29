@@ -202,7 +202,7 @@ export function useCreateStockTransfer(unit: number) {
     mutationFn: (payload: StockTransferPayload) =>
       postData<StockTransferResponse>("/inventory/transfers", payload, unit),
     onSuccess: async (result, payload) => {
-      toast.success(`Stock transfer #${result.id} recorded`)
+      toast.success(`Transfer stok #${result.id} berhasil dicatat`)
       const affectedUnits = new Set([unit, payload.destination_unit_id])
       await client.invalidateQueries({
         predicate: ({ queryKey }) =>

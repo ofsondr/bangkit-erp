@@ -162,7 +162,7 @@ export function ProcurementPage({
         queryParams,
         unit
       ),
-    onSuccess: () => toast.success("Purchase orders exported to CSV"),
+    onSuccess: () => toast.success("Daftar Purchase Order diekspor ke CSV"),
     onError: (error) => toast.error(errorMessage(error)),
   })
 
@@ -174,7 +174,7 @@ export function ProcurementPage({
   const columns: ColumnDef<OrderSummary | PurchaseRequest>[] = [
     {
       id: "number",
-      header: "Document number",
+      header: "Nomor Dokumen",
       cell: ({ row: { original } }) => (
         <span className="font-semibold">
           {"po_number" in original ? original.po_number : original.pr_number}
@@ -183,7 +183,7 @@ export function ProcurementPage({
     },
     {
       id: "partner",
-      header: mode === "inbox" ? "Buyer" : "Vendor",
+      header: mode === "inbox" ? "Pembeli" : "Vendor",
       cell: ({ row: { original } }) =>
         "po_number" in original && (
           <div className="flex flex-wrap items-center gap-2">
@@ -196,20 +196,20 @@ export function ProcurementPage({
     },
     {
       id: "requester",
-      header: "Requested by",
+      header: "Pemohon",
       cell: ({ row: { original } }) =>
         !("po_number" in original) && (
           <span>
             {original.requester_name ?? "-"}
             {original.items_count !== undefined
-              ? ` (${original.items_count} ${original.items_count === 1 ? "item" : "items"})`
+              ? ` (${original.items_count} item)`
               : ""}
           </span>
         ),
     },
     {
       id: "date",
-      header: "Date",
+      header: "Tanggal",
       cell: ({ row: { original } }) =>
         tanggal(
           "po_number" in original ? original.order_date : original.request_date
@@ -232,7 +232,7 @@ export function ProcurementPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row: { original } }) => {
         if ("po_number" in original) {
           const convertedSo =
@@ -262,7 +262,7 @@ export function ProcurementPage({
                   onClick={() => setConvertPo(original)}
                 >
                   <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
-                  Convert to SO
+                  Konversi ke SO
                 </Button>
               )}
               <Button
@@ -270,7 +270,7 @@ export function ProcurementPage({
                 size="sm"
                 onClick={() => setSelected(original.id)}
               >
-                Open <ArrowUpRight aria-hidden data-icon="inline-end" />
+                Buka <ArrowUpRight aria-hidden data-icon="inline-end" />
               </Button>
             </div>
           )
@@ -278,11 +278,11 @@ export function ProcurementPage({
 
         const actions =
           original.status === "DRAFT" && canCreate
-            ? [["submit", "Submit"]]
+            ? [["submit", "Ajukan"]]
             : original.status === "SUBMITTED" && canApprove
               ? [
-                  ["approve", "Approve"],
-                  ["reject", "Reject"],
+                  ["approve", "Setujui"],
+                  ["reject", "Tolak"],
                 ]
               : []
 
@@ -293,7 +293,7 @@ export function ProcurementPage({
               size="sm"
               onClick={() => setSelected(original.id)}
             >
-              Open <ArrowUpRight aria-hidden data-icon="inline-end" />
+              Buka <ArrowUpRight aria-hidden data-icon="inline-end" />
             </Button>
             {actions.map(([action, label]) => {
               const transition = {
@@ -305,8 +305,8 @@ export function ProcurementPage({
                   <ConfirmAction
                     key={action}
                     label={label}
-                    title="Reject purchase request?"
-                    description={`${original.pr_number} will be marked as rejected.`}
+                    title="Tolak Purchase Request?"
+                    description={`${original.pr_number} akan ditandai sebagai ditolak.`}
                     disabled={save.isPending}
                     onConfirm={() => save.mutateAsync(transition)}
                   />
@@ -341,11 +341,11 @@ export function ProcurementPage({
       <>
         <Button className="self-start" variant="outline" onClick={closeForm}>
           <ArrowLeft aria-hidden data-icon="inline-start" />
-          {reviseOrder ? "Back to order" : "Back to list"}
+          {reviseOrder ? "Kembali ke detail PO" : "Kembali ke daftar"}
         </Button>
         <ErrorMessage error={master.error ?? requests.error} />
         {master.isPending && (
-          <WorkspaceLoading label="Loading purchase options…" />
+          <WorkspaceLoading label="Memuat opsi pengadaan…" />
         )}
         {master.data && (
           <OrderForm
@@ -378,10 +378,10 @@ export function ProcurementPage({
           variant="outline"
           onClick={() => setSelected(null)}
         >
-          <ArrowLeft aria-hidden data-icon="inline-start" /> Back to list
+          <ArrowLeft aria-hidden data-icon="inline-start" /> Kembali ke daftar
         </Button>
         <ErrorMessage error={activeError} />
-        {activePending && <WorkspaceLoading label="Loading document…" />}
+        {activePending && <WorkspaceLoading label="Memuat dokumen…" />}
         {mode === "requests" && requestDetail.data && (
           <RequestDetail
             unit={unit}
@@ -424,30 +424,30 @@ export function ProcurementPage({
 
   const listLabel =
     mode === "orders"
-      ? "Purchase orders"
+      ? "Daftar Purchase Order"
       : mode === "requests"
-        ? "Purchase requests"
-        : "Incoming intercompany orders"
+        ? "Daftar Purchase Request"
+        : "PO intercompany masuk"
 
   const statusOptions =
     mode === "orders"
       ? [
-          { value: "all", label: "All statuses" },
-          { value: "DRAFT", label: "Draft" },
-          { value: "PENDING_APPROVAL", label: "Awaiting approval" },
-          { value: "APPROVED", label: "Approved" },
-          { value: "PARTIAL_RECEIVED", label: "Partially received" },
-          { value: "RECEIVED", label: "Received in full" },
-          { value: "REJECTED", label: "Rejected" },
-          { value: "CANCELLED", label: "Cancelled" },
+          { value: "all", label: "Semua status" },
+          { value: "DRAFT", label: "Draf" },
+          { value: "PENDING_APPROVAL", label: "Menunggu Persetujuan" },
+          { value: "APPROVED", label: "Disetujui" },
+          { value: "PARTIAL_RECEIVED", label: "Diterima Sebagian" },
+          { value: "RECEIVED", label: "Diterima Lengkap" },
+          { value: "REJECTED", label: "Ditolak" },
+          { value: "CANCELLED", label: "Dibatalkan" },
         ]
       : [
-          { value: "all", label: "All statuses" },
-          { value: "DRAFT", label: "Draft" },
-          { value: "SUBMITTED", label: "Awaiting approval" },
-          { value: "APPROVED", label: "Approved" },
-          { value: "CONVERTED", label: "Converted to PO" },
-          { value: "REJECTED", label: "Rejected" },
+          { value: "all", label: "Semua status" },
+          { value: "DRAFT", label: "Draf" },
+          { value: "SUBMITTED", label: "Menunggu Persetujuan" },
+          { value: "APPROVED", label: "Disetujui" },
+          { value: "CONVERTED", label: "Dikonversi ke PO" },
+          { value: "REJECTED", label: "Ditolak" },
         ]
 
   return (
@@ -464,8 +464,8 @@ export function ProcurementPage({
             <CardTitle>{listLabel}</CardTitle>
             <CardDescription>
               {query.data
-                ? `${query.data.meta.total.toLocaleString("en-US")} ${query.data.meta.total === 1 ? "document" : "documents"}`
-                : "Active PT documents"}
+                ? `${query.data.meta.total.toLocaleString("id-ID")} dokumen`
+                : "Dokumen PT aktif"}
             </CardDescription>
           </div>
           <CardAction>
@@ -482,9 +482,9 @@ export function ProcurementPage({
                   <InputGroup className="w-56">
                     <InputGroupInput
                       type="search"
-                      aria-label="Search PO number, vendor, or legacy reference"
+                      aria-label="Cari nomor PO, vendor, atau referensi PO lama"
                       maxLength={100}
-                      placeholder="PO number or vendor…"
+                      placeholder="Nomor PO atau vendor…"
                       value={draftSearch}
                       onChange={(event) => setDraftSearch(event.target.value)}
                     />
@@ -492,7 +492,7 @@ export function ProcurementPage({
                       <InputGroupButton
                         type="submit"
                         size="icon-xs"
-                        aria-label="Search"
+                        aria-label="Cari"
                       >
                         <Search aria-hidden />
                       </InputGroupButton>
@@ -500,8 +500,8 @@ export function ProcurementPage({
                   </InputGroup>
                 )}
                 <OptionSelect
-                  label="Filter by status"
-                  className="w-40"
+                  label="Filter berdasarkan status"
+                  className="w-44"
                   value={statusFilter}
                   options={statusOptions}
                   onChange={(value) => {
@@ -522,7 +522,7 @@ export function ProcurementPage({
                     }}
                   >
                     <X aria-hidden data-icon="inline-start" />
-                    Clear
+                    Hapus
                   </Button>
                 )}
               </form>
@@ -544,10 +544,10 @@ export function ProcurementPage({
                   ) : (
                     <Download aria-hidden data-icon="inline-start" />
                   )}
-                  Export CSV
+                  Ekspor CSV
                 </TooltipTrigger>
                 <TooltipContent>
-                  Export filtered POs for this PT to CSV
+                  Ekspor daftar PO tersaring untuk PT ini ke CSV
                 </TooltipContent>
               </Tooltip>
             )}
@@ -559,7 +559,7 @@ export function ProcurementPage({
                     variant="outline"
                     disabled={query.isFetching}
                     onClick={() => void query.refetch()}
-                    aria-label="Refresh list"
+                    aria-label="Muat ulang daftar"
                   />
                 }
               >
@@ -568,12 +568,12 @@ export function ProcurementPage({
                   className={cn(query.isFetching && "animate-spin")}
                 />
               </TooltipTrigger>
-              <TooltipContent>Refresh list</TooltipContent>
+              <TooltipContent>Muat ulang daftar</TooltipContent>
             </Tooltip>
             {canCreate && (
               <Button onClick={() => setCreating(true)}>
                 <Plus aria-hidden data-icon="inline-start" />
-                {mode === "requests" ? "New request" : "New PO"}
+                {mode === "requests" ? "Buat PR" : "Buat PO"}
               </Button>
             )}
           </CardAction>
@@ -592,13 +592,17 @@ export function ProcurementPage({
           {query.data?.data.length === 0 && (
             <EmptyState
               icon={FileText}
-              title={hasFilters ? "No matching documents" : "No documents yet"}
+              title={
+                hasFilters
+                  ? "Tidak ada dokumen yang cocok"
+                  : "Belum ada dokumen"
+              }
               description={
                 hasFilters
-                  ? "Try clearing your search or selecting another status."
+                  ? "Coba hapus pencarian atau pilih status lain."
                   : mode === "inbox"
-                    ? "Approved intercompany orders from PT Bangkit Mitra Unggas will appear here."
-                    : "Documents for the active business unit will appear here."
+                    ? "PO intercompany yang disetujui dari PT Bangkit Mitra Unggas akan muncul di sini."
+                    : "Dokumen untuk PT aktif akan muncul di sini."
               }
               action={
                 hasFilters ? (
@@ -611,12 +615,12 @@ export function ProcurementPage({
                       setPage(1)
                     }}
                   >
-                    Reset filters
+                    Reset filter
                   </Button>
                 ) : canCreate ? (
                   <Button onClick={() => setCreating(true)}>
                     <Plus aria-hidden data-icon="inline-start" />
-                    {mode === "requests" ? "New request" : "New purchase order"}
+                    {mode === "requests" ? "Buat PR" : "Buat Purchase Order"}
                   </Button>
                 ) : undefined
               }

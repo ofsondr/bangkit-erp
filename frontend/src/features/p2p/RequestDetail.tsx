@@ -37,11 +37,11 @@ export function RequestDetail({
   const canApprove = role === "APPROVER" || hasFullAccess(role)
   const actions =
     request.status === "DRAFT" && canCreate
-      ? [["submit", "Submit"]]
+      ? [["submit", "Ajukan"]]
       : request.status === "SUBMITTED" && canApprove
         ? [
-            ["approve", "Approve"],
-            ["reject", "Reject"],
+            ["approve", "Setujui"],
+            ["reject", "Tolak"],
           ]
         : []
 
@@ -55,13 +55,13 @@ export function RequestDetail({
             <StatusBadge status={request.status} />
           </div>
           <CardDescription>
-            Requested on {tanggal(request.request_date)}
-            {request.requester_name ? ` by ${request.requester_name}` : ""}
+            Diajukan pada {tanggal(request.request_date)}
+            {request.requester_name ? ` oleh ${request.requester_name}` : ""}
           </CardDescription>
         </CardHeader>
         {request.notes && (
           <CardContent>
-            <p className="text-xs font-medium text-muted-foreground">Notes</p>
+            <p className="text-xs font-medium text-muted-foreground">Catatan</p>
             <p className="mt-1 text-sm whitespace-pre-line">{request.notes}</p>
           </CardContent>
         )}
@@ -71,8 +71,8 @@ export function RequestDetail({
               <TableRow>
                 <TableHead>SKU</TableHead>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">Quantity</TableHead>
-                <TableHead>Notes</TableHead>
+                <TableHead className="text-right">Jumlah</TableHead>
+                <TableHead>Catatan</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -107,8 +107,8 @@ export function RequestDetail({
                   <ConfirmAction
                     key={action}
                     label={label}
-                    title="Reject purchase request?"
-                    description={`${request.pr_number} will be marked as rejected.`}
+                    title="Tolak Purchase Request?"
+                    description={`${request.pr_number} akan ditandai sebagai ditolak.`}
                     disabled={save.isPending}
                     onConfirm={() => save.mutateAsync(transition)}
                   />

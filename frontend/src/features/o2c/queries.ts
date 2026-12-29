@@ -247,7 +247,7 @@ export function useO2cSave(unit: number) {
       const generated = result.data?.number
       toast.success(
         variables.successMessage ??
-          (generated ? `Saved (${generated})` : "Changes saved")
+          (generated ? `Tersimpan (${generated})` : "Perubahan disimpan")
       )
       await client.invalidateQueries({
         predicate: ({ queryKey }) =>
@@ -325,7 +325,7 @@ export function useO2cLookups(unit: number, enabled = true) {
     }
 
     function customerName(customerId: number) {
-      return customerById.get(customerId)?.name ?? `Customer #${customerId}`
+      return customerById.get(customerId)?.name ?? `Pelanggan #${customerId}`
     }
 
     function orderForShipment(shipmentId: number) {

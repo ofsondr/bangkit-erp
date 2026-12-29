@@ -70,7 +70,7 @@ export function AppShell({
             <div className="flex w-full min-w-0 items-center justify-between gap-3 px-4 sm:px-7">
               <div className="flex min-w-0 items-center gap-2.5">
                 <SidebarTrigger
-                  aria-label="Toggle navigation"
+                  aria-label="Buka atau tutup navigasi"
                   className="-ml-1"
                 />
                 <Separator
@@ -99,7 +99,7 @@ export function AppShell({
                         type="button"
                         size="icon"
                         variant="ghost"
-                        aria-label="Toggle theme"
+                        aria-label="Ganti tema tampilan"
                         onClick={() =>
                           setTheme(
                             document.documentElement.classList.contains("dark")
@@ -117,7 +117,7 @@ export function AppShell({
                     )}
                   </TooltipTrigger>
                   <TooltipContent>
-                    Switch to {theme === "dark" ? "light" : "dark"} mode
+                    Ubah ke mode {theme === "dark" ? "terang" : "gelap"}
                   </TooltipContent>
                 </Tooltip>
                 <Separator orientation="vertical" className="h-5" />
@@ -143,20 +143,20 @@ export function AppShell({
                           variant="ghost"
                           disabled={loggingOut}
                           onClick={logout}
-                          aria-label="Sign out"
+                          aria-label="Keluar"
                         />
                       }
                     >
                       <Logout aria-hidden />
                     </TooltipTrigger>
-                    <TooltipContent>Sign out</TooltipContent>
+                    <TooltipContent>Keluar</TooltipContent>
                   </Tooltip>
                 </div>
               </div>
             </div>
           </header>
           <section
-            aria-label="Workspace content"
+            aria-label="Konten ruang kerja"
             className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-7 px-(--workspace-gutter) py-7 sm:py-8 print:max-w-none print:p-0"
           >
             <div

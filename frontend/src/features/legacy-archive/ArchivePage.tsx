@@ -54,7 +54,7 @@ type LegacyOrder = {
 const columns: ColumnDef<LegacyOrder>[] = [
   {
     accessorKey: "legacy_po_number",
-    header: "Legacy PO number",
+    header: "Nomor PO Lama",
     cell: ({ row }) => (
       <span className="font-medium">{row.original.legacy_po_number}</span>
     ),
@@ -63,7 +63,7 @@ const columns: ColumnDef<LegacyOrder>[] = [
   { accessorKey: "vendor_name", header: "Vendor" },
   {
     id: "date",
-    header: "Date",
+    header: "Tanggal",
     cell: ({ row }) =>
       row.original.po_date ? tanggal(row.original.po_date) : "-",
   },
@@ -76,7 +76,7 @@ const columns: ColumnDef<LegacyOrder>[] = [
       </div>
     ),
   },
-  { accessorKey: "status_note", header: "Legacy status" },
+  { accessorKey: "status_note", header: "Status Lama" },
 ]
 
 export function ArchivePage() {
@@ -107,7 +107,7 @@ export function ArchivePage() {
 
   const importCsv = useMutation({
     mutationFn: () => {
-      if (!csvFile) throw new Error("Select a CSV file to import.")
+      if (!csvFile) throw new Error("Pilih file CSV untuk diimpor.")
       const body = new FormData()
       body.set("file", csvFile)
       return postData<{ data: { imported: number; skipped: number } }>(
@@ -118,7 +118,7 @@ export function ArchivePage() {
     onSuccess: async (result) => {
       const { imported, skipped } = result.data
       toast.success(
-        `Imported ${imported} legacy PO(s)${skipped ? ` (${skipped} duplicates skipped)` : ""}`
+        `${imported} PO lama berhasil diimpor${skipped ? ` (${skipped} duplikat dilewati)` : ""}`
       )
       setImportOpen(false)
       setCsvFile(null)
@@ -134,16 +134,16 @@ export function ArchivePage() {
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle className="inline-flex items-center gap-1.5">
-              Historical orders
+              Riwayat PO lama
               <InfoTooltip
-                label="About archive search"
-                text="Read-only records imported from the previous Excel/Macro workflow. Isolated from active PO sequences and AP Aging."
+                label="Tentang pencarian arsip"
+                text="Data baca-saja yang diimpor dari sistem Excel/Macro sebelumnya. Terpisah dari penomoran PO aktif dan AP Aging."
               />
             </CardTitle>
             <CardDescription>
               {query.data
-                ? `${query.data.meta.total.toLocaleString("en-US")} archived documents`
-                : "Purchase order archive"}
+                ? `${query.data.meta.total.toLocaleString("id-ID")} dokumen arsip`
+                : "Arsip Purchase Order lama"}
             </CardDescription>
           </div>
           <CardAction>
@@ -158,9 +158,9 @@ export function ArchivePage() {
               <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
-                  aria-label="Search legacy PO number or vendor"
+                  aria-label="Cari nomor PO lama atau vendor"
                   maxLength={100}
-                  placeholder="Legacy PO number or vendor…"
+                  placeholder="Nomor PO lama atau vendor…"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                 />
@@ -168,7 +168,7 @@ export function ArchivePage() {
                   <InputGroupButton
                     type="submit"
                     size="icon-xs"
-                    aria-label="Search"
+                    aria-label="Cari"
                   >
                     <Search aria-hidden />
                   </InputGroupButton>
@@ -186,7 +186,7 @@ export function ArchivePage() {
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Clear
+                  Hapus
                 </Button>
               )}
             </form>
@@ -201,7 +201,7 @@ export function ArchivePage() {
               ) : (
                 <Download aria-hidden data-icon="inline-start" />
               )}
-              Template CSV
+              Templat CSV
             </Button>
             <Button
               size="sm"
@@ -212,7 +212,7 @@ export function ArchivePage() {
               }}
             >
               <Upload aria-hidden data-icon="inline-start" />
-              Import CSV
+              Impor CSV
             </Button>
           </CardAction>
         </CardHeader>
@@ -225,11 +225,15 @@ export function ArchivePage() {
           {query.data?.data.length === 0 && (
             <EmptyState
               icon={Archive}
-              title={search ? "No matching orders" : "No archived orders yet"}
+              title={
+                search
+                  ? "Tidak ada PO lama yang cocok"
+                  : "Belum ada arsip PO lama"
+              }
               description={
                 search
-                  ? "Try another legacy PO number or vendor name."
-                  : "Upload a CSV export from the previous Excel/Macro workflow to archive historical POs."
+                  ? "Coba nomor PO lama atau nama vendor lain."
+                  : "Unggah file CSV dari sistem Excel/Macro sebelumnya untuk mengarsipkan PO lama."
               }
               action={
                 search ? (
@@ -241,12 +245,12 @@ export function ArchivePage() {
                       setPage(1)
                     }}
                   >
-                    Clear search
+                    Hapus pencarian
                   </Button>
                 ) : (
                   <Button onClick={() => setImportOpen(true)}>
                     <Upload aria-hidden data-icon="inline-start" />
-                    Import CSV
+                    Impor CSV
                   </Button>
                 )
               }
@@ -267,10 +271,10 @@ export function ArchivePage() {
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Import legacy PO CSV</DialogTitle>
+            <DialogTitle>Impor CSV PO lama</DialogTitle>
             <DialogDescription>
-              Imports closed historical POs into the isolated archive table.
-              Duplicate legacy PO numbers are skipped automatically.
+              Mengimpor PO lama yang sudah selesai ke tabel arsip terpisah.
+              Nomor PO lama yang duplikat akan dilewati otomatis.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -281,7 +285,7 @@ export function ArchivePage() {
             }}
           >
             <Field>
-              <FieldLabel>CSV file (max 5 MB, up to 1,000 rows)</FieldLabel>
+              <FieldLabel>File CSV (maks. 5 MB, hingga 1.000 baris)</FieldLabel>
               <Input
                 required
                 type="file"
@@ -289,16 +293,15 @@ export function ArchivePage() {
                 onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)}
               />
               <FieldDescription>
-                Required columns: business_unit_name, legacy_po_number,
-                vendor_name. Optional: po_date (YYYY-MM-DD), total_amount,
-                status_note.
+                Kolom wajib: business_unit_name, legacy_po_number, vendor_name.
+                Opsional: po_date (YYYY-MM-DD), total_amount, status_note.
               </FieldDescription>
             </Field>
             <ErrorMessage error={importCsv.error} />
             <DialogFooter showCloseButton>
               <Button type="submit" disabled={importCsv.isPending || !csvFile}>
                 {importCsv.isPending && <Spinner data-icon="inline-start" />}
-                {importCsv.isPending ? "Importing…" : "Upload & import"}
+                {importCsv.isPending ? "Mengimpor…" : "Unggah & Impor"}
               </Button>
             </DialogFooter>
           </form>

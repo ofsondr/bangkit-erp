@@ -49,15 +49,15 @@ const unitSpendConfig = {
 
 const vendorConfig = {
   invoiced: {
-    label: "Total Invoiced",
+    label: "Total Ditagihkan",
     color: "var(--color-primary)",
   },
 } satisfies ChartConfig
 
 function shortRupiah(value: number) {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
-  if (value >= 1_000_000) return `${Math.round(value / 1_000_000)}M`
-  if (value >= 1_000) return `${Math.round(value / 1_000)}K`
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}M`
+  if (value >= 1_000_000) return `${Math.round(value / 1_000_000)}Jt`
+  if (value >= 1_000) return `${Math.round(value / 1_000)}Rb`
   return String(value)
 }
 
@@ -73,7 +73,7 @@ export function ExecutiveCharts() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Monthly PO spend by PT</CardTitle>
+            <CardTitle>Belanja PO bulanan per PT</CardTitle>
           </CardHeader>
           <CardContent>
             <Skeleton className="h-52 w-full" />
@@ -81,7 +81,7 @@ export function ExecutiveCharts() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Top 5 external vendors</CardTitle>
+            <CardTitle>5 vendor eksternal terbesar</CardTitle>
           </CardHeader>
           <CardContent>
             <Skeleton className="h-52 w-full" />
@@ -108,9 +108,9 @@ export function ExecutiveCharts() {
     <div className="grid gap-5 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Approved PO spend by PT</CardTitle>
+          <CardTitle>Belanja PO disetujui per PT</CardTitle>
           <CardDescription>
-            {query.data.month_label} · External vs Intercompany
+            {query.data.month_label} · Eksternal vs Intercompany
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -154,15 +154,15 @@ export function ExecutiveCharts() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Top 5 external vendors</CardTitle>
+          <CardTitle>5 vendor eksternal terbesar</CardTitle>
           <CardDescription>
-            Highest invoiced external suppliers
+            Vendor eksternal dengan total tagihan tertinggi
           </CardDescription>
         </CardHeader>
         <CardContent>
           {vendorData.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">
-              No external vendor invoices recorded yet.
+              Belum ada tagihan vendor eksternal yang tercatat.
             </p>
           ) : (
             <ChartContainer config={vendorConfig} className="h-56 w-full">

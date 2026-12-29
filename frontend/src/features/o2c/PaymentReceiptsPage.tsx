@@ -97,14 +97,14 @@ export function PaymentReceiptsPage({
   const columns: ColumnDef<PaymentReceipt>[] = [
     {
       accessorKey: "number",
-      header: "Receipt (RC)",
+      header: "Bukti Pembayaran (RC)",
       cell: ({ row }) => (
         <span className="font-semibold">{row.original.number}</span>
       ),
     },
     {
       id: "invoice",
-      header: "AR Invoice / SO",
+      header: "Invoice AR / SO",
       cell: ({ row }) => {
         const invoice = lookups.invoiceById.get(row.original.sales_invoice_id)
         const order = invoice ? lookups.orderForInvoice(invoice) : undefined
@@ -124,7 +124,7 @@ export function PaymentReceiptsPage({
     },
     {
       id: "customer",
-      header: "Customer",
+      header: "Pelanggan",
       cell: ({ row }) => {
         const invoice = lookups.invoiceById.get(row.original.sales_invoice_id)
         const order = invoice ? lookups.orderForInvoice(invoice) : undefined
@@ -133,12 +133,12 @@ export function PaymentReceiptsPage({
     },
     {
       accessorKey: "date",
-      header: "Payment date",
+      header: "Tanggal Pembayaran",
       cell: ({ row }) => tanggal(row.original.date),
     },
     {
       id: "amount",
-      header: () => <div className="text-right">Amount received</div>,
+      header: () => <div className="text-right">Nominal Diterima</div>,
       cell: ({ row }) => (
         <div className="text-right font-semibold tabular-nums">
           {rupiah(row.original.amount)}
@@ -147,7 +147,7 @@ export function PaymentReceiptsPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => {
         const invoice = lookups.invoiceById.get(row.original.sales_invoice_id)
         const order = invoice ? lookups.orderForInvoice(invoice) : undefined
@@ -191,17 +191,17 @@ export function PaymentReceiptsPage({
       <ErrorMessage error={query.error} />
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
-          label="Receipts recorded"
-          value={summary.count.toLocaleString("en-US")}
+          label="Pembayaran tercatat"
+          value={summary.count.toLocaleString("id-ID")}
         />
         <MetricCard
-          label="Total collected"
+          label="Total diterima"
           value={rupiah(centsToDecimal(summary.totalReceived))}
           tone="success"
           size="compact"
         />
         <MetricCard
-          label={`Remaining open AR (${summary.openCount})`}
+          label={`Sisa piutang terbuka (${summary.openCount})`}
           value={rupiah(centsToDecimal(summary.remainingOpen))}
           tone="primary"
           size="compact"
@@ -210,12 +210,12 @@ export function PaymentReceiptsPage({
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Payment Receipts</CardTitle>
+            <CardTitle>Penerimaan pembayaran</CardTitle>
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "receipt" : "receipts"} · Shown total ${rupiah(centsToDecimal(pageTotalCents))}`
-                : "Customer payment receipts for the active PT"}
+                ? `${meta.total.toLocaleString("id-ID")} bukti pembayaran · Total tampil ${rupiah(centsToDecimal(pageTotalCents))}`
+                : "Penerimaan pembayaran pelanggan untuk PT aktif"}
             </CardDescription>
           </div>
           <CardAction>
@@ -223,8 +223,8 @@ export function PaymentReceiptsPage({
               <InputGroup className="w-56">
                 <InputGroupInput
                   type="search"
-                  aria-label="Search receipt, AR invoice, or customer"
-                  placeholder="Search receipt or buyer…"
+                  aria-label="Cari bukti pembayaran, invoice AR, atau pelanggan"
+                  placeholder="Cari bukti bayar atau pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -240,7 +240,7 @@ export function PaymentReceiptsPage({
                   onClick={() => setSearch("")}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Clear
+                  Hapus
                 </Button>
               )}
               <Tooltip>
@@ -251,7 +251,7 @@ export function PaymentReceiptsPage({
                       variant="outline"
                       disabled={query.isFetching}
                       onClick={() => void query.refetch()}
-                      aria-label="Refresh receipts"
+                      aria-label="Muat ulang penerimaan pembayaran"
                     />
                   }
                 >
@@ -260,7 +260,7 @@ export function PaymentReceiptsPage({
                     className={cn(query.isFetching && "animate-spin")}
                   />
                 </TooltipTrigger>
-                <TooltipContent>Refresh receipts</TooltipContent>
+                <TooltipContent>Muat ulang penerimaan pembayaran</TooltipContent>
               </Tooltip>
               {canFinance && (
                 <Button
@@ -268,7 +268,7 @@ export function PaymentReceiptsPage({
                   disabled={lookups.openInvoices.length === 0}
                 >
                   <Plus aria-hidden data-icon="inline-start" />
-                  Record receipt
+                  Catat Pembayaran
                 </Button>
               )}
             </div>
@@ -290,23 +290,23 @@ export function PaymentReceiptsPage({
               icon={Wallet}
               title={
                 hasFilters
-                  ? "No matching payment receipts"
-                  : "No payment receipts yet"
+                  ? "Tidak ada bukti pembayaran yang cocok"
+                  : "Belum ada penerimaan pembayaran"
               }
               description={
                 hasFilters
-                  ? "Try clearing your search query."
-                  : "Record partial or full customer payments against open AR invoices."
+                  ? "Coba hapus kata pencarian."
+                  : "Catat pembayaran sebagian atau penuh dari pelanggan atas invoice AR yang terbuka."
               }
               action={
                 hasFilters ? (
                   <Button variant="outline" onClick={() => setSearch("")}>
-                    Reset filters
+                    Reset filter
                   </Button>
                 ) : canFinance && lookups.openInvoices.length > 0 ? (
                   <Button onClick={() => setCreateOpen(true)}>
                     <Plus aria-hidden data-icon="inline-start" />
-                    Record receipt
+                    Catat Pembayaran
                   </Button>
                 ) : undefined
               }

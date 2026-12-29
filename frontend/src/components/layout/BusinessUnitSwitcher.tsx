@@ -16,14 +16,14 @@ export function BusinessUnitSwitcher({
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm font-medium whitespace-nowrap">
       <span className="hidden items-center gap-1 text-xs text-muted-foreground lg:inline-flex">
-        Active PT
+        PT Aktif
         <InfoTooltip
-          label="About business unit context"
-          text="All Procurement (PO, PR, Inbox) and Order to Cash (Customers, Sales Orders, Deliveries, AR Invoices, Receipts, AR Aging) actions run inside the selected PT context."
+          label="Tentang konteks PT aktif"
+          text="Semua aktivitas Pengadaan (PO, PR, Inbox) dan Order to Cash (Pelanggan, Sales Order, Pengiriman, Invoice AR, Penerimaan Pembayaran, AR Aging) berjalan sesuai PT yang dipilih."
         />
       </span>
       <OptionSelect
-        label="Active business unit"
+        label="PT aktif"
         className="w-40 sm:w-56 lg:w-64"
         value={String(active ?? "")}
         options={units.map((unit) => ({

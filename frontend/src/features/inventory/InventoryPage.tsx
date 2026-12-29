@@ -69,27 +69,27 @@ const movementKindConfig: Record<
   }
 > = {
   PO_RECEIPT: {
-    label: "PO Receipt",
+    label: "Penerimaan PO",
     badgeVariant: "success",
     docPrefix: "GR",
   },
   SO_DELIVERY: {
-    label: "SO Delivery",
+    label: "Pengiriman SO",
     badgeVariant: "warning",
     docPrefix: "DO",
   },
   SO_RETURN: {
-    label: "SO Return",
+    label: "Retur SO",
     badgeVariant: "secondary",
     docPrefix: "RT",
   },
   TRANSFER_IN: {
-    label: "Transfer In",
+    label: "Transfer Masuk",
     badgeVariant: "intercompany",
     docPrefix: "TRF",
   },
   TRANSFER_OUT: {
-    label: "Transfer Out",
+    label: "Transfer Keluar",
     badgeVariant: "outline",
     docPrefix: "TRF",
   },
@@ -183,7 +183,7 @@ export function InventoryPage({
   const siteOptions = useMemo(() => {
     const sites = [...new Set(rawBalances.map((b) => b.site))].sort()
     return [
-      { value: "all", label: "All sites" },
+      { value: "all", label: "Semua site" },
       ...sites.map((site) => ({ value: site, label: site })),
     ]
   }, [rawBalances])
@@ -197,7 +197,7 @@ export function InventoryPage({
       ),
     ].sort()
     return [
-      { value: "all", label: "All warehouses" },
+      { value: "all", label: "Semua gudang" },
       ...warehouses.map((wh) => ({ value: wh, label: wh })),
     ]
   }, [rawBalances, siteFilter])
@@ -205,7 +205,7 @@ export function InventoryPage({
   const movementSiteOptions = useMemo(() => {
     const sites = [...new Set(rawMovements.map((m) => m.site))].sort()
     return [
-      { value: "all", label: "All sites" },
+      { value: "all", label: "Semua site" },
       ...sites.map((site) => ({ value: site, label: site })),
     ]
   }, [rawMovements])
@@ -330,7 +330,7 @@ export function InventoryPage({
       },
       {
         accessorKey: "warehouse",
-        header: "Warehouse",
+        header: "Gudang",
         cell: ({ row }) => (
           <Badge variant="secondary" className="font-mono text-[11px]">
             {row.original.warehouse}
@@ -339,7 +339,7 @@ export function InventoryPage({
       },
       {
         accessorKey: "uom",
-        header: "UoM",
+        header: "Satuan",
         cell: ({ row }) => (
           <span className="text-sm text-muted-foreground">
             {unitLabel(row.original.uom)}
@@ -348,14 +348,14 @@ export function InventoryPage({
       },
       {
         accessorKey: "balance",
-        header: () => <div className="text-right">Balance</div>,
+        header: () => <div className="text-right">Saldo</div>,
         cell: ({ row }) => {
           const value = parseNumeric(row.original.balance)
           const isNegative = value < 0
           const isZero = value === 0
           return (
             <div className="flex items-center justify-end gap-2">
-              {isNegative && <Badge variant="destructive">Negative</Badge>}
+              {isNegative && <Badge variant="destructive">Negatif</Badge>}
               <span
                 className={cn(
                   "tabular-nums",
@@ -377,7 +377,7 @@ export function InventoryPage({
     if (canTransfer) {
       base.push({
         id: "actions",
-        header: () => <div className="text-right">Action</div>,
+        header: () => <div className="text-right">Aksi</div>,
         cell: ({ row }) => {
           const available = parseNumeric(row.original.balance)
           return (
@@ -404,7 +404,7 @@ export function InventoryPage({
     () => [
       {
         accessorKey: "movement_date",
-        header: "Date",
+        header: "Tanggal",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {tanggal(row.original.movement_date)}
@@ -413,7 +413,7 @@ export function InventoryPage({
       },
       {
         accessorKey: "kind",
-        header: "Movement type",
+        header: "Jenis Mutasi",
         cell: ({ row }) => {
           const meta = movementKindConfig[row.original.kind]
           return (
@@ -425,7 +425,7 @@ export function InventoryPage({
       },
       {
         id: "location",
-        header: "Location",
+        header: "Lokasi",
         cell: ({ row }) => (
           <div className="flex items-center gap-1.5 font-mono text-xs">
             <span className="font-medium text-foreground">
@@ -457,7 +457,7 @@ export function InventoryPage({
       },
       {
         accessorKey: "qty",
-        header: () => <div className="text-right">Quantity</div>,
+        header: () => <div className="text-right">Jumlah</div>,
         cell: ({ row }) => {
           const numeric = parseNumeric(row.original.qty)
           return (
@@ -478,7 +478,7 @@ export function InventoryPage({
       },
       {
         id: "document",
-        header: "Document",
+        header: "Dokumen",
         cell: ({ row }) => {
           const meta = movementKindConfig[row.original.kind]
           const isTransfer =
@@ -491,7 +491,7 @@ export function InventoryPage({
               </span>
               {!isTransfer && (
                 <span className="text-xs text-muted-foreground">
-                  Line #{row.original.line_id}
+                  Baris #{row.original.line_id}
                 </span>
               )}
             </div>
@@ -508,33 +508,33 @@ export function InventoryPage({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          label="Active locations"
+          label="Lokasi aktif"
           value={
             balancesQuery.isPending
               ? "—"
-              : stats.locations.toLocaleString("en-US")
+              : stats.locations.toLocaleString("id-ID")
           }
           hint={
             unitInfo
-              ? `Site / warehouse pairs in ${unitInfo.code}`
-              : "Site / warehouse pairs"
+              ? `Pasangan site / gudang di ${unitInfo.code}`
+              : "Pasangan site / gudang"
           }
         />
         <MetricCard
-          label="Tracked items"
+          label="Item terlacak"
           value={
-            balancesQuery.isPending ? "—" : stats.items.toLocaleString("en-US")
+            balancesQuery.isPending ? "—" : stats.items.toLocaleString("id-ID")
           }
-          hint={`${balancesMeta.total.toLocaleString("en-US")} stock balance lines`}
+          hint={`${balancesMeta.total.toLocaleString("id-ID")} baris saldo stok`}
         />
         <MetricCard
-          label="Available stock lines"
+          label="Baris stok tersedia"
           value={
             balancesQuery.isPending
               ? "—"
-              : stats.positive.toLocaleString("en-US")
+              : stats.positive.toLocaleString("id-ID")
           }
-          hint="Lines with balance greater than zero"
+          hint="Baris dengan saldo lebih dari nol"
           tone="primary"
           active={tab === "balances" && balanceStateFilter === "positive"}
           onClick={() => {
@@ -545,16 +545,16 @@ export function InventoryPage({
           }}
         />
         <MetricCard
-          label="Negative balances"
+          label="Saldo negatif"
           value={
             balancesQuery.isPending
               ? "—"
-              : stats.negative.toLocaleString("en-US")
+              : stats.negative.toLocaleString("id-ID")
           }
           hint={
             stats.negative > 0
-              ? "SO delivered before opening stock or receipt"
-              : "No negative balances on this page"
+              ? "SO dikirim sebelum stok awal atau penerimaan PO"
+              : "Tidak ada saldo negatif di halaman ini"
           }
           tone={stats.negative > 0 ? "destructive" : "default"}
           active={tab === "balances" && balanceStateFilter === "negative"}
@@ -571,13 +571,12 @@ export function InventoryPage({
         <Alert variant="destructive">
           <AlertTriangle aria-hidden />
           <AlertTitle>
-            {stats.negative} negative stock{" "}
-            {stats.negative === 1 ? "balance" : "balances"} detected
+            Terdeteksi {stats.negative} saldo stok negatif
           </AlertTitle>
           <AlertDescription>
-            Negative balances are shown as-is when Sales Order deliveries are
-            recorded before opening stock or Purchase Order receipts exist at
-            that site and warehouse.
+            Saldo negatif ditampilkan apa adanya ketika pengiriman Sales Order
+            dicatat sebelum stok awal atau penerimaan Purchase Order tersedia di
+            site dan gudang tersebut.
           </AlertDescription>
         </Alert>
       )}
@@ -590,13 +589,13 @@ export function InventoryPage({
         className="gap-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList aria-label="Inventory views">
+          <TabsList aria-label="Tampilan inventaris">
             <TabsTrigger value="balances">
-              Stock balances
+              Saldo Stok
               {balancesQuery.data ? ` (${balancesMeta.total})` : ""}
             </TabsTrigger>
             <TabsTrigger value="movements">
-              Movement history
+              Riwayat Mutasi
               {movementsQuery.data ? ` (${movementsMeta.total})` : ""}
             </TabsTrigger>
           </TabsList>
@@ -605,10 +604,10 @@ export function InventoryPage({
             {canTransfer ? (
               <Button onClick={() => openTransfer(null)}>
                 <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
-                Transfer stock
+                Transfer Stok
               </Button>
             ) : (
-              <Badge variant="outline">View-only role</Badge>
+              <Badge variant="outline">Akses lihat saja</Badge>
             )}
           </div>
         </div>
@@ -617,11 +616,10 @@ export function InventoryPage({
           <Card>
             <CardHeader>
               <div className="flex flex-col gap-1">
-                <CardTitle>Stock balances</CardTitle>
+                <CardTitle>Saldo stok</CardTitle>
                 <CardDescription>
                   {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
-                  Real-time balances calculated per site, warehouse, item, and
-                  UoM.
+                  Saldo real-time per site, gudang, item, dan satuan.
                 </CardDescription>
               </div>
               <CardAction>
@@ -629,8 +627,8 @@ export function InventoryPage({
                   <InputGroup className="w-56">
                     <InputGroupInput
                       type="search"
-                      aria-label="Search item, SKU, site, or warehouse"
-                      placeholder="Search item, site, warehouse…"
+                      aria-label="Cari item, SKU, site, atau gudang"
+                      placeholder="Cari item, site, gudang…"
                       value={balanceSearch}
                       onChange={(event) => setBalanceSearch(event.target.value)}
                     />
@@ -642,7 +640,7 @@ export function InventoryPage({
                     </InputGroupAddon>
                   </InputGroup>
                   <OptionSelect
-                    label="Filter by site"
+                    label="Filter berdasarkan site"
                     className="w-36"
                     value={siteFilter}
                     options={siteOptions}
@@ -652,21 +650,21 @@ export function InventoryPage({
                     }}
                   />
                   <OptionSelect
-                    label="Filter by warehouse"
+                    label="Filter berdasarkan gudang"
                     className="w-40"
                     value={warehouseFilter}
                     options={warehouseOptions}
                     onChange={(value) => setWarehouseFilter(value || "all")}
                   />
                   <OptionSelect
-                    label="Filter by balance status"
+                    label="Filter berdasarkan status saldo"
                     className="w-36"
                     value={balanceStateFilter}
                     options={[
-                      { value: "all", label: "All balances" },
-                      { value: "positive", label: "Positive (> 0)" },
-                      { value: "zero", label: "Zero (0)" },
-                      { value: "negative", label: "Negative (< 0)" },
+                      { value: "all", label: "Semua saldo" },
+                      { value: "positive", label: "Positif (> 0)" },
+                      { value: "zero", label: "Nol (0)" },
+                      { value: "negative", label: "Negatif (< 0)" },
                     ]}
                     onChange={(value) => setBalanceStateFilter(value || "all")}
                   />
@@ -678,7 +676,7 @@ export function InventoryPage({
                       onClick={clearBalanceFilters}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Clear
+                      Hapus
                     </Button>
                   )}
                   <Tooltip>
@@ -689,7 +687,7 @@ export function InventoryPage({
                           variant="outline"
                           disabled={balancesQuery.isFetching}
                           onClick={() => void balancesQuery.refetch()}
-                          aria-label="Refresh stock balances"
+                          aria-label="Muat ulang saldo stok"
                         />
                       }
                     >
@@ -700,7 +698,7 @@ export function InventoryPage({
                         )}
                       />
                     </TooltipTrigger>
-                    <TooltipContent>Refresh stock balances</TooltipContent>
+                    <TooltipContent>Muat ulang saldo stok</TooltipContent>
                   </Tooltip>
                 </div>
               </CardAction>
@@ -716,18 +714,18 @@ export function InventoryPage({
                   icon={Warehouse}
                   title={
                     hasBalanceFilters
-                      ? "No matching stock balances"
-                      : "No stock balances yet"
+                      ? "Tidak ada saldo stok yang cocok"
+                      : "Belum ada saldo stok"
                   }
                   description={
                     hasBalanceFilters
-                      ? "Try clearing your search or location filters."
-                      : "Balances appear automatically when Purchase Orders are received, Sales Orders are delivered, or stock is transferred."
+                      ? "Coba hapus pencarian atau filter lokasi."
+                      : "Saldo akan muncul otomatis saat penerimaan PO, pengiriman SO, atau transfer stok dicatat."
                   }
                   action={
                     hasBalanceFilters ? (
                       <Button variant="outline" onClick={clearBalanceFilters}>
-                        Reset filters
+                        Reset filter
                       </Button>
                     ) : undefined
                   }
@@ -737,8 +735,9 @@ export function InventoryPage({
             {balancesMeta.last_page > 1 && (
               <CardFooter className="justify-between">
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  Showing {filteredBalances.length} of {rawBalances.length} rows
-                  on page {balancePage} ({balancesMeta.total} total)
+                  Menampilkan {filteredBalances.length} dari{" "}
+                  {rawBalances.length} baris di halaman {balancePage} (total{" "}
+                  {balancesMeta.total})
                 </span>
                 <Pagination
                   page={balancePage}
@@ -754,10 +753,10 @@ export function InventoryPage({
           <Card>
             <CardHeader>
               <div className="flex flex-col gap-1">
-                <CardTitle>Movement history</CardTitle>
+                <CardTitle>Riwayat mutasi</CardTitle>
                 <CardDescription>
-                  Signed inventory ledger derived from PO receipts, SO
-                  deliveries, returns, and stock transfers.
+                  Catatan mutasi stok (+/-) dari penerimaan PO, pengiriman SO,
+                  retur, dan transfer stok.
                 </CardDescription>
               </div>
               <CardAction>
@@ -765,8 +764,8 @@ export function InventoryPage({
                   <InputGroup className="w-56">
                     <InputGroupInput
                       type="search"
-                      aria-label="Search item, location, or document"
-                      placeholder="Search item, site, or doc #…"
+                      aria-label="Cari item, lokasi, atau dokumen"
+                      placeholder="Cari item, site, atau no. dok…"
                       value={movementSearch}
                       onChange={(event) =>
                         setMovementSearch(event.target.value)
@@ -780,21 +779,21 @@ export function InventoryPage({
                     </InputGroupAddon>
                   </InputGroup>
                   <OptionSelect
-                    label="Filter by movement type"
+                    label="Filter berdasarkan jenis mutasi"
                     className="w-40"
                     value={movementKindFilter}
                     options={[
-                      { value: "all", label: "All types" },
-                      { value: "PO_RECEIPT", label: "PO Receipt" },
-                      { value: "SO_DELIVERY", label: "SO Delivery" },
-                      { value: "SO_RETURN", label: "SO Return" },
-                      { value: "TRANSFER_IN", label: "Transfer In" },
-                      { value: "TRANSFER_OUT", label: "Transfer Out" },
+                      { value: "all", label: "Semua jenis" },
+                      { value: "PO_RECEIPT", label: "Penerimaan PO" },
+                      { value: "SO_DELIVERY", label: "Pengiriman SO" },
+                      { value: "SO_RETURN", label: "Retur SO" },
+                      { value: "TRANSFER_IN", label: "Transfer Masuk" },
+                      { value: "TRANSFER_OUT", label: "Transfer Keluar" },
                     ]}
                     onChange={(value) => setMovementKindFilter(value || "all")}
                   />
                   <OptionSelect
-                    label="Filter by site"
+                    label="Filter berdasarkan site"
                     className="w-36"
                     value={movementSiteFilter}
                     options={movementSiteOptions}
@@ -808,7 +807,7 @@ export function InventoryPage({
                       onClick={clearMovementFilters}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Clear
+                      Hapus
                     </Button>
                   )}
                   <Tooltip>
@@ -819,7 +818,7 @@ export function InventoryPage({
                           variant="outline"
                           disabled={movementsQuery.isFetching}
                           onClick={() => void movementsQuery.refetch()}
-                          aria-label="Refresh movement history"
+                          aria-label="Muat ulang riwayat mutasi"
                         />
                       }
                     >
@@ -830,7 +829,7 @@ export function InventoryPage({
                         )}
                       />
                     </TooltipTrigger>
-                    <TooltipContent>Refresh movement history</TooltipContent>
+                    <TooltipContent>Muat ulang riwayat mutasi</TooltipContent>
                   </Tooltip>
                 </div>
               </CardAction>
@@ -846,18 +845,18 @@ export function InventoryPage({
                   icon={History}
                   title={
                     hasMovementFilters
-                      ? "No matching movements"
-                      : "No stock movements recorded"
+                      ? "Tidak ada mutasi yang cocok"
+                      : "Belum ada mutasi stok tercatat"
                   }
                   description={
                     hasMovementFilters
-                      ? "Try clearing your search or movement type filter."
-                      : "Stock movements will appear here as goods receipts, deliveries, returns, and transfers are posted."
+                      ? "Coba hapus pencarian atau filter jenis mutasi."
+                      : "Mutasi stok akan muncul di sini saat penerimaan barang, pengiriman, retur, dan transfer dicatat."
                   }
                   action={
                     hasMovementFilters ? (
                       <Button variant="outline" onClick={clearMovementFilters}>
-                        Reset filters
+                        Reset filter
                       </Button>
                     ) : undefined
                   }
@@ -867,8 +866,9 @@ export function InventoryPage({
             {movementsMeta.last_page > 1 && (
               <CardFooter className="justify-between">
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  Showing {filteredMovements.length} of {rawMovements.length}{" "}
-                  rows on page {movementPage} ({movementsMeta.total} total)
+                  Menampilkan {filteredMovements.length} dari{" "}
+                  {rawMovements.length} baris di halaman {movementPage} (total{" "}
+                  {movementsMeta.total})
                 </span>
                 <Pagination
                   page={movementPage}

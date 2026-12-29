@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { format, isValid, parseISO } from "date-fns"
+import { id as idLocale } from "date-fns/locale"
 import { Calendar as CalendarGlyph, X } from "reicon-react"
 import {
   useController,
@@ -26,7 +27,7 @@ function toDate(value: string | null | undefined): Date | undefined {
 export function DatePicker({
   value,
   onChange,
-  placeholder = "Pick a date",
+  placeholder = "Pilih tanggal",
   label,
   clearable = false,
   invalid = false,
@@ -68,6 +69,7 @@ export function DatePicker({
       <PopoverContent align="start" className="w-auto p-0">
         <Calendar
           mode="single"
+          locale={idLocale}
           selected={selected}
           defaultMonth={selected}
           captionLayout="dropdown"
@@ -90,7 +92,7 @@ export function DatePicker({
               }}
             >
               <X aria-hidden data-icon="inline-start" />
-              Clear date
+              Hapus tanggal
             </Button>
           </div>
         )}

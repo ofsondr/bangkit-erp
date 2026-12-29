@@ -63,26 +63,26 @@ import {
 } from "@/features/inventory/queries"
 
 const MONTHS = [
-  { value: "01", label: "January" },
-  { value: "02", label: "February" },
-  { value: "03", label: "March" },
+  { value: "01", label: "Januari" },
+  { value: "02", label: "Februari" },
+  { value: "03", label: "Maret" },
   { value: "04", label: "April" },
-  { value: "05", label: "May" },
-  { value: "06", label: "June" },
-  { value: "07", label: "July" },
-  { value: "08", label: "August" },
+  { value: "05", label: "Mei" },
+  { value: "06", label: "Juni" },
+  { value: "07", label: "Juli" },
+  { value: "08", label: "Agustus" },
   { value: "09", label: "September" },
-  { value: "10", label: "October" },
+  { value: "10", label: "Oktober" },
   { value: "11", label: "November" },
-  { value: "12", label: "December" },
+  { value: "12", label: "Desember" },
 ] as const
 
 const ACCOUNT_LABELS: Record<string, string> = {
-  AR: "Accounts Receivable",
-  AP: "Accounts Payable",
-  CASH: "Cash / Bank",
-  SALES_GROSS: "Sales Gross (POC)",
-  PURCHASES_GROSS: "Purchases Gross (POC)",
+  AR: "Piutang Usaha (AR)",
+  AP: "Utang Usaha (AP)",
+  CASH: "Kas / Bank",
+  SALES_GROSS: "Penjualan Bruto (POC)",
+  PURCHASES_GROSS: "Pembelian Bruto (POC)",
 }
 
 const CLOSING_KINDS: {
@@ -97,9 +97,9 @@ const CLOSING_KINDS: {
 }[] = [
   {
     kind: "AR_INVOICE",
-    label: "AR Invoice",
-    cardLabel: "AR Invoices (Sales Gross)",
-    docLabel: "AR Invoice",
+    label: "Invoice AR",
+    cardLabel: "Invoice AR (Penjualan Bruto)",
+    docLabel: "Invoice AR",
     defaultDebit: "AR",
     defaultCredit: "SALES_GROSS",
     tone: "primary",
@@ -107,9 +107,9 @@ const CLOSING_KINDS: {
   },
   {
     kind: "AR_RECEIPT",
-    label: "AR Receipt",
-    cardLabel: "AR Receipts (Cash In)",
-    docLabel: "Receipt",
+    label: "Penerimaan AR",
+    cardLabel: "Penerimaan AR (Kas Masuk)",
+    docLabel: "Penerimaan",
     defaultDebit: "CASH",
     defaultCredit: "AR",
     tone: "success",
@@ -117,9 +117,9 @@ const CLOSING_KINDS: {
   },
   {
     kind: "AP_INVOICE",
-    label: "AP Invoice",
-    cardLabel: "AP Invoices (Purchases Gross)",
-    docLabel: "AP Invoice",
+    label: "Invoice AP",
+    cardLabel: "Invoice AP (Pembelian Bruto)",
+    docLabel: "Invoice AP",
     defaultDebit: "PURCHASES_GROSS",
     defaultCredit: "AP",
     tone: "warning",
@@ -127,9 +127,9 @@ const CLOSING_KINDS: {
   },
   {
     kind: "AP_PAYMENT",
-    label: "AP Payment",
-    cardLabel: "AP Payments (Cash Out)",
-    docLabel: "Payment",
+    label: "Pembayaran AP",
+    cardLabel: "Pembayaran AP (Kas Keluar)",
+    docLabel: "Pembayaran",
     defaultDebit: "AP",
     defaultCredit: "CASH",
     tone: "default",
@@ -258,7 +258,7 @@ export function ClosingPage({
     () => [
       {
         accessorKey: "entry_date",
-        header: "Entry date",
+        header: "Tanggal Entri",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {tanggal(row.original.entry_date)}
@@ -267,7 +267,7 @@ export function ClosingPage({
       },
       {
         accessorKey: "kind",
-        header: "Type",
+        header: "Jenis",
         cell: ({ row }) => {
           const meta = kindMetaMap.get(row.original.kind)
           return (
@@ -279,12 +279,12 @@ export function ClosingPage({
       },
       {
         accessorKey: "document_id",
-        header: "Document",
+        header: "Dokumen",
         cell: ({ row }) => {
           const meta = kindMetaMap.get(row.original.kind)
           return (
             <span className="font-medium tabular-nums">
-              {meta?.docLabel ?? "Document"} #{row.original.document_id}
+              {meta?.docLabel ?? "Dokumen"} #{row.original.document_id}
             </span>
           )
         },
@@ -305,7 +305,7 @@ export function ClosingPage({
       },
       {
         accessorKey: "credit",
-        header: "Credit",
+        header: "Kredit",
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="font-mono text-[11px]">
@@ -319,7 +319,7 @@ export function ClosingPage({
       },
       {
         accessorKey: "amount",
-        header: () => <div className="text-right">Amount</div>,
+        header: () => <div className="text-right">Nominal</div>,
         cell: ({ row }) => (
           <div className="text-right font-semibold tabular-nums">
             {rupiah(row.original.amount)}
@@ -341,7 +341,7 @@ export function ClosingPage({
               {unitInfo ? unitInfo.code : "PT"}
             </Badge>
             <span className="font-medium">
-              {unitInfo ? unitInfo.name : "Active business unit"}
+              {unitInfo ? unitInfo.name : "PT Aktif"}
             </span>
             <span className="text-muted-foreground">·</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
@@ -361,18 +361,18 @@ export function ClosingPage({
                     type="button"
                     variant="outline"
                     size="icon"
-                    aria-label="Previous month"
+                    aria-label="Bulan sebelumnya"
                     onClick={() => changePeriod(shiftPeriod(period, -1))}
                   />
                 }
               >
                 <AngleLeft aria-hidden />
               </TooltipTrigger>
-              <TooltipContent>Previous month</TooltipContent>
+              <TooltipContent>Bulan sebelumnya</TooltipContent>
             </Tooltip>
 
             <OptionSelect
-              label="Closing month"
+              label="Bulan closing"
               className="w-36"
               value={selectedMonth}
               options={MONTHS}
@@ -382,7 +382,7 @@ export function ClosingPage({
             />
 
             <OptionSelect
-              label="Closing year"
+              label="Tahun closing"
               className="w-26"
               value={selectedYear}
               options={yearOptions}
@@ -398,14 +398,14 @@ export function ClosingPage({
                     type="button"
                     variant="outline"
                     size="icon"
-                    aria-label="Next month"
+                    aria-label="Bulan berikutnya"
                     onClick={() => changePeriod(shiftPeriod(period, 1))}
                   />
                 }
               >
                 <AngleRight aria-hidden />
               </TooltipTrigger>
-              <TooltipContent>Next month</TooltipContent>
+              <TooltipContent>Bulan berikutnya</TooltipContent>
             </Tooltip>
 
             {period !== currentPeriod && (
@@ -415,7 +415,7 @@ export function ClosingPage({
                 size="sm"
                 onClick={() => changePeriod(currentPeriod)}
               >
-                This month
+                Bulan ini
               </Button>
             )}
 
@@ -426,7 +426,7 @@ export function ClosingPage({
                     type="button"
                     variant="outline"
                     size="icon"
-                    aria-label="Refresh closing report"
+                    aria-label="Muat ulang laporan closing"
                     disabled={report.isFetching}
                     onClick={() => void report.refetch()}
                   />
@@ -437,7 +437,7 @@ export function ClosingPage({
                   className={cn(report.isFetching && "animate-spin")}
                 />
               </TooltipTrigger>
-              <TooltipContent>Refresh closing report</TooltipContent>
+              <TooltipContent>Muat ulang laporan closing</TooltipContent>
             </Tooltip>
           </div>
         </CardContent>
@@ -445,14 +445,14 @@ export function ClosingPage({
 
       <Alert className="border-warning-border bg-warning-surface/70 text-warning-foreground">
         <InfoCircle aria-hidden />
-        <AlertTitle>POC gross closing mapping (not permanent GL)</AlertTitle>
+        <AlertTitle>Pemetaan closing bruto POC (bukan GL permanen)</AlertTitle>
         <AlertDescription className="text-warning-foreground/90">
-          Figures below reflect gross document activity for{" "}
-          {formatPeriodLabel(period)} using temporary accounts (
+          Angka di bawah menunjukkan aktivitas dokumen bruto untuk{" "}
+          {formatPeriodLabel(period)} dengan akun sementara (
           <code>SALES_GROSS</code>, <code>PURCHASES_GROSS</code>,{" "}
-          <code>AR</code>, <code>AP</code>, <code>CASH</code>). Accounting
-          opening balances, separate tax/VAT, COGS/HPP, bank reconciliation,
-          permanent GL posting, and period locking are not included in this POC.
+          <code>AR</code>, <code>AP</code>, <code>CASH</code>). Saldo awal
+          akuntansi, pemisahan pajak/PPN, HPP/COGS, rekonsiliasi bank, posting
+          GL permanen, dan penguncian periode belum termasuk dalam POC ini.
         </AlertDescription>
       </Alert>
 
@@ -486,9 +486,9 @@ export function ClosingPage({
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Period totals by entry type</CardTitle>
+            <CardTitle>Total periode per jenis entri</CardTitle>
             <CardDescription>
-              Grouped debit and credit totals for {formatPeriodLabel(period)}.
+              Ringkasan total debit dan kredit untuk {formatPeriodLabel(period)}.
             </CardDescription>
           </div>
         </CardHeader>
@@ -502,18 +502,18 @@ export function ClosingPage({
           ) : (report.data?.totals ?? []).length === 0 ? (
             <EmptyState
               icon={BookOpen}
-              title={`No closing activity in ${formatPeriodLabel(period)}`}
-              description="AR invoices, customer receipts, AP vendor invoices, and vendor payments dated within this month will summarize here."
+              title={`Belum ada aktivitas closing di ${formatPeriodLabel(period)}`}
+              description="Invoice AR, penerimaan pembayaran, invoice vendor AP, dan pembayaran vendor pada bulan ini akan dirangkum di sini."
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead scope="col">Entry type</TableHead>
-                  <TableHead scope="col">Debit account</TableHead>
-                  <TableHead scope="col">Credit account</TableHead>
+                  <TableHead scope="col">Jenis entri</TableHead>
+                  <TableHead scope="col">Akun debit</TableHead>
+                  <TableHead scope="col">Akun kredit</TableHead>
                   <TableHead scope="col" className="text-right">
-                    Total amount
+                    Total nominal
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -563,8 +563,8 @@ export function ClosingPage({
               <TableFooter>
                 <TableRow>
                   <TableCell colSpan={3} className="font-semibold">
-                    Total gross debit / credit pairs ({report.data?.totals.length}{" "}
-                    {report.data?.totals.length === 1 ? "group" : "groups"})
+                    Total pasangan debit / kredit bruto (
+                    {report.data?.totals.length} kelompok)
                   </TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">
                     {rupiah(centsToDecimal(grandTotalCents))}
@@ -580,11 +580,11 @@ export function ClosingPage({
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle>
-              Closing entries
+              Daftar entri closing
               {report.data ? ` (${entriesMeta.total})` : ""}
             </CardTitle>
             <CardDescription>
-              Document-level debit/credit pairs for {formatPeriodLabel(period)}.
+              Pasangan debit/kredit per dokumen untuk {formatPeriodLabel(period)}.
             </CardDescription>
           </div>
           <CardAction>
@@ -592,8 +592,8 @@ export function ClosingPage({
               <InputGroup className="w-56">
                 <InputGroupInput
                   type="search"
-                  aria-label="Search document ID or account"
-                  placeholder="Search doc # or account…"
+                  aria-label="Cari ID dokumen atau akun"
+                  placeholder="Cari no. dokumen atau akun…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -605,11 +605,11 @@ export function ClosingPage({
                 </InputGroupAddon>
               </InputGroup>
               <OptionSelect
-                label="Filter by entry type"
+                label="Filter berdasarkan jenis entri"
                 className="w-40"
                 value={kindFilter}
                 options={[
-                  { value: "all", label: "All entry types" },
+                  { value: "all", label: "Semua jenis" },
                   ...CLOSING_KINDS.map((entry) => ({
                     value: entry.kind,
                     label: entry.label,
@@ -628,7 +628,7 @@ export function ClosingPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Clear
+                  Hapus
                 </Button>
               )}
             </div>
@@ -645,13 +645,13 @@ export function ClosingPage({
               icon={CalendarCheck}
               title={
                 hasFilters
-                  ? "No matching closing entries"
-                  : `No entries for ${formatPeriodLabel(period)}`
+                  ? "Tidak ada entri yang cocok"
+                  : `Belum ada entri untuk ${formatPeriodLabel(period)}`
               }
               description={
                 hasFilters
-                  ? "Try clearing your search query or entry type filter."
-                  : "Choose another month with recorded AR/AP invoices or payments."
+                  ? "Coba hapus kata pencarian atau filter jenis entri."
+                  : "Pilih bulan lain yang memiliki transaksi invoice atau pembayaran AR/AP."
               }
               action={
                 hasFilters ? (
@@ -662,7 +662,7 @@ export function ClosingPage({
                       setKindFilter("all")
                     }}
                   >
-                    Reset filters
+                    Reset filter
                   </Button>
                 ) : undefined
               }
@@ -672,8 +672,8 @@ export function ClosingPage({
         {entriesMeta.last_page > 1 && (
           <CardFooter className="justify-between">
             <span className="text-xs text-muted-foreground tabular-nums">
-              Showing {filteredEntries.length} of {rawEntries.length} entries on
-              page {page} ({entriesMeta.total} total)
+              Menampilkan {filteredEntries.length} dari {rawEntries.length} entri
+              di halaman {page} (total {entriesMeta.total})
             </span>
             <Pagination
               page={page}

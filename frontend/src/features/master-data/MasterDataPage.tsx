@@ -128,12 +128,12 @@ export function MasterDataPage({
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-5">
-      <TabsList aria-label="Master data sections" className="flex-wrap">
-        <TabsTrigger value="vendors">Vendors</TabsTrigger>
-        <TabsTrigger value="items">Items &amp; UoM</TabsTrigger>
-        <TabsTrigger value="terms">Payment terms</TabsTrigger>
-        {holding && <TabsTrigger value="units">Business units</TabsTrigger>}
-        {full && <TabsTrigger value="users">Users &amp; roles</TabsTrigger>}
+      <TabsList aria-label="Bagian master data" className="flex-wrap">
+        <TabsTrigger value="vendors">Vendor</TabsTrigger>
+        <TabsTrigger value="items">Item &amp; Satuan</TabsTrigger>
+        <TabsTrigger value="terms">Termin Pembayaran</TabsTrigger>
+        {holding && <TabsTrigger value="units">Unit Bisnis</TabsTrigger>}
+        {full && <TabsTrigger value="users">Pengguna &amp; Peran</TabsTrigger>}
       </TabsList>
 
       <TabsContent value="vendors">
@@ -184,7 +184,9 @@ function VendorsTab({ full }: { full: boolean }) {
         ? putData(`/admin/vendors/${editing.id}`, form)
         : postData("/admin/vendors", form),
     onSuccess: async () => {
-      toast.success(editing ? "Vendor updated" : "Vendor created")
+      toast.success(
+        editing ? "Data vendor diperbarui" : "Vendor berhasil ditambahkan"
+      )
       setOpen(false)
       await client.invalidateQueries({ queryKey: ["admin", "vendors"] })
       await client.invalidateQueries({ queryKey: ["master"] })
@@ -225,7 +227,7 @@ function VendorsTab({ full }: { full: boolean }) {
   const columns: ColumnDef<VendorRow>[] = [
     {
       accessorKey: "code",
-      header: "Code",
+      header: "Kode",
       cell: ({ row }) => (
         <span className="font-mono text-xs font-semibold">
           {row.original.code}
@@ -248,7 +250,7 @@ function VendorsTab({ full }: { full: boolean }) {
     },
     {
       id: "contact",
-      header: "NPWP / Phone",
+      header: "NPWP / Telepon",
       cell: ({ row }) => (
         <div className="flex flex-col text-xs text-muted-foreground">
           <span>{row.original.npwp || "-"}</span>
@@ -261,13 +263,13 @@ function VendorsTab({ full }: { full: boolean }) {
       header: "Status",
       cell: ({ row }) => (
         <Badge variant={row.original.is_active ? "success" : "outline"}>
-          {row.original.is_active ? "Active" : "Inactive"}
+          {row.original.is_active ? "Aktif" : "Nonaktif"}
         </Badge>
       ),
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => {
         const locked = Boolean(row.original.is_internal) && !full
         return (
@@ -279,7 +281,7 @@ function VendorsTab({ full }: { full: boolean }) {
               onClick={() => openEdit(row.original)}
             >
               <Pen aria-hidden data-icon="inline-start" />
-              Edit
+              Ubah
             </Button>
           </div>
         )
@@ -293,16 +295,16 @@ function VendorsTab({ full }: { full: boolean }) {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Vendor registry</CardTitle>
+            <CardTitle>Daftar vendor</CardTitle>
             <CardDescription>
-              External suppliers and internal Bangkit entities.
+              Vendor eksternal dan entitas internal Bangkit Group.
             </CardDescription>
           </div>
           <CardAction>
             <Button
               size="icon"
               variant="outline"
-              aria-label="Refresh vendors"
+              aria-label="Muat ulang daftar vendor"
               disabled={query.isFetching}
               onClick={() => void query.refetch()}
             >
@@ -313,7 +315,7 @@ function VendorsTab({ full }: { full: boolean }) {
             </Button>
             <Button onClick={openNew}>
               <Plus aria-hidden data-icon="inline-start" />
-              Add vendor
+              Tambah Vendor
             </Button>
           </CardAction>
         </CardHeader>
@@ -329,11 +331,11 @@ function VendorsTab({ full }: { full: boolean }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit vendor" : "Add vendor"}</DialogTitle>
+            <DialogTitle>{editing ? "Ubah vendor" : "Tambah vendor"}</DialogTitle>
             <DialogDescription>
               {editing?.is_internal
-                ? "Internal group vendor. Code and internal PT linkage are protected."
-                : "Maintain external supplier legal and payment details."}
+                ? "Vendor internal grup. Kode dan relasi PT internal dilindungi."
+                : "Kelola data legal dan informasi rekening vendor eksternal."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -345,18 +347,18 @@ function VendorsTab({ full }: { full: boolean }) {
           >
             <FieldGroup className="grid gap-3 sm:grid-cols-2">
               <Field>
-                <FieldLabel>Vendor code</FieldLabel>
+                <FieldLabel>Kode vendor</FieldLabel>
                 <Input
                   required
                   maxLength={30}
                   disabled={Boolean(editing?.is_internal)}
-                  placeholder="e.g. EXT-PAKAN"
+                  placeholder="cth. EXT-PAKAN"
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value })}
                 />
               </Field>
               <Field>
-                <FieldLabel>Vendor name</FieldLabel>
+                <FieldLabel>Nama vendor</FieldLabel>
                 <Input
                   required
                   maxLength={150}
@@ -373,7 +375,7 @@ function VendorsTab({ full }: { full: boolean }) {
                 />
               </Field>
               <Field>
-                <FieldLabel>Phone</FieldLabel>
+                <FieldLabel>Telepon</FieldLabel>
                 <Input
                   maxLength={30}
                   value={form.phone}
@@ -381,7 +383,7 @@ function VendorsTab({ full }: { full: boolean }) {
                 />
               </Field>
               <Field className="sm:col-span-2">
-                <FieldLabel>Address</FieldLabel>
+                <FieldLabel>Alamat</FieldLabel>
                 <Textarea
                   rows={2}
                   value={form.address}
@@ -391,10 +393,10 @@ function VendorsTab({ full }: { full: boolean }) {
                 />
               </Field>
               <Field className="sm:col-span-2">
-                <FieldLabel>Bank account details</FieldLabel>
+                <FieldLabel>Informasi rekening bank</FieldLabel>
                 <Input
                   maxLength={500}
-                  placeholder="Bank name, account number, account holder"
+                  placeholder="Nama bank, nomor rekening, nama pemilik rekening"
                   value={form.bank_account}
                   onChange={(e) =>
                     setForm({ ...form, bank_account: e.target.value })
@@ -410,7 +412,7 @@ function VendorsTab({ full }: { full: boolean }) {
                       setForm({ ...form, is_active: checked })
                     }
                   />
-                  <FieldLabel htmlFor="vendor-active">Active vendor</FieldLabel>
+                  <FieldLabel htmlFor="vendor-active">Vendor aktif</FieldLabel>
                 </Field>
               )}
             </FieldGroup>
@@ -418,7 +420,7 @@ function VendorsTab({ full }: { full: boolean }) {
             <DialogFooter showCloseButton>
               <Button type="submit" disabled={save.isPending}>
                 {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Saving…" : "Save vendor"}
+                {save.isPending ? "Menyimpan…" : "Simpan Vendor"}
               </Button>
             </DialogFooter>
           </form>
@@ -451,7 +453,9 @@ function ItemsTab() {
         ? putData(`/admin/items/${editing.id}`, form)
         : postData("/admin/items", form),
     onSuccess: async () => {
-      toast.success(editing ? "Item updated" : "Item created")
+      toast.success(
+        editing ? "Data item diperbarui" : "Item berhasil ditambahkan"
+      )
       setOpen(false)
       await client.invalidateQueries({ queryKey: ["admin", "items"] })
       await client.invalidateQueries({ queryKey: ["master"] })
@@ -469,29 +473,29 @@ function ItemsTab() {
         </span>
       ),
     },
-    { accessorKey: "name", header: "Item name" },
+    { accessorKey: "name", header: "Nama Item" },
     {
       accessorKey: "category",
-      header: "Category",
+      header: "Kategori",
       cell: ({ row }) => (
         <Badge variant="secondary">
           {itemCategoryLabels[row.original.category] ?? row.original.category}
         </Badge>
       ),
     },
-    { accessorKey: "default_uom", header: "Default UoM" },
+    { accessorKey: "default_uom", header: "Satuan Default" },
     {
       id: "status",
       header: "Status",
       cell: ({ row }) => (
         <Badge variant={row.original.is_active ? "success" : "outline"}>
-          {row.original.is_active ? "Active" : "Inactive"}
+          {row.original.is_active ? "Aktif" : "Nonaktif"}
         </Badge>
       ),
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => (
         <div className="flex justify-end">
           <Button
@@ -511,7 +515,7 @@ function ItemsTab() {
             }}
           >
             <Pen aria-hidden data-icon="inline-start" />
-            Edit
+            Ubah
           </Button>
         </div>
       ),
@@ -524,9 +528,9 @@ function ItemsTab() {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Item catalog</CardTitle>
+            <CardTitle>Katalog item</CardTitle>
             <CardDescription>
-              Shared poultry procurement items and default operational units.
+              Daftar item operasional unggas bersama dan satuan default-nya.
             </CardDescription>
           </div>
           <CardAction>
@@ -545,7 +549,7 @@ function ItemsTab() {
               }}
             >
               <Plus aria-hidden data-icon="inline-start" />
-              Add item
+              Tambah Item
             </Button>
           </CardAction>
         </CardHeader>
@@ -561,9 +565,9 @@ function ItemsTab() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit item" : "Add item"}</DialogTitle>
+            <DialogTitle>{editing ? "Ubah item" : "Tambah item"}</DialogTitle>
             <DialogDescription>
-              Configure SKU, poultry category, and default unit of measure.
+              Atur kode SKU, kategori unggas, dan satuan default item.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -579,13 +583,13 @@ function ItemsTab() {
                 <Input
                   required
                   maxLength={50}
-                  placeholder="e.g. FEED-BR1"
+                  placeholder="cth. FEED-BR1"
                   value={form.sku}
                   onChange={(e) => setForm({ ...form, sku: e.target.value })}
                 />
               </Field>
               <Field>
-                <FieldLabel>Item name</FieldLabel>
+                <FieldLabel>Nama item</FieldLabel>
                 <Input
                   required
                   maxLength={150}
@@ -595,9 +599,9 @@ function ItemsTab() {
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel>Category</FieldLabel>
+                  <FieldLabel>Kategori</FieldLabel>
                   <OptionSelect
-                    label="Item category"
+                    label="Kategori item"
                     value={form.category}
                     options={categories.map((cat) => ({
                       value: cat,
@@ -607,9 +611,9 @@ function ItemsTab() {
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>Default UoM</FieldLabel>
+                  <FieldLabel>Satuan default</FieldLabel>
                   <OptionSelect
-                    label="Default unit of measure"
+                    label="Satuan default"
                     value={form.default_uom}
                     options={uoms.map((u) => ({ value: u, label: u }))}
                     onChange={(value) =>
@@ -626,14 +630,14 @@ function ItemsTab() {
                     setForm({ ...form, is_active: checked })
                   }
                 />
-                <FieldLabel htmlFor="item-active">Active item</FieldLabel>
+                <FieldLabel htmlFor="item-active">Item aktif</FieldLabel>
               </Field>
             </FieldGroup>
             <ErrorMessage error={save.error} />
             <DialogFooter showCloseButton>
               <Button type="submit" disabled={save.isPending}>
                 {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Saving…" : "Save item"}
+                {save.isPending ? "Menyimpan…" : "Simpan Item"}
               </Button>
             </DialogFooter>
           </form>
@@ -667,7 +671,11 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
         : postData("/admin/payment-terms", body)
     },
     onSuccess: async () => {
-      toast.success(editing ? "Payment term updated" : "Payment term created")
+      toast.success(
+        editing
+          ? "Termin pembayaran diperbarui"
+          : "Termin pembayaran ditambahkan"
+      )
       setOpen(false)
       await client.invalidateQueries({ queryKey: ["admin", "payment-terms"] })
       await client.invalidateQueries({ queryKey: ["master"] })
@@ -676,17 +684,17 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
   })
 
   const columns: ColumnDef<TermRow>[] = [
-    { accessorKey: "name", header: "Name" },
+    { accessorKey: "name", header: "Nama" },
     {
       accessorKey: "days",
-      header: "Days",
+      header: "Durasi",
       cell: ({ row }) => (
-        <span className="tabular-nums">{row.original.days} days</span>
+        <span className="tabular-nums">{row.original.days} hari</span>
       ),
     },
     {
       accessorKey: "description",
-      header: "Description",
+      header: "Keterangan",
       cell: ({ row }) => (
         <span className="text-muted-foreground">
           {row.original.description || "-"}
@@ -697,7 +705,7 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
       ? [
           {
             id: "actions",
-            header: () => <div className="text-right">Actions</div>,
+            header: () => <div className="text-right">Aksi</div>,
             cell: ({ row }: { row: { original: TermRow } }) => (
               <div className="flex justify-end">
                 <Button
@@ -715,7 +723,7 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
                   }}
                 >
                   <Pen aria-hidden data-icon="inline-start" />
-                  Edit
+                  Ubah
                 </Button>
               </div>
             ),
@@ -730,9 +738,10 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Payment terms (TOP)</CardTitle>
+            <CardTitle>Termin pembayaran (TOP)</CardTitle>
             <CardDescription>
-              Sets automatic invoice due dates. 0-day terms allow Cash/COD.
+              Menentukan tanggal jatuh tempo invoice otomatis. Termin 0 hari
+              mengizinkan pembayaran Tunai/COD.
             </CardDescription>
           </div>
           {canWrite && (
@@ -746,7 +755,7 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
                 }}
               >
                 <Plus aria-hidden data-icon="inline-start" />
-                Add TOP
+                Tambah TOP
               </Button>
             </CardAction>
           )}
@@ -764,10 +773,10 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Edit payment term" : "Add payment term"}
+              {editing ? "Ubah termin pembayaran" : "Tambah termin pembayaran"}
             </DialogTitle>
             <DialogDescription>
-              Specify the term name and number of days until invoice maturity.
+              Tentukan nama termin dan jumlah hari hingga jatuh tempo invoice.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -779,17 +788,17 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
           >
             <FieldGroup>
               <Field>
-                <FieldLabel>Name</FieldLabel>
+                <FieldLabel>Nama termin</FieldLabel>
                 <Input
                   required
                   maxLength={50}
-                  placeholder="e.g. Net 21"
+                  placeholder="cth. Net 21"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </Field>
               <Field>
-                <FieldLabel>Days</FieldLabel>
+                <FieldLabel>Jumlah hari</FieldLabel>
                 <Input
                   required
                   type="number"
@@ -800,7 +809,7 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
                 />
               </Field>
               <Field>
-                <FieldLabel>Description</FieldLabel>
+                <FieldLabel>Keterangan</FieldLabel>
                 <Input
                   maxLength={255}
                   value={form.description}
@@ -814,7 +823,7 @@ function TermsTab({ canWrite }: { canWrite: boolean }) {
             <DialogFooter showCloseButton>
               <Button type="submit" disabled={save.isPending}>
                 {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Saving…" : "Save term"}
+                {save.isPending ? "Menyimpan…" : "Simpan Termin"}
               </Button>
             </DialogFooter>
           </form>
@@ -848,7 +857,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
 
   const save = useMutation({
     mutationFn: () => {
-      if (!editing) throw new Error("No unit selected")
+      if (!editing) throw new Error("Belum ada unit bisnis yang dipilih")
       const body = new FormData()
       body.set("name", form.name)
       body.set("npwp", form.npwp)
@@ -862,7 +871,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
       return postData(`/admin/business-units/${editing.id}`, body)
     },
     onSuccess: async () => {
-      toast.success("Business unit profile updated")
+      toast.success("Profil unit bisnis diperbarui")
       setOpen(false)
       await client.invalidateQueries({ queryKey: ["admin", "business-units"] })
       await client.invalidateQueries({ queryKey: ["session"] })
@@ -873,7 +882,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
   const columns: ColumnDef<UnitRow>[] = [
     {
       accessorKey: "code",
-      header: "Code",
+      header: "Kode",
       cell: ({ row }) => (
         <span className="font-mono text-xs font-semibold">
           {row.original.code}
@@ -882,30 +891,30 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
     },
     {
       accessorKey: "name",
-      header: "Entity",
+      header: "Entitas PT",
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="font-medium">{row.original.name}</span>
           <span className="text-xs text-muted-foreground">
-            {row.original.npwp ? `NPWP ${row.original.npwp}` : "No NPWP"}
+            {row.original.npwp ? `NPWP ${row.original.npwp}` : "Belum ada NPWP"}
           </span>
         </div>
       ),
     },
     {
       accessorKey: "type",
-      header: "Type",
+      header: "Tipe",
       cell: ({ row }) => <Badge variant="secondary">{row.original.type}</Badge>,
     },
     {
       id: "format",
-      header: "PO numbering",
+      header: "Penomoran PO",
       cell: ({ row }) => (
         <div className="flex flex-col text-xs">
           <span className="font-mono">{row.original.po_number_format}</span>
           <span className="text-muted-foreground">
             Reset: {row.original.seq_reset_period} ·{" "}
-            {row.original.po_approval_steps} approval step(s)
+            {row.original.po_approval_steps} tahap persetujuan
           </span>
         </div>
       ),
@@ -914,7 +923,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
       ? [
           {
             id: "actions",
-            header: () => <div className="text-right">Actions</div>,
+            header: () => <div className="text-right">Aksi</div>,
             cell: ({ row }: { row: { original: UnitRow } }) => (
               <div className="flex justify-end">
                 <Button
@@ -939,7 +948,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
                   }}
                 >
                   <Pen aria-hidden data-icon="inline-start" />
-                  Edit profile
+                  Ubah Profil
                 </Button>
               </div>
             ),
@@ -953,9 +962,10 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
       <ErrorMessage error={query.error} />
       <Card>
         <CardHeader>
-          <CardTitle>Business unit legal profiles</CardTitle>
+          <CardTitle>Profil legal unit bisnis</CardTitle>
           <CardDescription>
-            Letterhead, NPWP, bank accounts, logos, and approval steps.
+            Kop surat, NPWP, rekening bank, logo, dan jumlah tahap persetujuan
+            PO.
           </CardDescription>
         </CardHeader>
         <CardContent flush>
@@ -965,7 +975,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
             loading={query.isPending}
           />
           {query.data?.data.length === 0 && (
-            <EmptyState icon={Building2} title="No business units" />
+            <EmptyState icon={Building2} title="Belum ada unit bisnis" />
           )}
         </CardContent>
       </Card>
@@ -973,10 +983,10 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit {editing?.code} profile</DialogTitle>
+            <DialogTitle>Ubah profil {editing?.code}</DialogTitle>
             <DialogDescription>
-              Updates letterhead details used on printed PO PDFs and internal
-              vendor records.
+              Memperbarui detail kop surat yang dipakai pada cetakan PDF PO dan
+              data vendor internal.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -988,7 +998,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
           >
             <FieldGroup className="grid gap-3 sm:grid-cols-2">
               <Field className="sm:col-span-2">
-                <FieldLabel>Legal entity name</FieldLabel>
+                <FieldLabel>Nama badan usaha</FieldLabel>
                 <Input
                   required
                   maxLength={150}
@@ -1005,7 +1015,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
                 />
               </Field>
               <Field>
-                <FieldLabel>PO approval steps (1-5)</FieldLabel>
+                <FieldLabel>Tahap persetujuan PO (1–5)</FieldLabel>
                 <Input
                   required
                   type="number"
@@ -1018,7 +1028,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
                 />
               </Field>
               <Field className="sm:col-span-2">
-                <FieldLabel>Letterhead address</FieldLabel>
+                <FieldLabel>Alamat kop surat</FieldLabel>
                 <Textarea
                   rows={2}
                   value={form.address}
@@ -1028,7 +1038,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
                 />
               </Field>
               <Field>
-                <FieldLabel>Bank name</FieldLabel>
+                <FieldLabel>Nama bank</FieldLabel>
                 <Input
                   maxLength={80}
                   value={form.bank_name}
@@ -1038,7 +1048,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
                 />
               </Field>
               <Field>
-                <FieldLabel>Account number</FieldLabel>
+                <FieldLabel>Nomor rekening</FieldLabel>
                 <Input
                   maxLength={80}
                   value={form.bank_account_no}
@@ -1048,7 +1058,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
                 />
               </Field>
               <Field className="sm:col-span-2">
-                <FieldLabel>Account holder name</FieldLabel>
+                <FieldLabel>Nama pemilik rekening</FieldLabel>
                 <Input
                   maxLength={150}
                   value={form.bank_account_name}
@@ -1058,7 +1068,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
                 />
               </Field>
               <Field className="sm:col-span-2">
-                <FieldLabel>Custom PT logo (PNG/JPG/WebP, max 2 MB)</FieldLabel>
+                <FieldLabel>Logo PT (PNG/JPG/WebP, maks. 2 MB)</FieldLabel>
                 <Input
                   type="file"
                   accept=".png,.jpg,.jpeg,.webp"
@@ -1070,7 +1080,7 @@ function UnitsTab({ canWrite }: { canWrite: boolean }) {
             <DialogFooter showCloseButton>
               <Button type="submit" disabled={save.isPending}>
                 {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Saving…" : "Save profile"}
+                {save.isPending ? "Menyimpan…" : "Simpan Profil"}
               </Button>
             </DialogFooter>
           </form>
@@ -1114,7 +1124,9 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
         : postData("/admin/users", body)
     },
     onSuccess: async () => {
-      toast.success(editing ? "User updated" : "User created")
+      toast.success(
+        editing ? "Data pengguna diperbarui" : "Pengguna berhasil dibuat"
+      )
       setOpen(false)
       await client.invalidateQueries({ queryKey: ["admin", "users"] })
     },
@@ -1124,7 +1136,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
   const columns: ColumnDef<UserRow>[] = [
     {
       accessorKey: "name",
-      header: "User",
+      header: "Pengguna",
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="font-medium">{row.original.name}</span>
@@ -1136,7 +1148,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
     },
     {
       accessorKey: "role",
-      header: "Role",
+      header: "Peran",
       cell: ({ row }) => (
         <Badge variant="secondary">
           {roleLabels[row.original.role] ?? row.original.role}
@@ -1145,24 +1157,24 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
     },
     {
       id: "unit",
-      header: "Scope",
+      header: "Cakupan",
       cell: ({ row }) =>
         row.original.business_unit_code
           ? `${row.original.business_unit_code} - ${row.original.business_unit_name}`
-          : "All PT (Holding)",
+          : "Semua PT (Holding)",
     },
     {
       id: "status",
       header: "Status",
       cell: ({ row }) => (
         <Badge variant={row.original.is_active ? "success" : "destructive"}>
-          {row.original.is_active ? "Active" : "Disabled"}
+          {row.original.is_active ? "Aktif" : "Nonaktif"}
         </Badge>
       ),
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => (
         <div className="flex justify-end">
           <Button
@@ -1185,7 +1197,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
             }}
           >
             <Pen aria-hidden data-icon="inline-start" />
-            Manage
+            Kelola
           </Button>
         </div>
       ),
@@ -1200,9 +1212,9 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Users &amp; access control</CardTitle>
+            <CardTitle>Pengguna &amp; kontrol akses</CardTitle>
             <CardDescription>
-              Manage accounts, PT scopes, and passwords.
+              Kelola akun, cakupan PT, dan kata sandi pengguna.
             </CardDescription>
           </div>
           <CardAction>
@@ -1222,7 +1234,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
               }}
             >
               <Plus aria-hidden data-icon="inline-start" />
-              Add user
+              Tambah Pengguna
             </Button>
           </CardAction>
         </CardHeader>
@@ -1233,7 +1245,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
             loading={query.isPending}
           />
           {query.data?.data.length === 0 && (
-            <EmptyState icon={ShieldAlert} title="No users found" />
+            <EmptyState icon={ShieldAlert} title="Belum ada pengguna" />
           )}
         </CardContent>
       </Card>
@@ -1241,11 +1253,13 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? "Manage user" : "Create user"}</DialogTitle>
+            <DialogTitle>
+              {editing ? "Kelola pengguna" : "Buat pengguna baru"}
+            </DialogTitle>
             <DialogDescription>
               {editing
-                ? "Leave password blank to keep the existing password."
-                : "Minimum 8 characters for initial password."}
+                ? "Kosongkan kata sandi jika tidak ingin mengubahnya."
+                : "Minimal 8 karakter untuk kata sandi awal."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -1257,7 +1271,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
           >
             <FieldGroup>
               <Field>
-                <FieldLabel>Full name</FieldLabel>
+                <FieldLabel>Nama lengkap</FieldLabel>
                 <Input
                   required
                   maxLength={150}
@@ -1266,7 +1280,7 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
                 />
               </Field>
               <Field>
-                <FieldLabel>Work email</FieldLabel>
+                <FieldLabel>Email kerja</FieldLabel>
                 <Input
                   required
                   type="email"
@@ -1277,13 +1291,13 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
               </Field>
               <Field>
                 <FieldLabel>
-                  {editing ? "Reset password (optional)" : "Password"}
+                  {editing ? "Reset kata sandi (opsional)" : "Kata sandi"}
                 </FieldLabel>
                 <Input
                   type="password"
                   required={!editing}
                   minLength={8}
-                  placeholder={editing ? "Leave blank to keep current" : ""}
+                  placeholder={editing ? "Kosongkan jika tetap" : ""}
                   value={form.password}
                   onChange={(e) =>
                     setForm({ ...form, password: e.target.value })
@@ -1291,9 +1305,9 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
                 />
               </Field>
               <Field>
-                <FieldLabel>Role</FieldLabel>
+                <FieldLabel>Peran</FieldLabel>
                 <OptionSelect
-                  label="User role"
+                  label="Peran pengguna"
                   value={form.role}
                   options={roles.map((r) => ({
                     value: r,
@@ -1304,9 +1318,9 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
               </Field>
               {needsUnit && (
                 <Field>
-                  <FieldLabel>Assigned PT</FieldLabel>
+                  <FieldLabel>PT yang ditugaskan</FieldLabel>
                   <OptionSelect
-                    label="Assigned business unit"
+                    label="PT yang ditugaskan"
                     value={form.business_unit_id}
                     options={units.map((u) => ({
                       value: String(u.id),
@@ -1326,14 +1340,14 @@ function UsersTab({ units }: { units: BusinessUnit[] }) {
                     setForm({ ...form, is_active: checked })
                   }
                 />
-                <FieldLabel htmlFor="user-active">Account active</FieldLabel>
+                <FieldLabel htmlFor="user-active">Akun aktif</FieldLabel>
               </Field>
             </FieldGroup>
             <ErrorMessage error={save.error} />
             <DialogFooter showCloseButton>
               <Button type="submit" disabled={save.isPending}>
                 {save.isPending && <Spinner data-icon="inline-start" />}
-                {save.isPending ? "Saving…" : "Save user"}
+                {save.isPending ? "Menyimpan…" : "Simpan Pengguna"}
               </Button>
             </DialogFooter>
           </form>

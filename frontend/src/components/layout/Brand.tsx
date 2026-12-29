@@ -91,7 +91,7 @@ export function Brand({
                   : "text-muted-foreground"
               )}
             >
-              Poultry Operations
+              Operasional Unggas
             </span>
           )}
         </div>

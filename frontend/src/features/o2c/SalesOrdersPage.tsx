@@ -134,7 +134,7 @@ export function SalesOrdersPage({
           <span className="font-semibold">{row.original.number}</span>
           {row.original.purchase_order_id !== null && (
             <span className="text-xs text-muted-foreground">
-              From intercompany PO #{row.original.purchase_order_id}
+              Dari PO intercompany #{row.original.purchase_order_id}
             </span>
           )}
         </div>
@@ -142,7 +142,7 @@ export function SalesOrdersPage({
     },
     {
       id: "customer",
-      header: "Customer",
+      header: "Pelanggan",
       cell: ({ row }) => (
         <div className="flex flex-wrap items-center gap-2">
           <span>{lookups.customerName(row.original.customer_id)}</span>
@@ -154,7 +154,7 @@ export function SalesOrdersPage({
     },
     {
       accessorKey: "date",
-      header: "Date",
+      header: "Tanggal",
       cell: ({ row }) => tanggal(row.original.date),
     },
     {
@@ -175,7 +175,7 @@ export function SalesOrdersPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => (
         <div className="flex justify-end">
           <Button
@@ -183,7 +183,7 @@ export function SalesOrdersPage({
             size="sm"
             onClick={() => setSelected(row.original.id)}
           >
-            Open <ArrowUpRight aria-hidden data-icon="inline-end" />
+            Buka <ArrowUpRight aria-hidden data-icon="inline-end" />
           </Button>
         </div>
       ),
@@ -199,11 +199,11 @@ export function SalesOrdersPage({
           onClick={() => setCreating(false)}
         >
           <ArrowLeft aria-hidden data-icon="inline-start" />
-          Back to list
+          Kembali ke daftar
         </Button>
         <ErrorMessage error={master.error ?? lookups.queries.customers.error} />
         {(master.isPending || lookups.queries.customers.isPending) && (
-          <WorkspaceLoading label="Loading sales order options…" />
+          <WorkspaceLoading label="Memuat opsi Sales Order…" />
         )}
         {master.data && lookups.queries.customers.data && (
           <SalesOrderForm
@@ -242,11 +242,11 @@ export function SalesOrdersPage({
           onClick={() => setSelected(null)}
         >
           <ArrowLeft aria-hidden data-icon="inline-start" />
-          Back to list
+          Kembali ke daftar
         </Button>
         <ErrorMessage error={detail.error} />
         {detail.isPending && (
-          <WorkspaceLoading label="Loading sales order…" />
+          <WorkspaceLoading label="Memuat Sales Order…" />
         )}
         {order && (
           <SalesOrderDetail
@@ -271,16 +271,16 @@ export function SalesOrdersPage({
       <ErrorMessage error={query.error} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard
-          label="Open (to deliver)"
-          value={pipeline.open.toLocaleString("en-US")}
+          label="Terbuka (perlu dikirim)"
+          value={pipeline.open.toLocaleString("id-ID")}
           active={statusFilter === "OPEN"}
           onClick={() =>
             setStatusFilter((prev) => (prev === "OPEN" ? "all" : "OPEN"))
           }
         />
         <MetricCard
-          label="Delivered (to invoice)"
-          value={pipeline.delivered.toLocaleString("en-US")}
+          label="Terkirim (belum ditagih)"
+          value={pipeline.delivered.toLocaleString("id-ID")}
           active={statusFilter === "DELIVERED"}
           onClick={() =>
             setStatusFilter((prev) =>
@@ -289,8 +289,8 @@ export function SalesOrdersPage({
           }
         />
         <MetricCard
-          label="Invoiced / collecting"
-          value={pipeline.collecting.toLocaleString("en-US")}
+          label="Ditagih / dalam penagihan"
+          value={pipeline.collecting.toLocaleString("id-ID")}
           active={statusFilter === "INVOICED"}
           onClick={() =>
             setStatusFilter((prev) =>
@@ -299,7 +299,7 @@ export function SalesOrdersPage({
           }
         />
         <MetricCard
-          label="Active SO value"
+          label="Nilai SO aktif"
           value={rupiah(centsToDecimal(pipeline.totalValue))}
           tone="primary"
           size="compact"
@@ -308,12 +308,12 @@ export function SalesOrdersPage({
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Sales Orders</CardTitle>
+            <CardTitle>Daftar Sales Order</CardTitle>
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "order" : "orders"}`
-                : "Active PT orders"}
+                ? `${meta.total.toLocaleString("id-ID")} pesanan`
+                : "Pesanan PT aktif"}
             </CardDescription>
           </div>
           <CardAction>
@@ -321,8 +321,8 @@ export function SalesOrdersPage({
               <InputGroup className="w-56">
                 <InputGroupInput
                   type="search"
-                  aria-label="Search SO number or customer"
-                  placeholder="Search SO or customer…"
+                  aria-label="Cari nomor SO atau pelanggan"
+                  placeholder="Cari SO atau pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -331,17 +331,17 @@ export function SalesOrdersPage({
                 </InputGroupAddon>
               </InputGroup>
               <OptionSelect
-                label="Filter by status"
+                label="Filter berdasarkan status"
                 className="w-40"
                 value={statusFilter}
                 options={[
-                  { value: "all", label: "All statuses" },
-                  { value: "OPEN", label: "Open" },
-                  { value: "DELIVERED", label: "Delivered" },
-                  { value: "INVOICED", label: "Invoiced" },
-                  { value: "PARTIAL", label: "Partially paid" },
-                  { value: "PAID", label: "Paid" },
-                  { value: "RETURNED", label: "Returned" },
+                  { value: "all", label: "Semua status" },
+                  { value: "OPEN", label: "Terbuka" },
+                  { value: "DELIVERED", label: "Terkirim" },
+                  { value: "INVOICED", label: "Sudah Ditagih" },
+                  { value: "PARTIAL", label: "Dibayar Sebagian" },
+                  { value: "PAID", label: "Lunas" },
+                  { value: "RETURNED", label: "Diretur" },
                 ]}
                 onChange={(value) => setStatusFilter(value || "all")}
               />
@@ -356,7 +356,7 @@ export function SalesOrdersPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Clear
+                  Hapus
                 </Button>
               )}
               <Tooltip>
@@ -367,7 +367,7 @@ export function SalesOrdersPage({
                       variant="outline"
                       disabled={query.isFetching}
                       onClick={() => void query.refetch()}
-                      aria-label="Refresh sales orders"
+                      aria-label="Muat ulang Sales Order"
                     />
                   }
                 >
@@ -376,7 +376,7 @@ export function SalesOrdersPage({
                     className={cn(query.isFetching && "animate-spin")}
                   />
                 </TooltipTrigger>
-                <TooltipContent>Refresh sales orders</TooltipContent>
+                <TooltipContent>Muat ulang Sales Order</TooltipContent>
               </Tooltip>
               {canCreate && (
                 <>
@@ -385,11 +385,11 @@ export function SalesOrdersPage({
                     onClick={() => setConvertOpen(true)}
                   >
                     <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
-                    Convert PO
+                    Konversi PO
                   </Button>
                   <Button onClick={() => setCreating(true)}>
                     <Plus aria-hidden data-icon="inline-start" />
-                    New sales order
+                    Buat Sales Order
                   </Button>
                 </>
               )}
@@ -407,12 +407,14 @@ export function SalesOrdersPage({
             <EmptyState
               icon={ShoppingBag}
               title={
-                hasFilters ? "No matching sales orders" : "No sales orders yet"
+                hasFilters
+                  ? "Tidak ada Sales Order yang cocok"
+                  : "Belum ada Sales Order"
               }
               description={
                 hasFilters
-                  ? "Try clearing your search or selecting another status."
-                  : "Create an external Sales Order or convert an approved intercompany PO to get started."
+                  ? "Coba hapus pencarian atau pilih status lain."
+                  : "Buat Sales Order eksternal atau konversi PO intercompany yang disetujui untuk memulai."
               }
               action={
                 hasFilters ? (
@@ -423,7 +425,7 @@ export function SalesOrdersPage({
                       setStatusFilter("all")
                     }}
                   >
-                    Reset filters
+                    Reset filter
                   </Button>
                 ) : canCreate ? (
                   <div className="flex flex-wrap justify-center gap-2">
@@ -435,11 +437,11 @@ export function SalesOrdersPage({
                         aria-hidden
                         data-icon="inline-start"
                       />
-                      Convert intercompany PO
+                      Konversi PO Intercompany
                     </Button>
                     <Button onClick={() => setCreating(true)}>
                       <Plus aria-hidden data-icon="inline-start" />
-                      New sales order
+                      Buat Sales Order
                     </Button>
                   </div>
                 ) : undefined

@@ -141,7 +141,7 @@ export function SalesInvoicesPage({
   const columns: ColumnDef<SalesInvoice>[] = [
     {
       accessorKey: "number",
-      header: "AR Invoice / DO",
+      header: "Invoice AR / DO",
       cell: ({ row }) => {
         const shipment = lookups.shipmentById.get(row.original.shipment_id)
         const order = lookups.orderForInvoice(row.original)
@@ -158,7 +158,7 @@ export function SalesInvoicesPage({
     },
     {
       id: "customer",
-      header: "Customer",
+      header: "Pelanggan",
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
         return order ? lookups.customerName(order.customer_id) : "-"
@@ -166,7 +166,7 @@ export function SalesInvoicesPage({
     },
     {
       accessorKey: "due_date",
-      header: "Due date",
+      header: "Jatuh Tempo",
       cell: ({ row }) => {
         const status = invoicePaymentStatus(row.original)
         return (
@@ -186,7 +186,7 @@ export function SalesInvoicesPage({
     },
     {
       id: "remaining",
-      header: () => <div className="text-right">Outstanding / Total</div>,
+      header: () => <div className="text-right">Sisa / Total</div>,
       cell: ({ row }) => {
         const remaining = invoiceRemainingCents(row.original)
         return (
@@ -200,7 +200,7 @@ export function SalesInvoicesPage({
               {rupiah(centsToDecimal(remaining))}
             </span>
             <span className="text-xs text-muted-foreground">
-              of {rupiah(row.original.total_amount)}
+              dari {rupiah(row.original.total_amount)}
             </span>
           </div>
         )
@@ -208,7 +208,7 @@ export function SalesInvoicesPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => {
         const remaining = invoiceRemainingCents(row.original)
         const order = lookups.orderForInvoice(row.original)
@@ -221,7 +221,7 @@ export function SalesInvoicesPage({
                 onClick={() => setReceiptTarget(row.original)}
               >
                 <Wallet aria-hidden data-icon="inline-start" />
-                Receipt
+                Catat Pembayaran
               </Button>
             )}
             {order && (
@@ -244,18 +244,18 @@ export function SalesInvoicesPage({
       <ErrorMessage error={query.error} />
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
-          label="Total invoiced"
+          label="Total ditagihkan"
           value={rupiah(centsToDecimal(summary.invoiced))}
           size="compact"
         />
         <MetricCard
-          label="Collected"
+          label="Tertagih"
           value={rupiah(centsToDecimal(summary.collected))}
           tone="success"
           size="compact"
         />
         <MetricCard
-          label="Outstanding balance"
+          label="Sisa tagihan"
           value={rupiah(centsToDecimal(summary.outstanding))}
           tone="primary"
           size="compact"
@@ -264,12 +264,12 @@ export function SalesInvoicesPage({
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>AR Invoices</CardTitle>
+            <CardTitle>Invoice AR</CardTitle>
             <CardDescription>
               {unitInfo ? `${unitInfo.code} - ${unitInfo.name} · ` : ""}
               {query.data
-                ? `${meta.total.toLocaleString("en-US")} ${meta.total === 1 ? "invoice" : "invoices"}`
-                : "Accounts receivable invoices for the active PT"}
+                ? `${meta.total.toLocaleString("id-ID")} invoice`
+                : "Invoice piutang (AR) untuk PT aktif"}
             </CardDescription>
           </div>
           <CardAction>
@@ -277,8 +277,8 @@ export function SalesInvoicesPage({
               <InputGroup className="w-56">
                 <InputGroupInput
                   type="search"
-                  aria-label="Search AR invoice, DO, SO, or customer"
-                  placeholder="Search invoice or buyer…"
+                  aria-label="Cari invoice AR, DO, SO, atau pelanggan"
+                  placeholder="Cari invoice atau pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -287,14 +287,14 @@ export function SalesInvoicesPage({
                 </InputGroupAddon>
               </InputGroup>
               <OptionSelect
-                label="Filter by payment status"
+                label="Filter berdasarkan status pembayaran"
                 className="w-40"
                 value={statusFilter}
                 options={[
-                  { value: "all", label: "All statuses" },
-                  { value: "UNPAID", label: "Unpaid" },
-                  { value: "PARTIAL", label: "Partially paid" },
-                  { value: "PAID", label: "Paid" },
+                  { value: "all", label: "Semua status" },
+                  { value: "UNPAID", label: "Belum Dibayar" },
+                  { value: "PARTIAL", label: "Dibayar Sebagian" },
+                  { value: "PAID", label: "Lunas" },
                 ]}
                 onChange={(value) => setStatusFilter(value || "all")}
               />
@@ -309,7 +309,7 @@ export function SalesInvoicesPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Clear
+                  Hapus
                 </Button>
               )}
               <Tooltip>
@@ -320,7 +320,7 @@ export function SalesInvoicesPage({
                       variant="outline"
                       disabled={query.isFetching}
                       onClick={() => void query.refetch()}
-                      aria-label="Refresh AR invoices"
+                      aria-label="Muat ulang invoice AR"
                     />
                   }
                 >
@@ -329,7 +329,7 @@ export function SalesInvoicesPage({
                     className={cn(query.isFetching && "animate-spin")}
                   />
                 </TooltipTrigger>
-                <TooltipContent>Refresh AR invoices</TooltipContent>
+                <TooltipContent>Muat ulang invoice AR</TooltipContent>
               </Tooltip>
               {canFinance && (
                 <Button
@@ -337,7 +337,7 @@ export function SalesInvoicesPage({
                   disabled={lookups.pendingShipments.length === 0}
                 >
                   <Plus aria-hidden data-icon="inline-start" />
-                  Issue AR invoice
+                  Terbitkan Invoice AR
                 </Button>
               )}
             </div>
@@ -356,11 +356,15 @@ export function SalesInvoicesPage({
           {!query.isPending && rows.length === 0 && (
             <EmptyState
               icon={Invoice}
-              title={hasFilters ? "No matching AR invoices" : "No AR invoices yet"}
+              title={
+                hasFilters
+                  ? "Tidak ada invoice AR yang cocok"
+                  : "Belum ada invoice AR"
+              }
               description={
                 hasFilters
-                  ? "Try clearing your search or status filter."
-                  : "Issue an AR invoice after a Delivery Order is recorded (and not returned)."
+                  ? "Coba hapus pencarian atau filter status."
+                  : "Terbitkan invoice AR setelah pengiriman (DO) dicatat dan tidak diretur."
               }
               action={
                 hasFilters ? (
@@ -371,12 +375,12 @@ export function SalesInvoicesPage({
                       setStatusFilter("all")
                     }}
                   >
-                    Reset filters
+                    Reset filter
                   </Button>
                 ) : canFinance && lookups.pendingShipments.length > 0 ? (
                   <Button onClick={() => setIssueOpen(true)}>
                     <Plus aria-hidden data-icon="inline-start" />
-                    Issue AR invoice
+                    Terbitkan Invoice AR
                   </Button>
                 ) : undefined
               }

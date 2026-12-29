@@ -54,7 +54,7 @@ export function PendingApprovalsWidget({
         row.business_unit_id
       ),
     onSuccess: async (_, row) => {
-      toast.success(`Approved ${row.po_number}`)
+      toast.success(`${row.po_number} disetujui`)
       await client.invalidateQueries({ queryKey: ["pending-approvals"] })
       await client.invalidateQueries({ queryKey: ["unit"] })
       await client.invalidateQueries({ queryKey: ["dashboard-summary"] })
@@ -66,7 +66,7 @@ export function PendingApprovalsWidget({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Pending approvals</CardTitle>
+          <CardTitle>Menunggu persetujuan</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <Skeleton className="h-12 w-full" />
@@ -83,10 +83,12 @@ export function PendingApprovalsWidget({
       <CardHeader>
         <div className="flex items-center gap-2">
           <ClipboardCheck aria-hidden className="size-4 text-primary" />
-          <CardTitle>Awaiting your approval</CardTitle>
+          <CardTitle>Menunggu persetujuan Anda</CardTitle>
           <Badge variant="warning">{rows.length}</Badge>
         </div>
-        <CardDescription>Orders awaiting your sign-off.</CardDescription>
+        <CardDescription>
+          Purchase Order yang membutuhkan persetujuan Anda.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <ErrorMessage error={query.error ?? quickApprove.error} />
@@ -104,7 +106,7 @@ export function PendingApprovalsWidget({
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {row.vendor_name} · {tanggal(row.order_date)} · by{" "}
+                {row.vendor_name} · {tanggal(row.order_date)} · oleh{" "}
                 {row.creator_name} ({row.approval_count}/
                 {row.required_approvals})
               </p>
@@ -118,7 +120,7 @@ export function PendingApprovalsWidget({
                 variant="outline"
                 onClick={() => onOpenOrder(row.business_unit_id, row.id)}
               >
-                Review
+                Tinjau
                 <ArrowUpRight aria-hidden data-icon="inline-end" />
               </Button>
               <Button
@@ -131,7 +133,7 @@ export function PendingApprovalsWidget({
                 ) : (
                   <Check aria-hidden data-icon="inline-start" />
                 )}
-                Approve
+                Setujui
               </Button>
             </div>
           </div>

@@ -81,7 +81,7 @@ export function NotificationBell({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  aria-label="Notifications"
+                  aria-label="Notifikasi"
                   className="relative"
                 />
               }
@@ -95,16 +95,18 @@ export function NotificationBell({
             </span>
           )}
         </TooltipTrigger>
-        <TooltipContent>Notifications</TooltipContent>
+        <TooltipContent>Notifikasi</TooltipContent>
       </Tooltip>
 
       <PopoverContent align="end" className="w-80 p-0 sm:w-96">
         <PopoverHeader className="flex-row items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <PopoverTitle className="text-sm font-semibold">
-              Notifications
+              Notifikasi
             </PopoverTitle>
-            {unread > 0 && <Badge variant="secondary">{unread} unread</Badge>}
+            {unread > 0 && (
+              <Badge variant="secondary">{unread} belum dibaca</Badge>
+            )}
           </div>
           {unread > 0 && (
             <Button
@@ -119,7 +121,7 @@ export function NotificationBell({
               ) : (
                 <CheckRead aria-hidden data-icon="inline-start" />
               )}
-              Mark all read
+              Tandai semua dibaca
             </Button>
           )}
         </PopoverHeader>
@@ -127,7 +129,7 @@ export function NotificationBell({
         <div className="max-h-80 overflow-y-auto">
           {items.length === 0 ? (
             <p className="px-4 py-8 text-center text-xs text-muted-foreground">
-              No notifications yet.
+              Belum ada notifikasi.
             </p>
           ) : (
             <ul className="divide-y">
@@ -151,7 +153,7 @@ export function NotificationBell({
                       </span>
                       {!item.read_at && (
                         <span
-                          aria-label="Unread"
+                          aria-label="Belum dibaca"
                           className="size-2 shrink-0 rounded-full bg-primary"
                         />
                       )}

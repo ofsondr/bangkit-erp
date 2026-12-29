@@ -65,10 +65,10 @@ type AgingResponse = List<AgingInvoice> & {
 }
 
 const buckets = [
-  { label: "Overdue", color: "bg-aging-overdue" },
-  { label: "0–7 days", color: "bg-aging-soon" },
-  { label: "8–14 days", color: "bg-aging-later" },
-  { label: ">14 days", color: "bg-aging-future" },
+  { label: "Lewat Jatuh Tempo", color: "bg-aging-overdue" },
+  { label: "0–7 hari", color: "bg-aging-soon" },
+  { label: "8–14 hari", color: "bg-aging-later" },
+  { label: ">14 hari", color: "bg-aging-future" },
 ]
 
 function toCents(amount: string | number | null | undefined) {
@@ -111,7 +111,7 @@ export function AgingPage({
           business_unit_id: unit || undefined,
         }
       ),
-    onSuccess: () => toast.success("AP Aging exported to CSV"),
+    onSuccess: () => toast.success("AP Aging berhasil diekspor ke CSV"),
     onError: (error) => toast.error(errorMessage(error)),
   })
 
@@ -120,8 +120,7 @@ export function AgingPage({
   const total = cents.reduce((sum, amount) => sum + amount, 0n)
   const totalDecimal = `${total / 100n}.${String(total % 100n).padStart(2, "0")}`
   const scope =
-    units.find((entry) => String(entry.id) === unit)?.name ??
-    "All business units"
+    units.find((entry) => String(entry.id) === unit)?.name ?? "Semua PT"
 
   async function copyWhatsAppSummary() {
     try {
@@ -141,14 +140,14 @@ export function AgingPage({
         `Tanggal: ${tanggal(today())}`,
         `Cakupan: ${scope}`,
         ``,
-        `• Overdue: *${rupiah(overdue)}*`,
+        `• Lewat Jatuh Tempo: *${rupiah(overdue)}*`,
         `• Jatuh Tempo 0-7 Hari: *${rupiah(dueSoon)}*`,
       ]
 
       if (urgentInvoices.length > 0) {
         lines.push(``, `*Daftar Tagihan Mendesak:*`)
         for (const inv of urgentInvoices) {
-          const tag = inv.bucket === 0 ? "OVERDUE" : "DUE <=7H"
+          const tag = inv.bucket === 0 ? "LEWAT JT" : "JT <=7H"
           lines.push(
             `- [${tag}] ${inv.business_unit_code ?? inv.business_unit_name} | ${inv.vendor_name} (${inv.invoice_number}) · JT ${tanggal(inv.due_date)} · *${rupiah(inv.balance)}*`
           )
@@ -179,7 +178,7 @@ export function AgingPage({
     { accessorKey: "business_unit_name", header: "PT" },
     {
       id: "date",
-      header: "Due date",
+      header: "Jatuh tempo",
       cell: ({ row }) => (
         <DueDateBadge
           bucket={row.original.bucket}
@@ -189,7 +188,7 @@ export function AgingPage({
     },
     {
       id: "balance",
-      header: () => <div className="text-right">Outstanding balance</div>,
+      header: () => <div className="text-right">Sisa tagihan</div>,
       cell: ({ row }) => (
         <div className="text-right font-semibold tabular-nums">
           {rupiah(row.original.balance)}
@@ -198,7 +197,7 @@ export function AgingPage({
     },
     {
       id: "open",
-      header: () => <span className="sr-only">Open PO</span>,
+      header: () => <span className="sr-only">Buka PO</span>,
       cell: ({ row }) => (
         <div className="flex justify-end">
           <Button
@@ -235,22 +234,22 @@ export function AgingPage({
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
             <div className="flex items-center gap-2">
-              <TabsList aria-label="Transaction type">
+              <TabsList aria-label="Jenis transaksi">
                 <TabsTrigger value="external">Real Cash Out</TabsTrigger>
                 <TabsTrigger value="intercompany">Intercompany</TabsTrigger>
               </TabsList>
               <InfoTooltip
-                label="About Real Cash Out vs Intercompany"
-                text="Real Cash Out tracks bills payable to external suppliers. Intercompany tracks internal group billing between PT Bangkit Mitra Unggas and principal units."
+                label="Tentang Real Cash Out vs Intercompany"
+                text="Real Cash Out memantau tagihan ke vendor eksternal. Intercompany memantau tagihan internal grup antara PT Bangkit Mitra Unggas dan PT prinsipal."
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <OptionSelect
-                label="Business unit scope"
+                label="Cakupan unit bisnis"
                 className="w-48 sm:w-60"
                 value={unit || "all"}
                 options={[
-                  { value: "all", label: "All business units" },
+                  { value: "all", label: "Semua PT" },
                   ...units.map((option) => ({
                     value: String(option.id),
                     label: `${option.code} - ${option.name}`,
@@ -272,11 +271,11 @@ export function AgingPage({
                   }
                 >
                   <Copy aria-hidden data-icon="inline-start" />
-                  Copy WA
+                  Salin WA
                 </TooltipTrigger>
                 <TooltipContent>
-                  Copy Overdue &amp; Due &le;7d Real Cash Out summary for
-                  WhatsApp
+                  Salin ringkasan Real Cash Out Lewat Jatuh Tempo &amp; JT &le;7
+                  hari untuk WhatsApp
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
@@ -295,10 +294,10 @@ export function AgingPage({
                   ) : (
                     <Download aria-hidden data-icon="inline-start" />
                   )}
-                  Export CSV
+                  Ekspor CSV
                 </TooltipTrigger>
                 <TooltipContent>
-                  Export filtered AP Aging to Excel-ready CSV
+                  Ekspor data AP Aging tersaring ke file CSV siap Excel
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
@@ -307,7 +306,7 @@ export function AgingPage({
                     <Button
                       variant="outline"
                       size="icon"
-                      aria-label="Refresh invoices"
+                      aria-label="Muat ulang daftar tagihan"
                       disabled={query.isFetching}
                       onClick={() => void query.refetch()}
                     />
@@ -318,7 +317,7 @@ export function AgingPage({
                     className={cn(query.isFetching && "animate-spin")}
                   />
                 </TooltipTrigger>
-                <TooltipContent>Refresh open invoices</TooltipContent>
+                <TooltipContent>Muat ulang tagihan terbuka</TooltipContent>
               </Tooltip>
             </div>
           </CardContent>
@@ -329,7 +328,7 @@ export function AgingPage({
           <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <Card>
               <CardHeader>
-                <CardTitle>Total outstanding</CardTitle>
+                <CardTitle>Total sisa tagihan</CardTitle>
                 <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span className="inline-flex items-center gap-1.5">
                     <DollarCircle aria-hidden className="size-4" />
@@ -351,16 +350,18 @@ export function AgingPage({
                 )}
                 <p className="text-sm text-muted-foreground">
                   {query.data
-                    ? `${query.data.meta.total.toLocaleString("en-US")} open ${query.data.meta.total === 1 ? "invoice" : "invoices"} · ${flow === "external" ? "External vendors" : "Intercompany group"}`
-                    : "Open invoices"}
+                    ? `${query.data.meta.total.toLocaleString("id-ID")} tagihan terbuka · ${flow === "external" ? "Vendor eksternal" : "Grup intercompany"}`
+                    : "Tagihan terbuka"}
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Aging breakdown</CardTitle>
-                <CardDescription>Balance by due date urgency</CardDescription>
+                <CardTitle>Rincian umur utang</CardTitle>
+                <CardDescription>
+                  Sisa tagihan berdasarkan prioritas jatuh tempo
+                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-5">
                 <div
@@ -398,7 +399,7 @@ export function AgingPage({
                           {balances ? rupiah(balances[index]) : "-"}
                         </dd>
                         <span className="text-xs text-muted-foreground tabular-nums">
-                          {balances ? `${share}% of total` : ""}
+                          {balances ? `${share}% dari total` : ""}
                         </span>
                       </div>
                     )
@@ -410,12 +411,12 @@ export function AgingPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Open invoices</CardTitle>
+              <CardTitle>Tagihan terbuka</CardTitle>
               <CardDescription>
                 {scope} ·{" "}
                 {flow === "external"
-                  ? "External vendors"
-                  : "Intercompany vendors"}
+                  ? "Vendor eksternal"
+                  : "Vendor intercompany"}
               </CardDescription>
             </CardHeader>
             <CardContent flush>
@@ -430,8 +431,8 @@ export function AgingPage({
               {query.data?.data.length === 0 && (
                 <EmptyState
                   icon={ListCheck}
-                  title="No open invoices"
-                  description="Invoices with an outstanding balance appear here once recorded on approved POs."
+                  title="Tidak ada tagihan terbuka"
+                  description="Tagihan dengan sisa pembayaran akan muncul di sini setelah dicatat pada PO yang disetujui."
                 />
               )}
             </CardContent>

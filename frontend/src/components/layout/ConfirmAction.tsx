@@ -74,7 +74,7 @@ export function ConfirmAction({
         <ErrorMessage error={error} />
         <AlertDialogFooter>
           <AlertDialogCancel ref={back} disabled={pending}>
-            Go back
+            Kembali
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -82,7 +82,7 @@ export function ConfirmAction({
             onClick={() => void confirm()}
           >
             {pending && <Spinner data-icon="inline-start" />}
-            {pending ? "Updating…" : label}
+            {pending ? "Memproses…" : label}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

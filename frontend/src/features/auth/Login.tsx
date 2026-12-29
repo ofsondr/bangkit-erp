@@ -24,25 +24,25 @@ import { Spinner } from "@/components/ui/spinner"
 import { useLogin } from "@/lib/session"
 
 const loginSchema = z.object({
-  email: z.email("Enter a valid email address.").max(150),
-  password: z.string().min(1, "Enter your password.").max(255),
+  email: z.email("Masukkan alamat email yang valid.").max(150),
+  password: z.string().min(1, "Masukkan kata sandi Anda.").max(255),
 })
 
 const scopeItems = [
   {
     code: "01",
     title: "Procure to Pay",
-    detail: "Requests, approvals, receipts, and AP aging.",
+    detail: "Purchase Request, persetujuan PO, penerimaan barang, dan AP Aging.",
   },
   {
     code: "02",
     title: "Order to Cash",
-    detail: "Sales orders, deliveries, AR invoices, and receipts.",
+    detail: "Sales Order, pengiriman, invoice AR, dan penerimaan pembayaran.",
   },
   {
     code: "03",
-    title: "Multi-Unit Control",
-    detail: "Scoped PT ledgers with holding oversight.",
+    title: "Kontrol Multi-Unit",
+    detail: "Pencatatan terpisah per PT dengan pemantauan terpusat di Holding.",
   },
 ] as const
 
@@ -65,21 +65,21 @@ export function Login() {
         <div className="flex items-center justify-between gap-4">
           <Brand tone="inverse" />
           <span className="rounded-full border border-brand-panel-border px-3 py-1 text-xs font-medium text-brand-panel-muted">
-            Internal Portal
+            Portal Internal
           </span>
         </div>
 
         <div className="my-auto flex max-w-md flex-col gap-9 py-12">
           <div className="flex flex-col gap-3">
             <p className="text-xs font-semibold tracking-wider text-brand-panel-muted uppercase">
-              Bangkit Group · Multi-Entity ERP
+              Bangkit Group · ERP Multi-Entitas
             </p>
             <h2 className="text-3xl leading-[1.15] font-semibold tracking-[-0.025em] text-brand-panel-foreground xl:text-[2.125rem]">
-              One ledger for every Bangkit unit.
+              Satu pencatatan untuk seluruh unit Bangkit.
             </h2>
             <p className="text-sm leading-relaxed text-brand-panel-muted">
-              Procurement, deliveries, billing, and receivables across all
-              business units.
+              Pengadaan, pengiriman, penagihan, dan pemantauan piutang lintas
+              unit bisnis.
             </p>
           </div>
 
@@ -107,7 +107,7 @@ export function Login() {
 
         <div className="flex items-center justify-between border-t border-brand-panel-border pt-4 text-xs text-brand-panel-muted">
           <span>Bangkit Corp</span>
-          <span>Authorized personnel only</span>
+          <span>Khusus personel berwenang</span>
         </div>
       </aside>
 
@@ -121,7 +121,7 @@ export function Login() {
               type="button"
               size="icon"
               variant="outline"
-              aria-label="Toggle theme"
+              aria-label="Ganti tema tampilan"
               onClick={() =>
                 setTheme(
                   document.documentElement.classList.contains("dark")
@@ -139,10 +139,10 @@ export function Login() {
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="flex flex-col gap-1.5 border-b border-border/80 px-7 py-6">
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                Sign in
+                Masuk
               </h1>
               <p className="text-sm text-muted-foreground">
-                Use your work email and password.
+                Gunakan email kerja dan kata sandi Anda.
               </p>
             </div>
 
@@ -154,13 +154,13 @@ export function Login() {
               >
                 <FieldGroup>
                   <Field data-invalid={!!errors.email}>
-                    <FieldLabel htmlFor="login-email">Work email</FieldLabel>
+                    <FieldLabel htmlFor="login-email">Email kerja</FieldLabel>
                     <Input
                       id="login-email"
                       type="email"
                       required
                       className="h-10"
-                      placeholder="name@bangkit.co.id"
+                      placeholder="nama@bangkit.co.id"
                       autoComplete="username"
                       aria-invalid={!!errors.email}
                       aria-describedby={
@@ -177,13 +177,13 @@ export function Login() {
                   </Field>
 
                   <Field data-invalid={!!errors.password}>
-                    <FieldLabel htmlFor="login-password">Password</FieldLabel>
+                    <FieldLabel htmlFor="login-password">Kata sandi</FieldLabel>
                     <InputGroup className="h-10">
                       <InputGroupInput
                         id="login-password"
                         type={showPassword ? "text" : "password"}
                         required
-                        placeholder="Enter password"
+                        placeholder="Masukkan kata sandi"
                         autoComplete="current-password"
                         aria-invalid={!!errors.password}
                         aria-describedby={
@@ -196,7 +196,9 @@ export function Login() {
                           type="button"
                           size="icon-xs"
                           aria-label={
-                            showPassword ? "Hide password" : "Show password"
+                            showPassword
+                              ? "Sembunyikan kata sandi"
+                              : "Tampilkan kata sandi"
                           }
                           onClick={() => setShowPassword((current) => !current)}
                         >
@@ -226,14 +228,14 @@ export function Login() {
                   disabled={login.isPending}
                 >
                   {login.isPending && <Spinner data-icon="inline-start" />}
-                  {login.isPending ? "Signing in…" : "Sign in"}
+                  {login.isPending ? "Sedang masuk…" : "Masuk"}
                 </Button>
               </form>
             </div>
 
             <div className="border-t border-border/80 bg-muted/25 px-7 py-4">
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Access is managed by Holding &amp; Unit Admins.
+                Akses akun dikelola oleh Admin Holding &amp; Admin Unit.
               </p>
             </div>
           </div>

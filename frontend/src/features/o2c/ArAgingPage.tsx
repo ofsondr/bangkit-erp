@@ -62,32 +62,32 @@ const arBuckets: {
 }[] = [
   {
     key: "current",
-    label: "Current (Not due)",
-    shortLabel: "Current",
+    label: "Belum Jatuh Tempo",
+    shortLabel: "Belum JT",
     barColor: "bg-aging-later",
     chartColor: "var(--color-aging-later)",
     badgeVariant: "success",
   },
   {
     key: "days_1_30",
-    label: "1–30 days overdue",
-    shortLabel: "1–30d",
+    label: "Terlambat 1–30 hari",
+    shortLabel: "1–30 hr",
     barColor: "bg-aging-soon",
     chartColor: "var(--color-aging-soon)",
     badgeVariant: "warning",
   },
   {
     key: "days_31_60",
-    label: "31–60 days overdue",
-    shortLabel: "31–60d",
+    label: "Terlambat 31–60 hari",
+    shortLabel: "31–60 hr",
     barColor: "bg-aging-future",
     chartColor: "var(--color-intercompany)",
     badgeVariant: "warning",
   },
   {
     key: "over_60",
-    label: "Over 60 days",
-    shortLabel: ">60d",
+    label: "Terlambat >60 hari",
+    shortLabel: ">60 hr",
     barColor: "bg-aging-overdue",
     chartColor: "var(--color-aging-overdue)",
     badgeVariant: "destructive",
@@ -96,15 +96,15 @@ const arBuckets: {
 
 const agingChartConfig = {
   amount: {
-    label: "Outstanding AR",
+    label: "Sisa Piutang (AR)",
     color: "var(--color-primary)",
   },
 } satisfies ChartConfig
 
 function shortRupiah(value: number) {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
-  if (value >= 1_000_000) return `${Math.round(value / 1_000_000)}M`
-  if (value >= 1_000) return `${Math.round(value / 1_000)}K`
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}M`
+  if (value >= 1_000_000) return `${Math.round(value / 1_000_000)}Jt`
+  if (value >= 1_000) return `${Math.round(value / 1_000)}Rb`
   return String(value)
 }
 
@@ -180,17 +180,17 @@ export function ArAgingPage({
     try {
       const scope = unitInfo
         ? `${unitInfo.code} - ${unitInfo.name}`
-        : "Active PT"
+        : "PT Aktif"
       const lines = [
         `*Ringkasan Piutang (AR Aging)*`,
         `PT: ${scope}`,
         `Per tanggal: ${tanggal(asOf)}`,
-        `Total Outstanding: *${rupiah(centsToDecimal(totalCents))}*`,
+        `Total Sisa Piutang: *${rupiah(centsToDecimal(totalCents))}*`,
         ``,
-        `• Current (Belum JT): *${rupiah(aging.data.data.current)}*`,
-        `• 1-30 Hari Overdue: *${rupiah(aging.data.data.days_1_30)}*`,
-        `• 31-60 Hari Overdue: *${rupiah(aging.data.data.days_31_60)}*`,
-        `• >60 Hari Overdue: *${rupiah(aging.data.data.over_60)}*`,
+        `• Belum Jatuh Tempo: *${rupiah(aging.data.data.current)}*`,
+        `• Terlambat 1-30 Hari: *${rupiah(aging.data.data.days_1_30)}*`,
+        `• Terlambat 31-60 Hari: *${rupiah(aging.data.data.days_31_60)}*`,
+        `• Terlambat >60 Hari: *${rupiah(aging.data.data.over_60)}*`,
       ]
       if (openInvoices.length > 0) {
         lines.push(``, `*Tagihan AR Terbuka (${openInvoices.length}):*`)
@@ -215,7 +215,7 @@ export function ArAgingPage({
   const columns: ColumnDef<SalesInvoice>[] = [
     {
       accessorKey: "number",
-      header: "AR Invoice / SO",
+      header: "Invoice AR / SO",
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
         return (
@@ -230,7 +230,7 @@ export function ArAgingPage({
     },
     {
       id: "customer",
-      header: "Customer",
+      header: "Pelanggan",
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
         return order ? lookups.customerName(order.customer_id) : "-"
@@ -238,7 +238,7 @@ export function ArAgingPage({
     },
     {
       accessorKey: "due_date",
-      header: "Due date",
+      header: "Jatuh Tempo",
       cell: ({ row }) => {
         const bucket = arBucketForDueDate(row.original.due_date, asOf)
         return (
@@ -250,7 +250,7 @@ export function ArAgingPage({
     },
     {
       id: "bucket",
-      header: "Aging bucket",
+      header: "Kelompok Umur",
       cell: ({ row }) => {
         const bucket = arBucketForDueDate(row.original.due_date, asOf)
         return <span className="text-xs text-muted-foreground">{bucket.label}</span>
@@ -265,7 +265,7 @@ export function ArAgingPage({
     },
     {
       id: "remaining",
-      header: () => <div className="text-right">Outstanding balance</div>,
+      header: () => <div className="text-right">Sisa Tagihan</div>,
       cell: ({ row }) => (
         <div className="text-right font-semibold tabular-nums">
           {rupiah(centsToDecimal(invoiceRemainingCents(row.original)))}
@@ -274,7 +274,7 @@ export function ArAgingPage({
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => <div className="text-right">Aksi</div>,
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
         return (
@@ -286,7 +286,7 @@ export function ArAgingPage({
                 onClick={() => setReceiptTarget(row.original)}
               >
                 <Wallet aria-hidden data-icon="inline-start" />
-                Receipt
+                Catat Pembayaran
               </Button>
             )}
             {order && (
@@ -318,12 +318,12 @@ export function ArAgingPage({
               {unitInfo ? unitInfo.code : "PT"}
             </Badge>
             <span className="font-medium">
-              {unitInfo ? unitInfo.name : "Active business unit"}
+              {unitInfo ? unitInfo.name : "PT Aktif"}
             </span>
             <span className="text-muted-foreground">·</span>
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <CalendarDays aria-hidden className="size-3.5" />
-              As of {tanggal(asOf)}
+              Per {tanggal(asOf)}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -339,10 +339,10 @@ export function ArAgingPage({
                 }
               >
                 <Copy aria-hidden data-icon="inline-start" />
-                Copy WA
+                Salin WA
               </TooltipTrigger>
               <TooltipContent>
-                Copy active PT AR Aging summary for WhatsApp
+                Salin ringkasan AR Aging PT aktif untuk WhatsApp
               </TooltipContent>
             </Tooltip>
             <Tooltip>
@@ -351,7 +351,7 @@ export function ArAgingPage({
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Refresh AR aging"
+                    aria-label="Muat ulang AR aging"
                     disabled={isRefreshing}
                     onClick={() => {
                       void aging.refetch()
@@ -365,7 +365,7 @@ export function ArAgingPage({
                   className={cn(isRefreshing && "animate-spin")}
                 />
               </TooltipTrigger>
-              <TooltipContent>Refresh AR aging</TooltipContent>
+              <TooltipContent>Muat ulang AR Aging</TooltipContent>
             </Tooltip>
           </div>
         </CardContent>
@@ -374,11 +374,11 @@ export function ArAgingPage({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>Total outstanding AR</CardTitle>
+            <CardTitle>Total sisa piutang (AR)</CardTitle>
             <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
                 <DollarCircle aria-hidden className="size-4" />
-                {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "Active PT"}
+                {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "PT Aktif"}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays aria-hidden className="size-4" />
@@ -395,17 +395,16 @@ export function ArAgingPage({
               </p>
             )}
             <p className="text-sm text-muted-foreground">
-              {openInvoices.length.toLocaleString("en-US")} open AR{" "}
-              {openInvoices.length === 1 ? "invoice" : "invoices"}
+              {openInvoices.length.toLocaleString("id-ID")} invoice AR terbuka
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>AR aging breakdown</CardTitle>
+            <CardTitle>Rincian umur piutang</CardTitle>
             <CardDescription>
-              Receivables grouped by overdue bucket
+              Piutang dikelompokkan menurut keterlambatan jatuh tempo
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
@@ -458,7 +457,7 @@ export function ArAgingPage({
                       )}
                     </dd>
                     <span className="text-xs text-muted-foreground tabular-nums">
-                      {amount !== undefined ? `${share}% of total` : ""}
+                      {amount !== undefined ? `${share}% dari total` : ""}
                     </span>
                   </div>
                 )
@@ -470,10 +469,10 @@ export function ArAgingPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Receivables by aging bucket</CardTitle>
+          <CardTitle>Piutang berdasarkan kelompok umur</CardTitle>
           <CardDescription>
-            {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "Active PT"} ·
-            As of {tanggal(asOf)}
+            {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "PT Aktif"} ·
+            Per {tanggal(asOf)}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -515,9 +514,10 @@ export function ArAgingPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Open AR invoices</CardTitle>
+          <CardTitle>Invoice AR terbuka</CardTitle>
           <CardDescription>
-            Unpaid customer invoices sorted by due date
+            Tagihan pelanggan yang belum lunas diurutkan dari jatuh tempo
+            terdekat
           </CardDescription>
         </CardHeader>
         <CardContent flush>
@@ -533,8 +533,8 @@ export function ArAgingPage({
           {!lookups.queries.invoices.isPending && openInvoices.length === 0 && (
             <EmptyState
               icon={ListCheck}
-              title="No open AR invoices"
-              description="Unpaid or partially paid customer invoices for the active PT will appear here."
+              title="Tidak ada invoice AR terbuka"
+              description="Tagihan pelanggan yang belum lunas atau dibayar sebagian untuk PT aktif akan muncul di sini."
             />
           )}
         </CardContent>
