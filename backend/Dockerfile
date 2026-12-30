@@ -25,6 +25,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
 COPY . .
 RUN composer dump-autoload --no-dev --optimize --no-interaction \
+    && install -d -m 700 -o www-data -g www-data /var/www/.config /var/www/.cache \
     && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
 RUN php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $pdf = Spatie\LaravelPdf\Facades\Pdf::html("<p>Invoice PDF check</p>")->save("/tmp/invoice-check.pdf"); exit(str_starts_with(file_get_contents("/tmp/invoice-check.pdf"), "%PDF-") ? 0 : 1);' \
