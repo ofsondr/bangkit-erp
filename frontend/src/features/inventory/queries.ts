@@ -3,6 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { errorMessage, getData, postData } from "@/lib/api"
 import { hasFullAccess, type Role } from "@/lib/session"
+import {
+  formatCodeLabel,
+  roleLabels,
+  tanggal,
+  tanggalWaktu,
+} from "@/utils/format"
 import { useMasterData } from "@/features/master-data/queries"
 import {
   type Paginated,
@@ -201,6 +207,132 @@ export function formatSignedQty(value: string | number | null | undefined) {
   if (num > 0) return `+${qtyFormatter.format(num)}`
   if (num < 0) return `-${qtyFormatter.format(Math.abs(num))}`
   return "0"
+}
+
+function normalizeIsoTimestamp(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  return trimmed.includes("T") ? trimmed : trimmed.replace(" ", "T")
+}
+
+export function formatInventoryTimestamp(
+  date: string | null | undefined,
+  recordedAt?: string | null | undefined
+): { label: string; title?: string } {
+  const normalizedDate = normalizeIsoTimestamp(date)
+  const normalizedRecordedAt = normalizeIsoTimestamp(recordedAt)
+  const effectiveDate = tanggal(normalizedDate)
+  const recordedDateTime = tanggalWaktu(recordedAt)
+  const recordedDate = tanggal(normalizedRecordedAt)
+
+  if (
+    recordedDateTime !== "-" &&
+    (effectiveDate === "-" || effectiveDate === recordedDate)
+  ) {
+    return {
+      label: recordedDateTime,
+      title: recordedDateTime,
+    }
+  }
+
+  if (effectiveDate !== "-" && recordedDateTime !== "-") {
+    return {
+      label: effectiveDate,
+      title: `Tanggal transaksi: ${effectiveDate} · Dicatat: ${recordedDateTime}`,
+    }
+  }
+
+  const fallback = effectiveDate !== "-" ? effectiveDate : recordedDateTime
+  return {
+    label: fallback,
+    title: fallback !== "-" ? fallback : undefined,
+  }
+}
+
+function normalizeLocationKey(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[\s_-]+/g, " ")
+    .trim()
+}
+
+export function formatInventoryLocation(
+  site: string | null | undefined,
+  warehouse: string | null | undefined
+): { primary: string; secondary: string | null; title?: string } {
+  const siteLabel = formatCodeLabel(site)
+  const warehouseLabel = formatCodeLabel(warehouse)
+
+  if (
+    siteLabel &&
+    warehouseLabel &&
+    normalizeLocationKey(siteLabel) === normalizeLocationKey(warehouseLabel)
+  ) {
+    return {
+      primary: siteLabel,
+      secondary: null,
+      title: `Site & Gudang: ${siteLabel}`,
+    }
+  }
+
+  if (siteLabel && warehouseLabel) {
+    return {
+      primary: siteLabel,
+      secondary: warehouseLabel,
+      title: `Site: ${siteLabel} · Gudang: ${warehouseLabel}`,
+    }
+  }
+
+  if (siteLabel) {
+    return {
+      primary: siteLabel,
+      secondary: null,
+      title: `Site: ${siteLabel}`,
+    }
+  }
+
+  if (warehouseLabel) {
+    return {
+      primary: warehouseLabel,
+      secondary: null,
+      title: `Gudang: ${warehouseLabel}`,
+    }
+  }
+
+  return {
+    primary: "-",
+    secondary: null,
+  }
+}
+
+export function formatAuditUser(
+  name: string | null | undefined,
+  role?: Role | null | undefined
+): { label: string; title?: string } {
+  const cleanName = typeof name === "string" ? name.trim() : ""
+  const roleLabel = role ? (roleLabels[role] ?? formatCodeLabel(role)) : ""
+
+  if (!cleanName) {
+    const fallback = roleLabel || "-"
+    return {
+      label: fallback,
+      title: fallback !== "-" ? fallback : undefined,
+    }
+  }
+
+  const normalizedName = normalizeLocationKey(cleanName)
+  const normalizedRole = normalizeLocationKey(roleLabel)
+  const isRoleRedundant =
+    !normalizedRole ||
+    normalizedName === normalizedRole ||
+    normalizedName.includes(normalizedRole) ||
+    normalizedRole.includes(normalizedName)
+
+  return {
+    label: cleanName,
+    title: isRoleRedundant ? cleanName : `${cleanName} · ${roleLabel}`,
+  }
 }
 
 export function generateUuid(): string {

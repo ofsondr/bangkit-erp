@@ -39,15 +39,12 @@ import { MetricCard } from "@/components/layout/MetricCard"
 import { OptionSelect } from "@/components/layout/OptionSelect"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import {
-  formatCodeLabel,
-  roleLabels,
-  tanggal,
-  tanggalWaktu,
-  unitLabel,
-} from "@/utils/format"
+import { formatCodeLabel, unitLabel } from "@/utils/format"
 import {
   canAdjustStock,
+  formatAuditUser,
+  formatInventoryLocation,
+  formatInventoryTimestamp,
   formatQty,
   formatSignedQty,
   paginatedItems,
@@ -78,11 +75,11 @@ const adjustmentTypeConfig: Record<
     badgeVariant: "info",
   },
   ADJUSTMENT_IN: {
-    label: "Penyesuaian (+)",
+    label: "Tambah",
     badgeVariant: "success",
   },
   ADJUSTMENT_OUT: {
-    label: "Penyesuaian (-)",
+    label: "Kurang",
     badgeVariant: "destructive",
   },
 }
@@ -161,23 +158,31 @@ export function StockAdjustmentPage({
     setPage(1)
   }
 
-  const columns = useMemo<ColumnDef<StockAdjustment>[]>(
-    () => [
+  const columns = useMemo<ColumnDef<StockAdjustment>[]>(() => {
+    const showTypeColumn = typeFilter === "all"
+    const cols: ColumnDef<StockAdjustment>[] = [
       {
         id: "time",
-        header: "Tanggal & Audit",
-        cell: ({ row }) => (
-          <div className="flex flex-col tabular-nums">
-            <span className="font-medium text-ink-strong">
-              {tanggal(row.original.date)}
+        header: "Tanggal",
+        cell: ({ row }) => {
+          const timestamp = formatInventoryTimestamp(
+            row.original.date,
+            row.original.created_at
+          )
+          return (
+            <span
+              className="whitespace-nowrap font-medium text-ink-strong tabular-nums"
+              title={timestamp.title}
+            >
+              {timestamp.label}
             </span>
-            <span className="text-xs leading-4 text-muted-foreground">
-              {tanggalWaktu(row.original.created_at)}
-            </span>
-          </div>
-        ),
+          )
+        },
       },
-      {
+    ]
+
+    if (showTypeColumn) {
+      cols.push({
         accessorKey: "type",
         header: "Jenis",
         cell: ({ row }) => {
@@ -188,43 +193,62 @@ export function StockAdjustmentPage({
             </Badge>
           )
         },
-      },
+      })
+    }
+
+    cols.push(
       {
         id: "location",
-        header: "Lokasi",
-        cell: ({ row }) => (
-          <div className="flex max-w-40 flex-col tabular-nums">
-            <span
-              className="truncate font-medium text-ink-strong"
-              title={formatCodeLabel(row.original.site)}
+        header: "Site / Gudang",
+        cell: ({ row }) => {
+          const location = formatInventoryLocation(
+            row.original.site,
+            row.original.warehouse
+          )
+          return (
+            <div
+              className="max-w-44 truncate text-sm leading-5 tabular-nums"
+              title={location.title}
             >
-              {formatCodeLabel(row.original.site)}
-            </span>
-            <span
-              className="truncate text-xs leading-4 text-muted-foreground"
-              title={formatCodeLabel(row.original.warehouse)}
-            >
-              {formatCodeLabel(row.original.warehouse)}
-            </span>
-          </div>
-        ),
+              <span className="font-medium text-ink-strong">
+                {location.primary}
+              </span>
+              {location.secondary && (
+                <>
+                  <span className="px-1 text-muted-foreground">/</span>
+                  <span className="text-muted-foreground">
+                    {location.secondary}
+                  </span>
+                </>
+              )}
+            </div>
+          )
+        },
       },
       {
         id: "item",
         header: "Item",
-        cell: ({ row }) => (
-          <div className="flex max-w-52 flex-col">
-            <span
-              className="truncate font-medium text-ink-strong"
-              title={row.original.item_name}
-            >
-              {row.original.item_name}
-            </span>
-            <span className="truncate text-xs leading-4 text-muted-foreground tabular-nums">
-              {row.original.sku} · {unitLabel(row.original.uom)}
-            </span>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const sku = row.original.sku?.trim()
+          const showSku =
+            Boolean(sku) &&
+            sku.toLowerCase() !== row.original.item_name.trim().toLowerCase()
+          return (
+            <div className="flex max-w-52 flex-col">
+              <span
+                className="truncate font-medium text-ink-strong"
+                title={row.original.item_name}
+              >
+                {row.original.item_name}
+              </span>
+              {showSku && (
+                <span className="truncate text-xs leading-4 text-muted-foreground tabular-nums">
+                  {sku}
+                </span>
+              )}
+            </div>
+          )
+        },
       },
       {
         accessorKey: "qty",
@@ -234,7 +258,7 @@ export function StockAdjustmentPage({
           return (
             <div
               className={cn(
-                "text-right font-semibold tabular-nums",
+                "text-right font-semibold whitespace-nowrap tabular-nums",
                 numeric > 0
                   ? "text-success-foreground"
                   : numeric < 0
@@ -242,8 +266,7 @@ export function StockAdjustmentPage({
                     : "text-muted-foreground"
               )}
             >
-              {formatSignedQty(row.original.qty)}{" "}
-              {unitLabel(row.original.uom)}
+              {formatSignedQty(row.original.qty)} {unitLabel(row.original.uom)}
             </div>
           )
         },
@@ -252,7 +275,7 @@ export function StockAdjustmentPage({
         id: "balance_change",
         header: () => <div className="text-right">Sebelum → Sesudah</div>,
         cell: ({ row }) => (
-          <div className="text-right text-sm leading-5 tabular-nums">
+          <div className="text-right text-sm leading-5 whitespace-nowrap tabular-nums">
             <span className="text-muted-foreground">
               {formatQty(row.original.before_balance)}
             </span>
@@ -268,36 +291,40 @@ export function StockAdjustmentPage({
       {
         accessorKey: "reason",
         header: "Alasan",
-        cell: ({ row }) => (
-          <p
-            className="line-clamp-2 min-w-48 max-w-64 text-xs leading-4 whitespace-normal text-foreground"
-            title={row.original.reason}
-          >
-            {row.original.reason}
-          </p>
-        ),
+        cell: ({ row }) => {
+          const reason = row.original.reason?.trim() || "-"
+          return (
+            <p
+              className="line-clamp-2 min-w-48 max-w-64 text-xs leading-4 whitespace-normal text-foreground"
+              title={reason !== "-" ? reason : undefined}
+            >
+              {reason}
+            </p>
+          )
+        },
       },
       {
         id: "audit_user",
         header: "Dicatat Oleh",
-        cell: ({ row }) => (
-          <div className="flex max-w-36 flex-col">
+        cell: ({ row }) => {
+          const auditUser = formatAuditUser(
+            row.original.created_by_name,
+            row.original.created_by_role
+          )
+          return (
             <span
-              className="truncate font-medium text-ink-strong"
-              title={row.original.created_by_name}
+              className="block max-w-36 truncate text-sm leading-5 font-medium text-ink-strong"
+              title={auditUser.title}
             >
-              {row.original.created_by_name}
+              {auditUser.label}
             </span>
-            <span className="truncate text-xs leading-4 text-muted-foreground">
-              {roleLabels[row.original.created_by_role] ??
-                formatCodeLabel(row.original.created_by_role)}
-            </span>
-          </div>
-        ),
-      },
-    ],
-    []
-  )
+          )
+        },
+      }
+    )
+
+    return cols
+  }, [typeFilter])
 
   return (
     <>

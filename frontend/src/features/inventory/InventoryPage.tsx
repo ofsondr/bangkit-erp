@@ -44,12 +44,7 @@ import { OptionSelect } from "@/components/layout/OptionSelect"
 import { WorkspaceLoading } from "@/components/layout/WorkspaceLoading"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import {
-  formatCodeLabel,
-  tanggal,
-  tanggalWaktu,
-  unitLabel,
-} from "@/utils/format"
+import { formatCodeLabel, unitLabel } from "@/utils/format"
 const InventoryCharts = lazy(() =>
   import("./InventoryCharts").then((module) => ({
     default: module.InventoryCharts,
@@ -68,6 +63,8 @@ const StockAdjustmentDialog = lazy(() =>
 import {
   canAdjustStock,
   canTransferStock,
+  formatInventoryLocation,
+  formatInventoryTimestamp,
   formatQty,
   formatSignedQty,
   paginatedItems,
@@ -485,16 +482,20 @@ export function InventoryPage({
       {
         accessorKey: "movement_date",
         header: "Tanggal",
-        cell: ({ row }) => (
-          <div className="flex flex-col tabular-nums">
-            <span>{tanggal(row.original.movement_date)}</span>
-            {row.original.recorded_at && (
-              <span className="text-xs leading-4 text-muted-foreground">
-                {tanggalWaktu(row.original.recorded_at)}
-              </span>
-            )}
-          </div>
-        ),
+        cell: ({ row }) => {
+          const timestamp = formatInventoryTimestamp(
+            row.original.movement_date,
+            row.original.recorded_at
+          )
+          return (
+            <span
+              className="whitespace-nowrap tabular-nums"
+              title={timestamp.title}
+            >
+              {timestamp.label}
+            </span>
+          )
+        },
       },
       {
         accessorKey: "kind",
@@ -510,18 +511,31 @@ export function InventoryPage({
       },
       {
         id: "location",
-        header: "Lokasi",
-        cell: ({ row }) => (
-          <div className="tabular-nums flex items-center gap-1.5 text-xs">
-            <span className="font-medium text-foreground">
-              {formatCodeLabel(row.original.site)}
-            </span>
-            <span className="text-muted-foreground">/</span>
-            <span className="text-muted-foreground">
-              {formatCodeLabel(row.original.warehouse)}
-            </span>
-          </div>
-        ),
+        header: "Site / Gudang",
+        cell: ({ row }) => {
+          const location = formatInventoryLocation(
+            row.original.site,
+            row.original.warehouse
+          )
+          return (
+            <div
+              className="max-w-44 truncate text-sm leading-5 tabular-nums"
+              title={location.title}
+            >
+              <span className="font-medium text-foreground">
+                {location.primary}
+              </span>
+              {location.secondary && (
+                <>
+                  <span className="px-1 text-muted-foreground">/</span>
+                  <span className="text-muted-foreground">
+                    {location.secondary}
+                  </span>
+                </>
+              )}
+            </div>
+          )
+        },
       },
       {
         id: "item",
