@@ -6,7 +6,7 @@ RUN PUPPETEER_SKIP_DOWNLOAD=true npm ci --omit=dev
 
 FROM php:8.4-cli-bookworm
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium fonts-liberation unzip \
+    && apt-get install -y --no-install-recommends chromium-headless-shell fonts-liberation unzip \
     && docker-php-ext-install bcmath pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
 RUN echo "upload_max_filesize=10M" > /usr/local/etc/php/conf.d/uploads.ini \
@@ -17,7 +17,7 @@ COPY --from=pdf-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=pdf-runtime /app/node_modules ./node_modules
 ENV LARAVEL_PDF_NODE_BINARY=/usr/local/bin/node \
     LARAVEL_PDF_NODE_MODULES_PATH=/app/node_modules \
-    LARAVEL_PDF_CHROME_PATH=/usr/bin/chromium \
+    LARAVEL_PDF_CHROME_PATH=/usr/bin/chromium-headless-shell \
     LARAVEL_PDF_NO_SANDBOX=true \
     XDG_CACHE_HOME=/tmp/chromium-cache \
     XDG_CONFIG_HOME=/tmp/chromium-config
