@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import {
   AlertTriangle,
   ArrowSwapHorizontal,
+  ClipboardCheck,
   History,
   Refresh,
   Search,
@@ -43,7 +44,12 @@ import { OptionSelect } from "@/components/layout/OptionSelect"
 import { WorkspaceLoading } from "@/components/layout/WorkspaceLoading"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { formatCodeLabel, tanggal, unitLabel } from "@/utils/format"
+import {
+  formatCodeLabel,
+  tanggal,
+  tanggalWaktu,
+  unitLabel,
+} from "@/utils/format"
 const InventoryCharts = lazy(() =>
   import("./InventoryCharts").then((module) => ({
     default: module.InventoryCharts,
@@ -54,13 +60,20 @@ const StockTransferDialog = lazy(() =>
     default: module.StockTransferDialog,
   }))
 )
+const StockAdjustmentDialog = lazy(() =>
+  import("./StockAdjustmentDialog").then((module) => ({
+    default: module.StockAdjustmentDialog,
+  }))
+)
 import {
+  canAdjustStock,
   canTransferStock,
   formatQty,
   formatSignedQty,
   paginatedItems,
   paginatedMeta,
   parseNumeric,
+  type StockAdjustmentType,
   type StockBalance,
   type StockBalanceRow,
   type StockMovementKind,
@@ -74,7 +87,14 @@ const movementKindConfig: Record<
   StockMovementKind,
   {
     label: string
-    badgeVariant: "success" | "warning" | "secondary" | "intercompany" | "outline"
+    badgeVariant:
+      | "success"
+      | "warning"
+      | "secondary"
+      | "intercompany"
+      | "outline"
+      | "info"
+      | "destructive"
     docPrefix: string
   }
 > = {
@@ -102,6 +122,21 @@ const movementKindConfig: Record<
     label: "Transfer Keluar",
     badgeVariant: "outline",
     docPrefix: "TRF",
+  },
+  OPENING_BALANCE: {
+    label: "Saldo Awal",
+    badgeVariant: "info",
+    docPrefix: "SA",
+  },
+  ADJUSTMENT_IN: {
+    label: "Penyesuaian (+)",
+    badgeVariant: "success",
+    docPrefix: "ADJ",
+  },
+  ADJUSTMENT_OUT: {
+    label: "Penyesuaian (-)",
+    badgeVariant: "destructive",
+    docPrefix: "ADJ",
   },
 }
 
@@ -134,11 +169,19 @@ export function InventoryPage({
     null
   )
 
+  const [adjustmentOpen, setAdjustmentOpen] = useState(false)
+  const [adjustmentPreset, setAdjustmentPreset] = useState<StockBalance | null>(
+    null
+  )
+  const [adjustmentDefaultType, setAdjustmentDefaultType] =
+    useState<StockAdjustmentType>("OPENING_BALANCE")
+
   const balancesQuery = useInventoryBalances(unit, balancePage)
   const movementsQuery = useInventoryMovements(unit, movementPage)
   const itemLookup = useInventoryItemLookup(unit)
 
   const canTransfer = canTransferStock(role)
+  const canAdjust = canAdjustStock(role)
 
   const rawBalances = useMemo(
     () => paginatedItems(balancesQuery.data),
@@ -274,7 +317,9 @@ export function InventoryPage({
         formatCodeLabel(row.site).toLowerCase().includes(term) ||
         formatCodeLabel(row.warehouse).toLowerCase().includes(term) ||
         docRef.includes(term) ||
-        String(row.document_id).includes(term)
+        String(row.document_id).includes(term) ||
+        (row.reason ?? "").toLowerCase().includes(term) ||
+        (row.created_by_name ?? "").toLowerCase().includes(term)
       )
     })
   }, [
@@ -299,6 +344,15 @@ export function InventoryPage({
   function openTransfer(preset: StockBalance | null = null) {
     setTransferPreset(preset)
     setTransferOpen(true)
+  }
+
+  function openAdjustment(
+    preset: StockBalance | null = null,
+    defaultType: StockAdjustmentType = preset ? "ADJUSTMENT_IN" : "OPENING_BALANCE"
+  ) {
+    setAdjustmentPreset(preset)
+    setAdjustmentDefaultType(defaultType)
+    setAdjustmentOpen(true)
   }
 
   function clearBalanceFilters() {
@@ -388,23 +442,35 @@ export function InventoryPage({
       },
     ]
 
-    if (canTransfer) {
+    if (canTransfer || canAdjust) {
       base.push({
         id: "actions",
         header: () => <div className="text-right">Aksi</div>,
         cell: ({ row }) => {
           const available = parseNumeric(row.original.balance)
           return (
-            <div className="flex justify-end">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={available <= 0}
-                onClick={() => openTransfer(row.original)}
-              >
-                <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
-                Transfer
-              </Button>
+            <div className="flex justify-end gap-2">
+              {canAdjust && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openAdjustment(row.original, "ADJUSTMENT_IN")}
+                >
+                  <ClipboardCheck aria-hidden data-icon="inline-start" />
+                  Sesuaikan
+                </Button>
+              )}
+              {canTransfer && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={available <= 0}
+                  onClick={() => openTransfer(row.original)}
+                >
+                  <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
+                  Transfer
+                </Button>
+              )}
             </div>
           )
         },
@@ -412,7 +478,7 @@ export function InventoryPage({
     }
 
     return base
-  }, [itemLookup, canTransfer])
+  }, [itemLookup, canTransfer, canAdjust])
 
   const movementColumns = useMemo<ColumnDef<StockMovementRow>[]>(
     () => [
@@ -420,9 +486,14 @@ export function InventoryPage({
         accessorKey: "movement_date",
         header: "Tanggal",
         cell: ({ row }) => (
-          <span className="tabular-nums">
-            {tanggal(row.original.movement_date)}
-          </span>
+          <div className="flex flex-col tabular-nums">
+            <span>{tanggal(row.original.movement_date)}</span>
+            {row.original.recorded_at && (
+              <span className="text-xs leading-4 text-muted-foreground">
+                {tanggalWaktu(row.original.recorded_at)}
+              </span>
+            )}
+          </div>
         ),
       },
       {
@@ -492,20 +563,33 @@ export function InventoryPage({
       },
       {
         id: "document",
-        header: "Dokumen",
+        header: "Dokumen & Keterangan",
         cell: ({ row }) => {
           const meta = movementKindConfig[row.original.kind]
-          const isTransfer =
+          const isSingleLine =
             row.original.kind === "TRANSFER_IN" ||
-            row.original.kind === "TRANSFER_OUT"
+            row.original.kind === "TRANSFER_OUT" ||
+            row.original.kind === "OPENING_BALANCE" ||
+            row.original.kind === "ADJUSTMENT_IN" ||
+            row.original.kind === "ADJUSTMENT_OUT"
           return (
-            <div className="flex flex-col tabular-nums">
-              <span className="font-medium">
+            <div className="flex max-w-xs flex-col gap-0.5">
+              <span className="font-medium tabular-nums">
                 {meta?.docPrefix ?? "DOC"} #{row.original.document_id}
               </span>
-              {!isTransfer && (
-                <span className="text-xs text-muted-foreground">
+              {!isSingleLine && (
+                <span className="text-xs text-muted-foreground tabular-nums">
                   Baris #{row.original.line_id}
+                </span>
+              )}
+              {row.original.reason && (
+                <span className="text-xs leading-4 whitespace-normal text-foreground">
+                  {row.original.reason}
+                </span>
+              )}
+              {row.original.created_by_name && (
+                <span className="text-xs leading-4 text-muted-foreground">
+                  Oleh {row.original.created_by_name}
                 </span>
               )}
             </div>
@@ -606,14 +690,23 @@ export function InventoryPage({
           </TabsList>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canAdjust && (
+              <Button
+                variant="outline"
+                onClick={() => openAdjustment(null, "OPENING_BALANCE")}
+              >
+                <ClipboardCheck aria-hidden data-icon="inline-start" />
+                Saldo Awal / Adjustment
+              </Button>
+            )}
             {canTransfer ? (
               <Button onClick={() => openTransfer(null)}>
                 <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
                 Transfer Stok
               </Button>
-            ) : (
+            ) : !canAdjust ? (
               <Badge variant="outline">Akses lihat saja</Badge>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -725,12 +818,19 @@ export function InventoryPage({
                   description={
                     hasBalanceFilters
                       ? "Coba hapus pencarian atau filter lokasi."
-                      : "Saldo akan muncul otomatis saat penerimaan PO, pengiriman SO, atau transfer stok dicatat."
+                      : "Saldo akan muncul otomatis saat saldo awal, penyesuaian, penerimaan PO, pengiriman SO, atau transfer stok dicatat."
                   }
                   action={
                     hasBalanceFilters ? (
                       <Button variant="outline" onClick={clearBalanceFilters}>
                         Reset filter
+                      </Button>
+                    ) : canAdjust ? (
+                      <Button
+                        onClick={() => openAdjustment(null, "OPENING_BALANCE")}
+                      >
+                        <ClipboardCheck aria-hidden data-icon="inline-start" />
+                        Catat Saldo Awal
                       </Button>
                     ) : undefined
                   }
@@ -760,8 +860,8 @@ export function InventoryPage({
               <div className="flex flex-col gap-1">
                 <CardTitle>Riwayat mutasi</CardTitle>
                 <CardDescription>
-                  Catatan mutasi stok (+/-) dari penerimaan PO, pengiriman SO,
-                  retur, dan transfer stok.
+                  Catatan mutasi stok (+/-) dari saldo awal, penyesuaian,
+                  penerimaan PO, pengiriman SO, retur, dan transfer stok.
                 </CardDescription>
               </div>
               <CardAction>
@@ -769,8 +869,8 @@ export function InventoryPage({
                   <InputGroup className="w-64">
                     <InputGroupInput
                       type="search"
-                      aria-label="Cari item, lokasi, atau dokumen"
-                      placeholder="Cari item, site, atau no. dok…"
+                      aria-label="Cari item, lokasi, alasan, atau dokumen"
+                      placeholder="Cari item, alasan, no. dok…"
                       value={movementSearch}
                       onChange={(event) =>
                         setMovementSearch(event.target.value)
@@ -785,10 +885,13 @@ export function InventoryPage({
                   </InputGroup>
                   <OptionSelect
                     label="Filter berdasarkan jenis mutasi"
-                    className="w-40"
+                    className="w-44"
                     value={movementKindFilter}
                     options={[
                       { value: "all", label: "Semua jenis" },
+                      { value: "OPENING_BALANCE", label: "Saldo Awal" },
+                      { value: "ADJUSTMENT_IN", label: "Penyesuaian (+)" },
+                      { value: "ADJUSTMENT_OUT", label: "Penyesuaian (-)" },
                       { value: "PO_RECEIPT", label: "Penerimaan PO" },
                       { value: "SO_DELIVERY", label: "Pengiriman SO" },
                       { value: "SO_RETURN", label: "Retur SO" },
@@ -856,7 +959,7 @@ export function InventoryPage({
                   description={
                     hasMovementFilters
                       ? "Coba hapus pencarian atau filter jenis mutasi."
-                      : "Mutasi stok akan muncul di sini saat penerimaan barang, pengiriman, retur, dan transfer dicatat."
+                      : "Mutasi stok akan muncul di sini saat saldo awal, penyesuaian, penerimaan barang, pengiriman, retur, dan transfer dicatat."
                   }
                   action={
                     hasMovementFilters ? (
@@ -911,6 +1014,24 @@ export function InventoryPage({
             masterItems={itemLookup.items}
             itemName={itemLookup.itemName}
             presetBalance={transferPreset}
+          />
+        </Suspense>
+      )}
+
+      {canAdjust && adjustmentOpen && (
+        <Suspense fallback={null}>
+          <StockAdjustmentDialog
+            unit={unit}
+            unitInfo={unitInfo}
+            units={units}
+            role={role}
+            open={adjustmentOpen}
+            onOpenChange={setAdjustmentOpen}
+            balances={rawBalances}
+            masterItems={itemLookup.items}
+            itemName={itemLookup.itemName}
+            presetBalance={adjustmentPreset}
+            defaultType={adjustmentDefaultType}
           />
         </Suspense>
       )}

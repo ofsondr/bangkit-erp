@@ -7,9 +7,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class InventoryController extends Controller
 {
+    private const ADJUSTMENT_TYPES = [
+        'OPENING_BALANCE',
+        'ADJUSTMENT_IN',
+        'ADJUSTMENT_OUT',
+    ];
+
     public function balances(Request $request)
     {
         $keys = ['business_unit_id', 'site', 'warehouse', 'item_id', 'uom'];
@@ -20,8 +27,235 @@ class InventoryController extends Controller
 
     public function movements(Request $request)
     {
-        return DB::table('stock_movements')->where('business_unit_id', $request->attributes->get('businessUnit')->id)
-            ->orderByDesc('movement_date')->orderBy('kind')->orderByDesc('line_id')->paginate(100);
+        $unitId = (int) $request->attributes->get('businessUnit')->id;
+
+        return DB::table('stock_movements')
+            ->leftJoin('stock_adjustments', function ($join) use ($unitId): void {
+                $join->on('stock_adjustments.id', '=', 'stock_movements.document_id')
+                    ->where('stock_adjustments.business_unit_id', '=', $unitId)
+                    ->whereIn('stock_movements.kind', self::ADJUSTMENT_TYPES);
+            })
+            ->leftJoin('users as adjustment_users', 'adjustment_users.id', '=', 'stock_adjustments.created_by')
+            ->where('stock_movements.business_unit_id', $unitId)
+            ->select(
+                'stock_movements.*',
+                'stock_adjustments.reason as reason',
+                'stock_adjustments.created_by as created_by',
+                'adjustment_users.name as created_by_name',
+                'stock_adjustments.created_at as recorded_at'
+            )
+            ->orderByDesc('stock_movements.movement_date')
+            ->orderBy('stock_movements.kind')
+            ->orderByDesc('stock_movements.line_id')
+            ->paginate(100);
+    }
+
+    public function adjustments(Request $request): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $filters = $request->validate([
+            'type' => ['nullable', Rule::in(self::ADJUSTMENT_TYPES)],
+            'site' => ['nullable', 'string', 'max:32'],
+            'warehouse' => ['nullable', 'string', 'max:32'],
+            'item_id' => ['nullable', 'integer', 'min:1'],
+            'search' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $query = $this->adjustmentsBaseQuery((int) $unit->id);
+
+        if (! empty($filters['type'])) {
+            $query->where('stock_adjustments.type', $filters['type']);
+        }
+        if (! empty($filters['site'])) {
+            $query->where('stock_adjustments.site', strtoupper(trim($filters['site'])));
+        }
+        if (! empty($filters['warehouse'])) {
+            $query->where('stock_adjustments.warehouse', strtoupper(trim($filters['warehouse'])));
+        }
+        if (! empty($filters['item_id'])) {
+            $query->where('stock_adjustments.item_id', (int) $filters['item_id']);
+        }
+        if (! empty($filters['search'])) {
+            $term = '%'.strtolower(trim($filters['search'])).'%';
+            $query->where(function ($q) use ($term): void {
+                $q->whereRaw('LOWER(items.name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(items.sku) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(stock_adjustments.site) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(stock_adjustments.warehouse) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(stock_adjustments.reason) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(users.name) LIKE ?', [$term]);
+            });
+        }
+
+        $paginator = $query
+            ->orderByDesc('stock_adjustments.created_at')
+            ->orderByDesc('stock_adjustments.id')
+            ->paginate(50)
+            ->withQueryString();
+
+        $paginator->setCollection(
+            $paginator->getCollection()->map(fn (object $row): object => self::formatAdjustmentRow($row))
+        );
+
+        $allForUnit = DB::table('stock_adjustments')
+            ->where('business_unit_id', $unit->id)
+            ->select('type', 'qty')
+            ->get();
+
+        $summary = [
+            'total_count' => $allForUnit->count(),
+            'opening_balance_count' => 0,
+            'adjustment_in_count' => 0,
+            'adjustment_out_count' => 0,
+            'total_in_qty' => '0.00',
+            'total_out_qty' => '0.00',
+        ];
+
+        foreach ($allForUnit as $row) {
+            $qty = self::decimalString($row->qty);
+            if ($row->type === 'OPENING_BALANCE') {
+                $summary['opening_balance_count']++;
+            } elseif ($row->type === 'ADJUSTMENT_IN') {
+                $summary['adjustment_in_count']++;
+            } elseif ($row->type === 'ADJUSTMENT_OUT') {
+                $summary['adjustment_out_count']++;
+            }
+
+            if (bccomp($qty, '0.00', 2) >= 0) {
+                $summary['total_in_qty'] = bcadd($summary['total_in_qty'], $qty, 2);
+            } else {
+                $summary['total_out_qty'] = bcadd($summary['total_out_qty'], bcsub('0.00', $qty, 2), 2);
+            }
+        }
+
+        return response()->json([
+            ...$paginator->toArray(),
+            'summary' => $summary,
+        ]);
+    }
+
+    public function storeAdjustment(Request $request): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $user = $request->user();
+        abort_unless($user->hasFullAccess() || $user->role === 'ADMIN_UNIT', 403);
+
+        $location = ['required', 'regex:/^[A-Z0-9_-]{1,32}$/'];
+        $data = $request->validate([
+            'reference' => ['required', 'uuid'],
+            'type' => ['required', Rule::in(self::ADJUSTMENT_TYPES)],
+            'site' => $location,
+            'warehouse' => $location,
+            'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
+            'uom' => ['required', 'string', 'max:20'],
+            'qty' => ['required', 'numeric', 'regex:/^\d{1,10}(?:\.\d{1,2})?$/', 'min:0.01'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        $uom = trim($data['uom']);
+        $reason = trim($data['reason']);
+        if ($uom === '') {
+            throw ValidationException::withMessages(['uom' => 'Satuan wajib diisi.']);
+        }
+        if (mb_strlen($reason) < 3) {
+            throw ValidationException::withMessages(['reason' => 'Alasan wajib diisi minimal 3 karakter.']);
+        }
+
+        $date = $data['date'] ?? CarbonImmutable::today(config('app.timezone'))->toDateString();
+        $absQty = self::decimalString($data['qty']);
+        $signedQty = $data['type'] === 'ADJUSTMENT_OUT'
+            ? bcsub('0.00', $absQty, 2)
+            : $absQty;
+
+        return DB::transaction(function () use ($user, $unit, $data, $uom, $reason, $date, $absQty, $signedQty) {
+            DB::table('business_units')->where('id', $unit->id)->lockForUpdate()->firstOrFail();
+
+            $existing = DB::table('stock_adjustments')
+                ->where('business_unit_id', $unit->id)
+                ->where('reference', $data['reference'])
+                ->first();
+
+            if ($existing) {
+                $matches = $existing->type === $data['type']
+                    && $existing->site === $data['site']
+                    && $existing->warehouse === $data['warehouse']
+                    && (int) $existing->item_id === (int) $data['item_id']
+                    && $existing->uom === $uom
+                    && self::decimalString($existing->qty) === $signedQty
+                    && $existing->date === $date
+                    && $existing->reason === $reason;
+
+                abort_unless($matches, 409, 'Referensi sudah digunakan untuk penyesuaian stok lain.');
+
+                return response()->json($this->findAdjustment((int) $unit->id, (int) $existing->id), 200);
+            }
+
+            $beforeBalance = self::decimalString(
+                DB::table('stock_movements')
+                    ->where([
+                        'business_unit_id' => $unit->id,
+                        'site' => $data['site'],
+                        'warehouse' => $data['warehouse'],
+                        'item_id' => (int) $data['item_id'],
+                        'uom' => $uom,
+                    ])
+                    ->sum('qty')
+            );
+
+            if ($data['type'] === 'ADJUSTMENT_OUT' && bccomp($beforeBalance, $absQty, 2) < 0) {
+                throw ValidationException::withMessages([
+                    'qty' => "Stok tidak mencukupi untuk pengurangan. Saldo tersedia di {$data['site']} / {$data['warehouse']}: {$beforeBalance} {$uom}.",
+                ]);
+            }
+
+            $afterBalance = bcadd($beforeBalance, $signedQty, 2);
+            $now = now();
+
+            $id = DB::table('stock_adjustments')->insertGetId([
+                'business_unit_id' => $unit->id,
+                'type' => $data['type'],
+                'site' => $data['site'],
+                'warehouse' => $data['warehouse'],
+                'item_id' => (int) $data['item_id'],
+                'uom' => $uom,
+                'qty' => $signedQty,
+                'before_balance' => $beforeBalance,
+                'after_balance' => $afterBalance,
+                'date' => $date,
+                'reason' => $reason,
+                'reference' => $data['reference'],
+                'created_by' => $user->id,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $user->id,
+                'business_unit_id' => $unit->id,
+                'auditable_type' => 'StockAdjustment',
+                'auditable_id' => $id,
+                'action' => $data['type'],
+                'old_values' => json_encode([
+                    'balance' => $beforeBalance,
+                ]),
+                'new_values' => json_encode([
+                    'type' => $data['type'],
+                    'site' => $data['site'],
+                    'warehouse' => $data['warehouse'],
+                    'item_id' => (int) $data['item_id'],
+                    'uom' => $uom,
+                    'qty' => $signedQty,
+                    'balance' => $afterBalance,
+                    'date' => $date,
+                    'reason' => $reason,
+                    'reference' => $data['reference'],
+                ]),
+                'created_at' => $now,
+            ]);
+
+            return response()->json($this->findAdjustment((int) $unit->id, (int) $id), 201);
+        }, 3);
     }
 
     public function analytics(Request $request): JsonResponse
@@ -209,10 +443,13 @@ class InventoryController extends Controller
             'PO_RECEIPT' => 'Penerimaan PO',
             'SO_RETURN' => 'Retur SO',
             'TRANSFER_IN' => 'Transfer Masuk',
+            'OPENING_BALANCE' => 'Saldo Awal',
+            'ADJUSTMENT_IN' => 'Penyesuaian Masuk',
         ];
         $destLabel = [
             'SO_DELIVERY' => 'Pengiriman SO',
             'TRANSFER_OUT' => 'Transfer Keluar',
+            'ADJUSTMENT_OUT' => 'Penyesuaian Keluar',
         ];
 
         foreach ($movements as $m) {
@@ -236,6 +473,9 @@ class InventoryController extends Controller
                     'so_return' => 0.0,
                     'transfer_in' => 0.0,
                     'transfer_out' => 0.0,
+                    'opening_balance' => 0.0,
+                    'adjustment_in' => 0.0,
+                    'adjustment_out' => 0.0,
                 ];
             }
 
@@ -302,10 +542,13 @@ class InventoryController extends Controller
             'Penerimaan PO' => 'positive',
             'Retur SO' => 'chart-2',
             'Transfer Masuk' => 'chart-6',
+            'Saldo Awal' => 'chart-3',
+            'Penyesuaian Masuk' => 'chart-5',
         ];
         $destColors = [
             'Pengiriman SO' => 'chart-4',
             'Transfer Keluar' => 'negative',
+            'Penyesuaian Keluar' => 'negative',
             'Saldo Tersedia' => 'chart-1',
         ];
 
@@ -443,6 +686,62 @@ class InventoryController extends Controller
             'totals' => $totals,
             'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString(),
         ];
+    }
+
+    private function adjustmentsBaseQuery(int $unitId)
+    {
+        return DB::table('stock_adjustments')
+            ->join('items', 'items.id', '=', 'stock_adjustments.item_id')
+            ->join('users', 'users.id', '=', 'stock_adjustments.created_by')
+            ->join('business_units', 'business_units.id', '=', 'stock_adjustments.business_unit_id')
+            ->where('stock_adjustments.business_unit_id', $unitId)
+            ->select(
+                'stock_adjustments.id',
+                'stock_adjustments.business_unit_id',
+                'business_units.code as business_unit_code',
+                'business_units.name as business_unit_name',
+                'stock_adjustments.type',
+                'stock_adjustments.site',
+                'stock_adjustments.warehouse',
+                'stock_adjustments.item_id',
+                'items.sku',
+                'items.name as item_name',
+                'stock_adjustments.uom',
+                'stock_adjustments.qty',
+                'stock_adjustments.before_balance',
+                'stock_adjustments.after_balance',
+                'stock_adjustments.date',
+                'stock_adjustments.reason',
+                'stock_adjustments.reference',
+                'stock_adjustments.created_by',
+                'users.name as created_by_name',
+                'users.email as created_by_email',
+                'users.role as created_by_role',
+                'stock_adjustments.created_at',
+                'stock_adjustments.updated_at'
+            );
+    }
+
+    private function findAdjustment(int $unitId, int $id): object
+    {
+        $row = $this->adjustmentsBaseQuery($unitId)
+            ->where('stock_adjustments.id', $id)
+            ->firstOrFail();
+
+        return self::formatAdjustmentRow($row);
+    }
+
+    private static function formatAdjustmentRow(object $row): object
+    {
+        $row->id = (int) $row->id;
+        $row->business_unit_id = (int) $row->business_unit_id;
+        $row->item_id = (int) $row->item_id;
+        $row->created_by = (int) $row->created_by;
+        $row->qty = self::decimalString($row->qty);
+        $row->before_balance = self::decimalString($row->before_balance);
+        $row->after_balance = self::decimalString($row->after_balance);
+
+        return $row;
     }
 
     private static function formatLocationLabel(string $site, string $warehouse): string

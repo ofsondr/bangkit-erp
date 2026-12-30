@@ -78,6 +78,9 @@ const movementKindMeta: Record<
   SO_RETURN: { label: "Retur SO", color: "chart-2" },
   TRANSFER_IN: { label: "Transfer Masuk", color: "chart-6" },
   TRANSFER_OUT: { label: "Transfer Keluar", color: "negative" },
+  OPENING_BALANCE: { label: "Saldo Awal", color: "chart-3" },
+  ADJUSTMENT_IN: { label: "Penyesuaian (+)", color: "chart-5" },
+  ADJUSTMENT_OUT: { label: "Penyesuaian (-)", color: "negative" },
 }
 
 const warehouseColors: ChartColor[] = [

@@ -23,12 +23,18 @@ export type StockBalanceRow = StockBalance & {
   id: string
 }
 
+export type StockAdjustmentType =
+  | "OPENING_BALANCE"
+  | "ADJUSTMENT_IN"
+  | "ADJUSTMENT_OUT"
+
 export type StockMovementKind =
   | "PO_RECEIPT"
   | "SO_DELIVERY"
   | "SO_RETURN"
   | "TRANSFER_OUT"
   | "TRANSFER_IN"
+  | StockAdjustmentType
 
 export type StockMovement = {
   business_unit_id: number
@@ -41,10 +47,66 @@ export type StockMovement = {
   document_id: number
   line_id: number
   movement_date: string
+  reason?: string | null
+  created_by?: number | null
+  created_by_name?: string | null
+  recorded_at?: string | null
 }
 
 export type StockMovementRow = StockMovement & {
   id: string
+}
+
+export type StockAdjustment = {
+  id: number
+  business_unit_id: number
+  business_unit_code: string
+  business_unit_name: string
+  type: StockAdjustmentType
+  site: string
+  warehouse: string
+  item_id: number
+  sku: string
+  item_name: string
+  uom: string
+  qty: string | number
+  before_balance: string | number
+  after_balance: string | number
+  date: string
+  reason: string
+  reference: string
+  created_by: number
+  created_by_name: string
+  created_by_email: string
+  created_by_role: Role
+  created_at: string
+  updated_at: string
+}
+
+export type StockAdjustmentSummary = {
+  total_count: number
+  opening_balance_count: number
+  adjustment_in_count: number
+  adjustment_out_count: number
+  total_in_qty: string
+  total_out_qty: string
+}
+
+export type StockAdjustmentListResponse = Paginated<StockAdjustment> & {
+  summary?: StockAdjustmentSummary
+}
+
+export type StockAdjustmentPayload = {
+  target_unit_id?: number
+  reference: string
+  type: StockAdjustmentType
+  site: string
+  warehouse: string
+  item_id: number
+  uom: string
+  qty: string
+  date: string
+  reason: string
 }
 
 export type StockTransferPayload = {
@@ -106,6 +168,10 @@ export type ClosingReportResponse = {
 }
 
 export function canTransferStock(role: Role) {
+  return hasFullAccess(role) || role === "ADMIN_UNIT"
+}
+
+export function canAdjustStock(role: Role) {
   return hasFullAccess(role) || role === "ADMIN_UNIT"
 }
 
@@ -186,6 +252,83 @@ export function useInventoryMovements(unit: number, page = 1, enabled = true) {
   })
 }
 
+export function useStockAdjustments(
+  unit: number,
+  params: {
+    page?: number
+    type?: string
+    site?: string
+    search?: string
+  } = {},
+  enabled = true
+) {
+  const page = params.page ?? 1
+  const type = params.type && params.type !== "all" ? params.type : undefined
+  const site = params.site && params.site !== "all" ? params.site : undefined
+  const search = params.search?.trim() ? params.search.trim() : undefined
+
+  return useQuery({
+    queryKey: [
+      "unit",
+      unit,
+      "inventory",
+      "adjustments",
+      page,
+      type ?? "all",
+      site ?? "all",
+      search ?? "",
+    ],
+    queryFn: ({ signal }) =>
+      getData<StockAdjustmentListResponse>(
+        "/inventory/adjustments",
+        signal,
+        { page, type, site, search },
+        unit
+      ),
+    enabled,
+  })
+}
+
+export function useCreateStockAdjustment(unit: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ target_unit_id, ...body }: StockAdjustmentPayload) =>
+      postData<StockAdjustment>(
+        "/inventory/adjustments",
+        body,
+        target_unit_id ?? unit
+      ),
+    onSuccess: async (result, payload) => {
+      const targetUnit = payload.target_unit_id ?? unit
+      const label =
+        result.type === "OPENING_BALANCE"
+          ? "Saldo awal"
+          : result.type === "ADJUSTMENT_IN"
+            ? "Penyesuaian tambah"
+            : "Penyesuaian kurang"
+      toast.success(
+        `${label} #${result.id} dicatat (${formatSignedQty(result.qty)} ${result.uom})`
+      )
+      const affectedUnits = new Set([unit, targetUnit])
+      await Promise.all([
+        client.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            queryKey[0] === "unit" &&
+            typeof queryKey[1] === "number" &&
+            affectedUnits.has(queryKey[1]) &&
+            queryKey[2] === "inventory",
+        }),
+        client.invalidateQueries({
+          queryKey: ["owner-dashboard"],
+        }),
+      ])
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error))
+    },
+  })
+}
+
 export function useClosingReport(
   unit: number,
   period: string,
@@ -258,7 +401,6 @@ export function useInventoryItemLookup(unit: number, enabled = true) {
   }
 }
 
-
 export type InventoryUomOption = {
   uom: string
   balance_rows: number
@@ -320,6 +462,9 @@ export type InventoryMovementTrendPoint = {
   so_return: number
   transfer_in: number
   transfer_out: number
+  opening_balance?: number
+  adjustment_in?: number
+  adjustment_out?: number
 }
 
 export type InventoryMovementKindPoint = {
@@ -331,7 +476,15 @@ export type InventoryMovementKindPoint = {
 export type InventorySankeyNode = {
   name: string
   category?: string
-  color?: "chart-1" | "chart-2" | "chart-3" | "chart-4" | "chart-5" | "chart-6" | "positive" | "negative"
+  color?:
+    | "chart-1"
+    | "chart-2"
+    | "chart-3"
+    | "chart-4"
+    | "chart-5"
+    | "chart-6"
+    | "positive"
+    | "negative"
 }
 
 export type InventorySankeyLink = {
@@ -384,4 +537,5 @@ export function useInventoryAnalytics(
     enabled,
   })
 }
+
 export { paginatedItems, paginatedMeta }

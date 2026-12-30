@@ -90,6 +90,11 @@ const InventoryPage = lazy(() =>
     default: module.InventoryPage,
   }))
 )
+const StockAdjustmentPage = lazy(() =>
+  import("@/features/inventory/StockAdjustmentPage").then((module) => ({
+    default: module.StockAdjustmentPage,
+  }))
+)
 const ClosingPage = lazy(() =>
   import("@/features/closing/ClosingPage").then((module) => ({
     default: module.ClosingPage,
@@ -285,6 +290,14 @@ export function Workspace({
         ) : page === "inventory" ? (
           <InventoryPage
             key={`inventory-${unit}`}
+            unit={unit}
+            unitInfo={activeUnitInfo}
+            units={units}
+            role={user.role}
+          />
+        ) : page === "stockAdjustment" ? (
+          <StockAdjustmentPage
+            key={`stock-adjustment-${unit}`}
             unit={unit}
             unitInfo={activeUnitInfo}
             units={units}

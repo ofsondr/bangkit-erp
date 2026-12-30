@@ -105,6 +105,23 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
       "Setiap transfer membawa referensi UUID unik sehingga pengiriman ulang tidak akan menggandakan mutasi.",
     ],
   },
+  stockAdjustment: {
+    title: "Panduan Saldo Awal & Adjustment Stok",
+    audience: "Admin Unit, Owner, Admin & Akses Lihat-Saja",
+    summary:
+      "Catat saldo awal gudang dan penyesuaian tambah/kurang stok per PT, site, gudang, item, dan satuan dengan alasan wajib serta jejak audit lengkap.",
+    steps: [
+      "Pilih PT aktif di kanan atas (Owner/Admin juga dapat memilih PT langsung di dalam formulir pencatatan).",
+      "Klik Catat Saldo Awal / Adjustment, lalu pilih jenis: Saldo Awal (+), Penyesuaian Tambah (+), atau Penyesuaian Kurang (-).",
+      "Pilih item, satuan (UoM), site, gudang, tanggal efektif, jumlah, serta isi alasan wajib (minimal 3 karakter).",
+      "Periksa estimasi saldo sebelum dan sesudah perubahan, lalu simpan. Mutasi otomatis tercatat di Riwayat Mutasi dan saldo stok langsung diperbarui.",
+    ],
+    tips: [
+      "Alasan wajib diisi pada setiap pencatatan agar seluruh perubahan stok memiliki jejak audit pengguna dan waktu yang jelas.",
+      "Penyesuaian kurang (-) tidak dapat melebihi saldo tersedia pada lokasi site/gudang tersebut.",
+      "Referensi UUID unik mencegah duplikasi pencatatan jika tombol simpan tertekan ulang.",
+    ],
+  },
   orders: {
     title: "Panduan Purchase Order",
     audience: "Admin Unit, Approver, Finance & Owner",

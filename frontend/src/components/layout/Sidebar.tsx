@@ -5,6 +5,7 @@ import {
   ChartBar,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   ClipboardList,
   Database,
   FileText,
@@ -72,6 +73,14 @@ export const navigation = {
     description:
       "Saldo stok real-time, riwayat mutasi, dan transfer stok untuk PT aktif.",
     icon: Warehouse,
+  },
+  stockAdjustment: {
+    label: "Saldo Awal & Adjustment",
+    title: "Saldo Awal & Adjustment Stok",
+    group: "Operasional",
+    description:
+      "Catat saldo awal gudang dan penyesuaian tambah/kurang stok per PT, site, gudang, item, dan satuan dengan alasan wajib serta jejak audit.",
+    icon: ClipboardCheck,
   },
   orders: {
     label: "Purchase Order",

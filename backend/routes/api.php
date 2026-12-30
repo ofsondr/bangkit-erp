@@ -86,6 +86,8 @@ Route::middleware('web')->group(function (): void {
             Route::get('inventory/movements', 'movements');
             Route::get('inventory/analytics', 'analytics');
             Route::post('inventory/transfers', 'transfer');
+            Route::get('inventory/adjustments', 'adjustments');
+            Route::post('inventory/adjustments', 'storeAdjustment');
             Route::get('closing/report', 'closing');
         });
 
