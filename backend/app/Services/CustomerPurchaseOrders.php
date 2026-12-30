@@ -75,6 +75,7 @@ class CustomerPurchaseOrders
                 return $orders->firstOrFail();
             }
             abort_unless(in_array($po->status, ['DITERIMA', 'VALIDASI'], true), 409);
+            abort_if($action === 'convert' && $po->status !== 'VALIDASI', 409, 'Validasi PO pelanggan sebelum membuat Sales Order.');
             $items = json_decode($po->items, true, flags: JSON_THROW_ON_ERROR);
             if ($action !== 'reject') {
                 $this->customer($unit, $po->customer_id);
