@@ -31,6 +31,10 @@ export function hasFullAccess(role: Role) {
 export function hasHoldingAccess(role: Role) {
   return hasFullAccess(role) || role === "FINANCE_HOLDING"
 }
+
+export function canAccessOwnerDashboard(role: Role) {
+  return role === "OWNER" || role === "SUPERADMIN"
+}
 type Session = {
   user: {
     id: number

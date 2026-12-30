@@ -58,8 +58,24 @@ const columns: ColumnDef<LegacyOrder>[] = [
       <span className="font-medium">{row.original.legacy_po_number}</span>
     ),
   },
-  { accessorKey: "business_unit_name", header: "PT" },
-  { accessorKey: "vendor_name", header: "Vendor" },
+  {
+    accessorKey: "business_unit_name",
+    header: "PT",
+    cell: ({ row }) => (
+      <span className="block max-w-44 whitespace-normal">
+        {row.original.business_unit_name || "-"}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "vendor_name",
+    header: "Vendor",
+    cell: ({ row }) => (
+      <span className="block max-w-48 whitespace-normal">
+        {row.original.vendor_name || "-"}
+      </span>
+    ),
+  },
   {
     id: "date",
     header: "Tanggal",

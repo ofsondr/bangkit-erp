@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { lazy, Suspense, useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   AlertTriangle,
@@ -40,10 +40,20 @@ import {
   Pagination,
 } from "@/components/layout/feedback"
 import { OptionSelect } from "@/components/layout/OptionSelect"
+import { WorkspaceLoading } from "@/components/layout/WorkspaceLoading"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { tanggal, unitLabel } from "@/utils/format"
-import { StockTransferDialog } from "./StockTransferDialog"
+import { formatCodeLabel, tanggal, unitLabel } from "@/utils/format"
+const InventoryCharts = lazy(() =>
+  import("./InventoryCharts").then((module) => ({
+    default: module.InventoryCharts,
+  }))
+)
+const StockTransferDialog = lazy(() =>
+  import("./StockTransferDialog").then((module) => ({
+    default: module.StockTransferDialog,
+  }))
+)
 import {
   canTransferStock,
   formatQty,
@@ -106,7 +116,7 @@ export function InventoryPage({
   units: BusinessUnit[]
   role: Role
 }) {
-  const [tab, setTab] = useState<"balances" | "movements">("balances")
+  const [tab, setTab] = useState<"balances" | "movements" | "analytics">("balances")
   const [balancePage, setBalancePage] = useState(1)
   const [movementPage, setMovementPage] = useState(1)
 
@@ -184,7 +194,7 @@ export function InventoryPage({
     const sites = [...new Set(rawBalances.map((b) => b.site))].sort()
     return [
       { value: "all", label: "Semua site" },
-      ...sites.map((site) => ({ value: site, label: site })),
+      ...sites.map((site) => ({ value: site, label: formatCodeLabel(site) })),
     ]
   }, [rawBalances])
 
@@ -198,7 +208,7 @@ export function InventoryPage({
     ].sort()
     return [
       { value: "all", label: "Semua gudang" },
-      ...warehouses.map((wh) => ({ value: wh, label: wh })),
+      ...warehouses.map((wh) => ({ value: wh, label: formatCodeLabel(wh) })),
     ]
   }, [rawBalances, siteFilter])
 
@@ -206,7 +216,7 @@ export function InventoryPage({
     const sites = [...new Set(rawMovements.map((m) => m.site))].sort()
     return [
       { value: "all", label: "Semua site" },
-      ...sites.map((site) => ({ value: site, label: site })),
+      ...sites.map((site) => ({ value: site, label: formatCodeLabel(site) })),
     ]
   }, [rawMovements])
 
@@ -229,6 +239,8 @@ export function InventoryPage({
         String(row.item_id).includes(term) ||
         row.site.toLowerCase().includes(term) ||
         row.warehouse.toLowerCase().includes(term) ||
+        formatCodeLabel(row.site).toLowerCase().includes(term) ||
+        formatCodeLabel(row.warehouse).toLowerCase().includes(term) ||
         row.uom.toLowerCase().includes(term)
       )
     })
@@ -259,6 +271,8 @@ export function InventoryPage({
         String(row.item_id).includes(term) ||
         row.site.toLowerCase().includes(term) ||
         row.warehouse.toLowerCase().includes(term) ||
+        formatCodeLabel(row.site).toLowerCase().includes(term) ||
+        formatCodeLabel(row.warehouse).toLowerCase().includes(term) ||
         docRef.includes(term) ||
         String(row.document_id).includes(term)
       )
@@ -323,8 +337,8 @@ export function InventoryPage({
         accessorKey: "site",
         header: "Site",
         cell: ({ row }) => (
-          <Badge variant="outline" className="font-mono">
-            {row.original.site}
+          <Badge variant="outline" className="tabular-nums">
+            {formatCodeLabel(row.original.site)}
           </Badge>
         ),
       },
@@ -332,8 +346,8 @@ export function InventoryPage({
         accessorKey: "warehouse",
         header: "Gudang",
         cell: ({ row }) => (
-          <Badge variant="secondary" className="font-mono">
-            {row.original.warehouse}
+          <Badge variant="secondary" className="tabular-nums">
+            {formatCodeLabel(row.original.warehouse)}
           </Badge>
         ),
       },
@@ -418,7 +432,7 @@ export function InventoryPage({
           const meta = movementKindConfig[row.original.kind]
           return (
             <Badge variant={meta?.badgeVariant ?? "outline"}>
-              {meta?.label ?? row.original.kind}
+              {meta?.label ?? formatCodeLabel(row.original.kind)}
             </Badge>
           )
         },
@@ -427,13 +441,13 @@ export function InventoryPage({
         id: "location",
         header: "Lokasi",
         cell: ({ row }) => (
-          <div className="flex items-center gap-1.5 font-mono text-xs">
+          <div className="tabular-nums flex items-center gap-1.5 text-xs">
             <span className="font-medium text-foreground">
-              {row.original.site}
+              {formatCodeLabel(row.original.site)}
             </span>
             <span className="text-muted-foreground">/</span>
             <span className="text-muted-foreground">
-              {row.original.warehouse}
+              {formatCodeLabel(row.original.warehouse)}
             </span>
           </div>
         ),
@@ -509,11 +523,8 @@ export function InventoryPage({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Lokasi aktif"
-          value={
-            balancesQuery.isPending
-              ? "—"
-              : stats.locations.toLocaleString("id-ID")
-          }
+          loading={balancesQuery.isPending}
+          value={stats.locations.toLocaleString("id-ID")}
           hint={
             unitInfo
               ? `Pasangan site / gudang di ${unitInfo.code}`
@@ -522,18 +533,14 @@ export function InventoryPage({
         />
         <MetricCard
           label="Item terlacak"
-          value={
-            balancesQuery.isPending ? "—" : stats.items.toLocaleString("id-ID")
-          }
+          loading={balancesQuery.isPending}
+          value={stats.items.toLocaleString("id-ID")}
           hint={`${balancesMeta.total.toLocaleString("id-ID")} baris saldo stok`}
         />
         <MetricCard
           label="Baris stok tersedia"
-          value={
-            balancesQuery.isPending
-              ? "—"
-              : stats.positive.toLocaleString("id-ID")
-          }
+          loading={balancesQuery.isPending}
+          value={stats.positive.toLocaleString("id-ID")}
           hint="Baris dengan saldo lebih dari nol"
           tone="primary"
           active={tab === "balances" && balanceStateFilter === "positive"}
@@ -546,11 +553,8 @@ export function InventoryPage({
         />
         <MetricCard
           label="Saldo negatif"
-          value={
-            balancesQuery.isPending
-              ? "—"
-              : stats.negative.toLocaleString("id-ID")
-          }
+          loading={balancesQuery.isPending}
+          value={stats.negative.toLocaleString("id-ID")}
           hint={
             stats.negative > 0
               ? "SO dikirim sebelum stok awal atau penerimaan PO"
@@ -584,7 +588,7 @@ export function InventoryPage({
       <Tabs
         value={tab}
         onValueChange={(value) =>
-          setTab(value === "movements" ? "movements" : "balances")
+          setTab(value === "movements" ? "movements" : value === "analytics" ? "analytics" : "balances")
         }
         className="gap-6"
       >
@@ -598,6 +602,7 @@ export function InventoryPage({
               Riwayat Mutasi
               {movementsQuery.data ? ` (${movementsMeta.total})` : ""}
             </TabsTrigger>
+            <TabsTrigger value="analytics">Grafik Stok</TabsTrigger>
           </TabsList>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -624,7 +629,7 @@ export function InventoryPage({
               </div>
               <CardAction>
                 <div className="flex flex-wrap items-center gap-2">
-                  <InputGroup className="w-56">
+                  <InputGroup className="w-60">
                     <InputGroupInput
                       type="search"
                       aria-label="Cari item, SKU, site, atau gudang"
@@ -761,7 +766,7 @@ export function InventoryPage({
               </div>
               <CardAction>
                 <div className="flex flex-wrap items-center gap-2">
-                  <InputGroup className="w-56">
+                  <InputGroup className="w-64">
                     <InputGroupInput
                       type="search"
                       aria-label="Cari item, lokasi, atau dokumen"
@@ -879,21 +884,35 @@ export function InventoryPage({
             )}
           </Card>
         </TabsContent>
+        <TabsContent value="analytics">
+          <Suspense
+            fallback={
+              <WorkspaceLoading
+                variant="chart"
+                label="Memuat visualisasi grafik stok gudang…"
+              />
+            }
+          >
+            <InventoryCharts unit={unit} unitInfo={unitInfo} />
+          </Suspense>
+        </TabsContent>
       </Tabs>
 
-      {canTransfer && (
-        <StockTransferDialog
-          unit={unit}
-          unitInfo={unitInfo}
-          units={units}
-          role={role}
-          open={transferOpen}
-          onOpenChange={setTransferOpen}
-          balances={rawBalances}
-          masterItems={itemLookup.items}
-          itemName={itemLookup.itemName}
-          presetBalance={transferPreset}
-        />
+      {canTransfer && transferOpen && (
+        <Suspense fallback={null}>
+          <StockTransferDialog
+            unit={unit}
+            unitInfo={unitInfo}
+            units={units}
+            role={role}
+            open={transferOpen}
+            onOpenChange={setTransferOpen}
+            balances={rawBalances}
+            masterItems={itemLookup.items}
+            itemName={itemLookup.itemName}
+            presetBalance={transferPreset}
+          />
+        </Suspense>
       )}
     </>
   )

@@ -303,7 +303,7 @@ export function CreateCustomerDialog({
                 <Input
                   id="customer-code"
                   maxLength={30}
-                  className="font-mono"
+                  className="tabular-nums"
                   placeholder={isInternal ? "cth. INT-BMU" : "cth. CUST-001"}
                   aria-invalid={!!errors.code}
                   {...register("code")}
@@ -494,7 +494,7 @@ export function ConvertIntercompanyPoDialog({
         >
           <FieldGroup>
             {presetOrder ? (
-              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="surface-inset p-3 text-sm">
                 <p className="font-semibold">{presetOrder.po_number}</p>
                 <p className="text-xs text-muted-foreground">
                   {presetOrder.buyer_name ?? "Pembeli intercompany"} · Tanggal
@@ -662,7 +662,7 @@ export function CreateDeliveryDialog({
         >
           <FieldGroup>
             {presetOrder ? (
-              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="surface-inset p-3 text-sm">
                 <p className="font-semibold">{presetOrder.number}</p>
                 <p className="text-xs text-muted-foreground">
                   {customerName(presetOrder.customer_id)} · Tanggal SO{" "}
@@ -837,7 +837,7 @@ export function CreateReturnDialog({
         >
           <FieldGroup>
             {presetShipment ? (
-              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="surface-inset p-3 text-sm">
                 <p className="font-semibold">{presetShipment.number}</p>
                 <p className="text-xs text-muted-foreground">
                   {shipmentLabel(presetShipment)} · Terkirim{" "}
@@ -1114,7 +1114,7 @@ export function CreateSalesInvoiceDialog({
         >
           <FieldGroup>
             {presetShipment ? (
-              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="surface-inset p-3 text-sm">
                 <p className="font-semibold">{presetShipment.number}</p>
                 <p className="text-xs text-muted-foreground">
                   {shipmentLabel(presetShipment)} · Terkirim{" "}
@@ -1207,7 +1207,7 @@ export function CreateSalesInvoiceDialog({
             </div>
 
             {canOverrideVat && (
-              <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4">
+              <div className="surface-inset flex flex-col gap-3 p-4">
                 <div className="flex flex-col gap-0.5">
                   <p className="text-xs font-semibold text-foreground">
                     Klasifikasi PPN per baris (opsional override)
@@ -1230,7 +1230,7 @@ export function CreateSalesInvoiceDialog({
                     return (
                       <div
                         key={line.id}
-                        className="flex flex-col gap-2 rounded-md border border-border/80 bg-card p-3"
+                        className="surface-subcard flex flex-col gap-2 p-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1298,7 +1298,7 @@ export function CreateSalesInvoiceDialog({
                     )
                   })}
                 </div>
-                <dl className="grid grid-cols-2 gap-3 rounded-md border border-border/80 bg-card px-3 py-2 text-xs tabular-nums sm:grid-cols-4">
+                <dl className="surface-subcard grid grid-cols-2 gap-3 px-3 py-2 text-xs tabular-nums sm:grid-cols-4">
                   <div>
                     <dt className="text-muted-foreground">Subtotal</dt>
                     <dd className="font-medium">
@@ -1457,7 +1457,7 @@ export function CreatePaymentReceiptDialog({
         >
           <FieldGroup>
             {presetInvoice ? (
-              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="surface-inset p-3 text-sm">
                 <p className="font-semibold">{presetInvoice.number}</p>
                 <p className="text-xs text-muted-foreground">
                   {invoiceLabel(presetInvoice)} · Sisa tagihan{" "}

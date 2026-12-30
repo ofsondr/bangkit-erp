@@ -70,21 +70,23 @@ export function ExecutiveCharts() {
 
   if (query.isPending) {
     return (
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2" aria-busy="true">
         <Card>
           <CardHeader>
-            <CardTitle>Belanja PO bulanan per PT</CardTitle>
+            <CardTitle>Belanja PO disetujui per PT</CardTitle>
+            <CardDescription>Memuat data belanja PO…</CardDescription>
           </CardHeader>
           <CardContent>
-            <Skeleton className="h-52 w-full" />
+            <Skeleton className="h-52 w-full rounded-lg" />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>5 vendor eksternal terbesar</CardTitle>
+            <CardDescription>Memuat peringkat vendor…</CardDescription>
           </CardHeader>
           <CardContent>
-            <Skeleton className="h-52 w-full" />
+            <Skeleton className="h-52 w-full rounded-lg" />
           </CardContent>
         </Card>
       </div>

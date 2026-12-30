@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { lazy, Suspense, useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { differenceInCalendarDays } from "date-fns"
 import {
@@ -11,7 +11,6 @@ import {
   Wallet,
 } from "@/components/icons"
 import { toast } from "sonner"
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,12 +20,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Tooltip,
@@ -39,7 +32,14 @@ import { StatusBadge } from "@/components/layout/StatusBadge"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { parseIsoDate, rupiah, tanggal, today } from "@/utils/format"
-import { CreatePaymentReceiptDialog } from "./O2cDialogs"
+const ArAgingChart = lazy(() =>
+  import("./ArAgingChart").then((module) => ({ default: module.ArAgingChart }))
+)
+const CreatePaymentReceiptDialog = lazy(() =>
+  import("./O2cDialogs").then((module) => ({
+    default: module.CreatePaymentReceiptDialog,
+  }))
+)
 import {
   type ArAgingBuckets,
   canOperateArFinance,
@@ -93,20 +93,6 @@ const arBuckets: {
     badgeVariant: "destructive",
   },
 ]
-
-const agingChartConfig = {
-  amount: {
-    label: "Sisa Piutang (AR)",
-    color: "var(--color-primary)",
-  },
-} satisfies ChartConfig
-
-function shortRupiah(value: number) {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}M`
-  if (value >= 1_000_000) return `${Math.round(value / 1_000_000)}Jt`
-  if (value >= 1_000) return `${Math.round(value / 1_000)}Rb`
-  return String(value)
-}
 
 function arBucketForDueDate(
   dueDate: string | null | undefined,
@@ -233,7 +219,11 @@ export function ArAgingPage({
       header: "Pelanggan",
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
-        return order ? lookups.customerName(order.customer_id) : "-"
+        return (
+          <span className="block max-w-44 whitespace-normal">
+            {order ? lookups.customerName(order.customer_id) : "-"}
+          </span>
+        )
       },
     },
     {
@@ -278,15 +268,16 @@ export function ArAgingPage({
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
         return (
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
             {canFinance && (
               <Button
                 size="sm"
                 variant="outline"
+                aria-label="Catat Pembayaran"
                 onClick={() => setReceiptTarget(row.original)}
               >
                 <Wallet aria-hidden data-icon="inline-start" />
-                Catat Pembayaran
+                Bayar
               </Button>
             )}
             {order && (
@@ -387,9 +378,9 @@ export function ArAgingPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {aging.isPending ? (
-              <Skeleton className="h-10 w-2/3" />
+              <Skeleton className="h-9 w-2/3" />
             ) : (
-              <p className="text-3xl leading-tight font-semibold tracking-tight break-words text-primary tabular-nums">
+              <p className="font-heading text-2xl leading-8 font-semibold tracking-tight whitespace-nowrap text-primary tabular-nums xl:text-3xl xl:leading-9">
                 {aging.data ? rupiah(centsToDecimal(totalCents)) : "-"}
               </p>
             )}
@@ -408,7 +399,7 @@ export function ArAgingPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
             <div
-              className="flex h-2 overflow-hidden rounded-full bg-muted"
+              className="flex h-2 overflow-hidden rounded-full bg-recessed"
               aria-hidden
             >
               {totalCents > 0n &&
@@ -439,24 +430,30 @@ export function ArAgingPage({
                 return (
                   <div
                     key={bucket.key}
-                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 p-4"
+                    className="surface-inset flex min-w-0 flex-col gap-2 p-4"
                   >
                     <dt>
                       <Badge variant={bucket.badgeVariant}>
                         {bucket.shortLabel}
                       </Badge>
                     </dt>
-                    <dd className="text-base font-semibold tracking-tight break-words tabular-nums">
+                    <dd className="font-heading text-base leading-6 font-semibold tracking-tight whitespace-nowrap text-ink-strong tabular-nums">
                       {aging.isPending ? (
-                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-6 w-28" />
                       ) : amount !== undefined ? (
                         rupiah(amount)
                       ) : (
                         "-"
                       )}
                     </dd>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {amount !== undefined ? `${share}% dari total` : ""}
+                    <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+                      {aging.isPending ? (
+                        <Skeleton className="h-4 w-20" />
+                      ) : amount !== undefined ? (
+                        `${share}% dari total`
+                      ) : (
+                        ""
+                      )}
                     </span>
                   </div>
                 )
@@ -476,37 +473,11 @@ export function ArAgingPage({
         </CardHeader>
         <CardContent>
           {aging.isPending ? (
-            <Skeleton className="h-52 w-full" />
+            <Skeleton className="h-52 w-full rounded-lg" />
           ) : (
-            <ChartContainer config={agingChartConfig} className="h-52 w-full">
-              <BarChart data={chartData} accessibilityLayer>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  width={56}
-                  tickFormatter={(v: number) => shortRupiah(v)}
-                />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      formatter={(value) => rupiah(Number(value))}
-                    />
-                  }
-                />
-                <Bar dataKey="amount" maxBarSize={64} radius={[6, 6, 0, 0]}>
-                  {chartData.map((entry) => (
-                    <Cell key={entry.label} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
+            <Suspense fallback={<Skeleton className="h-52 w-full rounded-lg" />}>
+              <ArAgingChart data={chartData} />
+            </Suspense>
           )}
         </CardContent>
       </Card>
@@ -539,15 +510,19 @@ export function ArAgingPage({
         </CardContent>
       </Card>
 
-      <CreatePaymentReceiptDialog
-        unit={unit}
-        open={Boolean(receiptTarget)}
-        onOpenChange={(open) => {
-          if (!open) setReceiptTarget(null)
-        }}
-        presetInvoice={receiptTarget}
-        invoiceLabel={invoiceLabel}
-      />
+      {Boolean(receiptTarget) && (
+        <Suspense fallback={null}>
+          <CreatePaymentReceiptDialog
+            unit={unit}
+            open={Boolean(receiptTarget)}
+            onOpenChange={(open) => {
+              if (!open) setReceiptTarget(null)
+            }}
+            presetInvoice={receiptTarget}
+            invoiceLabel={invoiceLabel}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

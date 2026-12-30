@@ -19,7 +19,7 @@ export function TaxInfoSummary({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <Badge variant={isPkp ? "success" : "outline"}>
           {isPkp ? "PKP" : "Non-PKP"}
         </Badge>
@@ -29,7 +29,7 @@ export function TaxInfoSummary({
           <span className="text-xs text-muted-foreground">PPN ikuti item</span>
         )}
       </div>
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="tabular-nums text-xs text-muted-foreground">
         {npwp ? `NPWP ${npwp}` : "Belum ada NPWP"}
       </span>
     </div>
@@ -56,10 +56,10 @@ export function InternalToggleBox({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-lg border p-4 transition-colors",
+        "flex items-start gap-3 rounded-lg border-0 p-4 ring-1 ring-inset transition-colors",
         checked
-          ? "border-intercompany-border bg-intercompany-surface/55"
-          : "border-border bg-muted/25"
+          ? "ring-intercompany-border bg-intercompany-surface/55"
+          : "bg-recessed/70 ring-hairline"
       )}
     >
       <Checkbox
@@ -109,12 +109,12 @@ export function TaxFieldsSection({
     : null
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-4">
+    <div className="surface-inset flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Informasi Pajak &amp; PPN
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={isPkp ? "success" : "outline"}>
             {isPkp ? "PKP" : "Non-PKP"}
           </Badge>
@@ -128,7 +128,7 @@ export function TaxFieldsSection({
           <Input
             id={`${idPrefix}-npwp`}
             maxLength={30}
-            className="font-mono"
+            className="tabular-nums"
             placeholder="00.000.000.0-000.000"
             value={npwp}
             onChange={(e) => onNpwpChange(e.target.value)}

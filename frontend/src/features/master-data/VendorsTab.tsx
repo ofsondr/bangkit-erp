@@ -243,7 +243,7 @@ export function VendorsTab({
       accessorKey: "code",
       header: "Kode",
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-semibold">
+        <span className="tabular-nums text-xs font-semibold">
           {row.original.code}
         </span>
       ),
@@ -325,6 +325,7 @@ export function VendorsTab({
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
+          loading={query.isPending}
           label="Total vendor"
           value={summary.total.toLocaleString("id-ID")}
           active={typeFilter === "all" && pkpFilter === "all"}
@@ -334,6 +335,7 @@ export function VendorsTab({
           }}
         />
         <MetricCard
+          loading={query.isPending}
           label="Internal (Antar-PT)"
           value={summary.internal.toLocaleString("id-ID")}
           tone="primary"
@@ -343,6 +345,7 @@ export function VendorsTab({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Vendor eksternal"
           value={summary.external.toLocaleString("id-ID")}
           active={typeFilter === "external"}
@@ -351,6 +354,7 @@ export function VendorsTab({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Berstatus PKP"
           value={summary.pkp.toLocaleString("id-ID")}
           tone="success"
@@ -372,7 +376,7 @@ export function VendorsTab({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-52">
+              <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari vendor"
@@ -550,7 +554,7 @@ export function VendorsTab({
                   <Input
                     required
                     maxLength={30}
-                    className="font-mono"
+                    className="tabular-nums"
                     disabled={Boolean(editing?.is_internal)}
                     placeholder={form.is_internal ? "cth. INT-BSSP" : "cth. EXT-PAKAN"}
                     value={form.code}

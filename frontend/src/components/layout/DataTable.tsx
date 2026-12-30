@@ -65,7 +65,14 @@ export function DataTable<T extends { id: string | number }>({
               {columns.map((_, column) => (
                 <TableCell key={column}>
                   <Skeleton
-                    className={cn("h-4", column === 0 ? width : "w-2/3")}
+                    className={cn(
+                      "h-5",
+                      column === 0
+                        ? width
+                        : skeletonWidths[
+                            (index + column) % skeletonWidths.length
+                          ]
+                    )}
                   />
                 </TableCell>
               ))}

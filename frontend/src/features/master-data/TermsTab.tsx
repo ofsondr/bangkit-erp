@@ -161,15 +161,18 @@ export function TermsTab({ canWrite }: { canWrite: boolean }) {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
+          loading={query.isPending}
           label="Total termin (TOP)"
           value={summary.total.toLocaleString("id-ID")}
         />
         <MetricCard
+          loading={query.isPending}
           label="Tunai / COD (0 hari)"
           value={summary.immediate.toLocaleString("id-ID")}
           tone="success"
         />
         <MetricCard
+          loading={query.isPending}
           label="Termin kredit (> 0 hari)"
           value={summary.credit.toLocaleString("id-ID")}
           tone="primary"
@@ -187,7 +190,7 @@ export function TermsTab({ canWrite }: { canWrite: boolean }) {
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-52">
+              <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari termin pembayaran"

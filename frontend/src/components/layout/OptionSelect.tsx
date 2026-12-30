@@ -5,27 +5,35 @@ import {
   type FieldPathByValue,
   type FieldValues,
 } from "react-hook-form"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import SmoothCombobox from "@/components/smoothui/combobox"
+import SmoothSelect from "@/components/smoothui/select"
 import { cn } from "@/lib/utils"
 
-type SelectOption = { value: string; label: string }
-type OptionSelectProps = {
+export type SelectOption = {
+  value: string
+  label: string
+  disabled?: boolean
+  keywords?: readonly string[]
+}
+
+export type OptionSelectProps = {
   label: string
   value: string
   options: readonly SelectOption[]
   onChange: (value: string) => void
   placeholder?: string
   className?: string
+  contentClassName?: string
   invalid?: boolean
+  disabled?: boolean
+  size?: "sm" | "default"
   onBlur?: () => void
   triggerRef?: Ref<HTMLButtonElement>
+  /** Use SmoothUI searchable Combobox instead of standard Select */
+  searchable?: boolean
+  searchPlaceholder?: string
+  emptyText?: string
+  clearable?: boolean
 }
 
 export function OptionSelect({
@@ -35,35 +43,54 @@ export function OptionSelect({
   onChange,
   placeholder = label,
   className,
+  contentClassName,
   invalid,
+  disabled,
+  size = "default",
   onBlur,
   triggerRef,
+  searchable = false,
+  searchPlaceholder,
+  emptyText,
+  clearable = false,
 }: OptionSelectProps) {
-  return (
-    <Select
-      value={value || null}
-      items={options}
-      onValueChange={(selected) => onChange(selected ?? "")}
-    >
-      <SelectTrigger
-        ref={triggerRef}
-        className={cn("w-full", className)}
-        aria-label={label}
+  if (searchable) {
+    return (
+      <SmoothCombobox
         aria-invalid={invalid}
+        aria-label={label}
+        className={cn("w-full", className)}
+        clearable={clearable}
+        contentClassName={contentClassName}
+        disabled={disabled}
+        emptyText={emptyText}
         onBlur={onBlur}
-      >
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
-        <SelectGroup>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+        onValueChange={onChange}
+        options={options}
+        placeholder={placeholder}
+        searchPlaceholder={searchPlaceholder ?? `Cari ${label.toLowerCase()}…`}
+        size={size}
+        triggerRef={triggerRef}
+        value={value}
+      />
+    )
+  }
+
+  return (
+    <SmoothSelect
+      aria-invalid={invalid}
+      aria-label={label}
+      className={cn("w-full", className)}
+      contentClassName={contentClassName}
+      disabled={disabled}
+      onBlur={onBlur}
+      onValueChange={onChange}
+      options={options}
+      placeholder={placeholder}
+      ref={triggerRef}
+      size={size}
+      value={value}
+    />
   )
 }
 
@@ -94,4 +121,23 @@ export function FormSelect<T extends FieldValues>({
       }}
     />
   )
+}
+
+export function OptionCombobox(
+  props: Omit<OptionSelectProps, "searchable">
+) {
+  return <OptionSelect {...props} searchable />
+}
+
+export function FormCombobox<T extends FieldValues>(
+  props: Omit<
+    OptionSelectProps,
+    "onChange" | "value" | "onBlur" | "invalid" | "triggerRef" | "searchable"
+  > & {
+    control: Control<T>
+    name: FieldPathByValue<T, string>
+    afterChange?: (value: string) => void
+  }
+) {
+  return <FormSelect {...props} searchable />
 }

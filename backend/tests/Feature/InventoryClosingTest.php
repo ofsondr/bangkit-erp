@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\InventoryDemoSeeder;
+use Database\Seeders\RichDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -84,5 +85,47 @@ class InventoryClosingTest extends TestCase
                 ->assertJsonPath('vat.input_total', '220000.00')
                 ->assertJsonPath('vat.net', '-110000.00');
         }
+    }
+
+    public function test_inventory_analytics_returns_item_warehouse_trend_and_sankey_data(): void
+    {
+        $this->seed(RichDemoSeeder::class);
+
+        $owner = User::where('role', 'OWNER')->firstOrFail();
+        $bmu = DB::table('business_units')->where('code', 'BMU')->firstOrFail();
+        $bssp = DB::table('business_units')->where('code', 'BSSP')->firstOrFail();
+        $adminBssp = User::where('role', 'ADMIN_UNIT')->where('business_unit_id', $bssp->id)->firstOrFail();
+
+        $res = $this->actingAs($owner)
+            ->withHeader('X-Business-Unit-Id', (string) $bmu->id)
+            ->getJson('/api/v1/inventory/analytics?days=90')
+            ->assertOk();
+
+        $data = $res->json();
+        $this->assertGreaterThan(0, $data['summary']['total_locations']);
+        $this->assertGreaterThan(0, $data['summary']['total_items']);
+        $this->assertGreaterThan(0, $data['summary']['movements_count']);
+        $this->assertNotEmpty($data['stock_by_item']);
+        $this->assertNotEmpty($data['stock_by_warehouse']);
+        $this->assertNotEmpty($data['movement_trend']);
+        $this->assertNotEmpty($data['movement_by_kind']);
+        $this->assertNotEmpty($data['flow_sankey']['nodes']);
+        $this->assertNotEmpty($data['flow_sankey']['links']);
+
+        // UoM filter scopes results cleanly
+        $kgRes = $this->actingAs($owner)
+            ->withHeader('X-Business-Unit-Id', (string) $bmu->id)
+            ->getJson('/api/v1/inventory/analytics?days=90&uom=Kg')
+            ->assertOk();
+        $this->assertSame('Kg', $kgRes->json('summary.active_uom'));
+        foreach ($kgRes->json('stock_by_item') as $item) {
+            $this->assertSame('Kg', $item['uom']);
+        }
+
+        // Cross-unit isolation enforced for ADMIN_UNIT
+        $this->actingAs($adminBssp)
+            ->withHeader('X-Business-Unit-Id', (string) $bmu->id)
+            ->getJson('/api/v1/inventory/analytics?days=90')
+            ->assertForbidden();
     }
 }

@@ -21,5 +21,7 @@
   },
   "menuColor": "default-translucent",
   "menuAccent": "subtle",
-  "registries": {}
+  "registries": {
+    "@smoothui": "https://smoothui.dev/r/{name}.json"
+  }
 }

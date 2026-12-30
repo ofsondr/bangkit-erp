@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useFieldArray, useForm, useWatch } from "react-hook-form"
-import { Paperclip, Plus, Save, Trash2, Upload, X } from "@/components/icons"
+import { FileText, Paperclip, Plus, Save, Trash2, Upload, X } from "@/components/icons"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { cn } from "@/lib/utils"
 import { FormCurrencyInput } from "@/components/layout/CurrencyInput"
 import { FormDatePicker } from "@/components/layout/DatePicker"
 import { ErrorMessage } from "@/components/layout/feedback"
@@ -147,6 +148,7 @@ export function CustomerPurchaseOrderForm({
 }) {
   const save = useCustomerPurchaseOrderAction(unit)
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const itemById = new Map(master.items.map((item) => [item.id, item]))
@@ -204,7 +206,6 @@ export function CustomerPurchaseOrderForm({
   })
   const watchedItems = useWatch({ control, name: "items" })
   const attachmentName = useWatch({ control, name: "attachment_name" })
-  const attachmentMime = useWatch({ control, name: "attachment_mime_type" })
   const attachmentSize = useWatch({ control, name: "attachment_size_bytes" })
 
   const totals = watchedItems.reduce(
@@ -323,7 +324,7 @@ export function CustomerPurchaseOrderForm({
                   required
                   maxLength={80}
                   placeholder="Contoh: PO-PLG-2026-001"
-                  className="font-mono uppercase"
+                  className="tabular-nums uppercase"
                   aria-invalid={!!errors.po_number}
                   {...register("po_number")}
                 />
@@ -358,6 +359,8 @@ export function CustomerPurchaseOrderForm({
                   control={control}
                   name="customer_id"
                   label="Pelanggan"
+                  searchable
+                  searchPlaceholder="Cari nama atau kode pelanggan…"
                   placeholder={
                     externalCustomers.length
                       ? "Pilih pelanggan eksternal"
@@ -365,9 +368,8 @@ export function CustomerPurchaseOrderForm({
                   }
                   options={externalCustomers.map((customer) => ({
                     value: String(customer.id),
-                    label: customer.code
-                      ? `${customer.code} - ${customer.name}`
-                      : customer.name,
+                    label: customer.name,
+                    keywords: customer.code ? [customer.code] : undefined,
                   }))}
                 />
                 {externalCustomers.length === 0 && (
@@ -410,98 +412,123 @@ export function CustomerPurchaseOrderForm({
               </Field>
             </FieldGroup>
 
-            <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-4">
+            <div className="surface-inset flex flex-col gap-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-col gap-0.5">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                    <Paperclip aria-hidden className="size-4 text-primary" />
-                    Lampiran PO (Metadata Opsional)
+                <div className="flex items-center gap-2">
+                  <Paperclip aria-hidden className="size-4 text-primary" />
+                  <span className="text-sm font-semibold text-foreground">
+                    Lampiran PO
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    Pilih berkas PO (PDF/gambar) untuk mengisi metadata otomatis
-                    atau ketik nama berkas secara manual sebagai referensi
-                    dokumen.
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    Opsional
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx"
-                    className="sr-only"
-                    aria-label="Pilih berkas lampiran PO pelanggan"
-                    onChange={(event) =>
-                      handleFilePicked(event.target.files?.[0] ?? null)
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Upload aria-hidden data-icon="inline-start" />
-                    Pilih Berkas
-                  </Button>
-                  {attachmentName.trim() && (
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx"
+                className="sr-only"
+                aria-label="Upload file PDF lampiran PO pelanggan"
+                onChange={(event) =>
+                  handleFilePicked(event.target.files?.[0] ?? null)
+                }
+              />
+
+              {attachmentName.trim() ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-3.5 ring-1 ring-primary/25 ring-inset">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <FileText aria-hidden className="size-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p
+                        className="truncate text-sm font-medium text-foreground"
+                        title={attachmentName}
+                      >
+                        {attachmentName}
+                      </p>
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {attachmentSize
+                          ? `File terlampir · ${formatFileSize(Number(attachmentSize))}`
+                          : "File terlampir"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload aria-hidden data-icon="inline-start" />
+                      Ganti File
+                    </Button>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
+                      className="text-muted-foreground hover:text-destructive"
                       onClick={clearAttachment}
                     >
                       <X aria-hidden data-icon="inline-start" />
                       Hapus
                     </Button>
-                  )}
+                  </div>
                 </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
-                <Field data-invalid={!!errors.attachment_name}>
-                  <FieldLabel htmlFor="cpo-attachment-name">
-                    Nama Berkas
-                  </FieldLabel>
-                  <Input
-                    id="cpo-attachment-name"
-                    maxLength={255}
-                    placeholder="Contoh: PO-2026-001.pdf"
-                    aria-invalid={!!errors.attachment_name}
-                    {...register("attachment_name")}
-                  />
-                  {errors.attachment_name && (
-                    <FieldError errors={[errors.attachment_name]} />
+              ) : (
+                <div
+                  onDragOver={(event) => {
+                    event.preventDefault()
+                    setIsDragging(true)
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(event) => {
+                    event.preventDefault()
+                    setIsDragging(false)
+                    handleFilePicked(event.dataTransfer.files?.[0] ?? null)
+                  }}
+                  className={cn(
+                    "flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed p-4 transition-colors sm:flex-row sm:items-center sm:p-5",
+                    isDragging
+                      ? "border-primary bg-primary/10 ring-2 ring-primary/20"
+                      : "border-primary/35 bg-secondary/45 hover:border-primary/60 hover:bg-secondary/70"
                   )}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="cpo-attachment-mime">
-                    Tipe Berkas (MIME)
-                  </FieldLabel>
-                  <Input
-                    id="cpo-attachment-mime"
-                    maxLength={100}
-                    placeholder="application/pdf"
-                    value={attachmentMime}
-                    onChange={(event) =>
-                      setValue("attachment_mime_type", event.target.value)
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="cpo-attachment-size">Ukuran</FieldLabel>
-                  <Input
-                    id="cpo-attachment-size"
-                    readOnly
-                    tabIndex={-1}
-                    className="bg-muted/40 text-muted-foreground tabular-nums"
-                    value={
-                      attachmentSize
-                        ? formatFileSize(Number(attachmentSize))
-                        : "-"
-                    }
-                  />
-                </Field>
-              </div>
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset">
+                      <FileText aria-hidden className="size-5" />
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <p className="text-sm font-semibold text-foreground">
+                        Unggah berkas PO dari pelanggan
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Pilih atau tarik file PDF ke sini (juga mendukung gambar
+                        JPG/PNG).
+                      </p>
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="default"
+                    className="w-full shrink-0 sm:w-auto"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload aria-hidden data-icon="inline-start" />
+                    Upload File PDF
+                  </Button>
+                </div>
+              )}
+
+              {errors.attachment_name && (
+                <FieldError errors={[errors.attachment_name]} />
+              )}
             </div>
 
             <Separator />
@@ -563,7 +590,7 @@ export function CustomerPurchaseOrderForm({
                   return (
                     <div
                       key={field.id}
-                      className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
+                      className="surface-inset flex flex-col gap-4 p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -610,6 +637,8 @@ export function CustomerPurchaseOrderForm({
                             name={`items.${index}.item_id`}
                             label="Item"
                             placeholder="Pilih item"
+                            searchable
+                            searchPlaceholder="Cari item atau SKU…"
                             options={itemOptions}
                             afterChange={(value) => {
                               const picked = master.items.find(
@@ -676,7 +705,7 @@ export function CustomerPurchaseOrderForm({
                       {isOverride && (
                         <Field
                           data-invalid={!!errors.items?.[index]?.tax_reason}
-                          className="rounded-lg border border-warning-border bg-warning-surface/50 p-3"
+                          className="rounded-lg border-0 bg-warning-surface/70 p-3 ring-1 ring-warning-border ring-inset"
                         >
                           <FieldLabel>
                             Alasan perubahan pajak (override)
@@ -706,7 +735,7 @@ export function CustomerPurchaseOrderForm({
               </div>
 
               {hasExemptLine && (
-                <p className="rounded-lg border border-border bg-muted/35 px-4 py-3 text-xs text-muted-foreground">
+                <p className="surface-inset px-4 py-3 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">
                     Catatan verifikasi SKU:
                   </span>{" "}
@@ -741,7 +770,7 @@ export function CustomerPurchaseOrderForm({
                 <dt className="text-xs text-muted-foreground">
                   Estimasi Total PO
                 </dt>
-                <dd className="text-lg font-semibold tracking-tight text-primary">
+                <dd className="font-heading text-lg leading-6 font-semibold tracking-tight text-primary tabular-nums">
                   {rupiah(centsToDecimalString(totals.total))}
                 </dd>
               </div>

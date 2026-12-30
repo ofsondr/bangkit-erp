@@ -524,6 +524,17 @@ export function useO2cLookups(unit: number, enabled = true) {
       return customerById.get(customerId)?.name ?? `Pelanggan #${customerId}`
     }
 
+    function customerMatches(customerId: number, term: string) {
+      const customer = customerById.get(customerId)
+      if (!customer) {
+        return customerName(customerId).toLowerCase().includes(term)
+      }
+      return (
+        customer.name.toLowerCase().includes(term) ||
+        (customer.code ?? "").toLowerCase().includes(term)
+      )
+    }
+
     function orderForShipment(shipmentId: number) {
       const shipment = shipmentById.get(shipmentId)
       return shipment ? orderById.get(shipment.sales_order_id) : undefined
@@ -578,6 +589,7 @@ export function useO2cLookups(unit: number, enabled = true) {
       overdueInvoicesByCustomerId,
       orderStatus,
       customerName,
+      customerMatches,
       orderForShipment,
       orderForInvoice,
       unshippedOrders,

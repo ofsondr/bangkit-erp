@@ -17,6 +17,7 @@ import { z } from "zod"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Card,
   CardContent,
@@ -156,12 +157,12 @@ function FeasibilityCheck({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-lg border p-4 text-sm",
+        "flex items-start gap-3 rounded-lg border-0 p-4 text-sm ring-1 ring-inset",
         loading
-          ? "border-border/80 bg-muted/20"
+          ? "bg-recessed/70 ring-hairline"
           : ok
-            ? "border-success-border bg-success-surface/55"
-            : "border-destructive-border bg-destructive-surface/65"
+            ? "bg-success-surface/65 ring-success-border"
+            : "bg-destructive-surface/70 ring-destructive-border"
       )}
     >
       <span
@@ -174,7 +175,9 @@ function FeasibilityCheck({
               : "text-destructive-ink"
         )}
       >
-        {ok ? (
+        {loading ? (
+          <Spinner label="Memeriksa kesiapan" />
+        ) : ok ? (
           <CheckCircle aria-hidden className="size-4" />
         ) : (
           <AlertTriangle aria-hidden className="size-4" />
@@ -498,9 +501,12 @@ export function SalesOrderForm({
               <ErrorMessage error={convertiblePosQuery.error} />
 
               {convertiblePosQuery.isPending ? (
-                <WorkspaceLoading label="Memuat PO Pelanggan yang belum terkonversi…" />
+                <WorkspaceLoading
+                  variant="dialog"
+                  label="Memuat PO Pelanggan yang belum terkonversi…"
+                />
               ) : convertiblePos.length === 0 ? (
-                <div className="flex flex-col items-start gap-4 rounded-lg border border-border/80 bg-muted/20 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="surface-inset flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-col gap-1">
                     <p className="text-sm font-semibold text-foreground">
                       Tidak ada PO Pelanggan yang menunggu konversi
@@ -534,10 +540,16 @@ export function SalesOrderForm({
                       label="PO Pelanggan yang belum terkonversi"
                       value={resolvedSelectedPoId}
                       placeholder="Pilih PO Pelanggan untuk melihat detailnya"
-                      options={convertiblePos.map((po) => ({
-                        value: String(po.id),
-                        label: `${po.po_number} · ${customerName(po.customer_id)} · ${tanggal(po.date)} (${rupiah(po.total_amount)})`,
-                      }))}
+                      searchable
+                        searchPlaceholder="Cari nomor PO atau pelanggan…"
+                      options={convertiblePos.map((po) => {
+                        const customerCode = customerById.get(po.customer_id)?.code
+                        return {
+                          value: String(po.id),
+                          label: `${po.po_number} · ${customerName(po.customer_id)} · ${tanggal(po.date)} (${rupiah(po.total_amount)})`,
+                          keywords: customerCode ? [customerCode] : undefined,
+                        }
+                      })}
                       onChange={handleSelectPo}
                     />
                     <FieldDescription>
@@ -551,7 +563,7 @@ export function SalesOrderForm({
                       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                         Daftar PO Pelanggan Menunggu Konversi
                       </p>
-                      <div className="overflow-hidden rounded-lg border border-border">
+                      <div className="overflow-hidden rounded-lg ring-1 ring-hairline">
                         <Table>
                           <TableHeader>
                             <TableRow>
@@ -571,7 +583,7 @@ export function SalesOrderForm({
                                 className="cursor-pointer"
                                 onClick={() => handleSelectPo(String(po.id))}
                               >
-                                <TableCell className="font-mono font-semibold">
+                                <TableCell className="tabular-nums font-semibold">
                                   {po.po_number}
                                 </TableCell>
                                 <TableCell>
@@ -612,7 +624,7 @@ export function SalesOrderForm({
 
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-base font-semibold text-foreground">
+                          <span className="tabular-nums text-base font-semibold text-foreground">
                             {selectedPo.po_number}
                           </span>
                           <StatusBadge status={selectedPo.status} />
@@ -635,7 +647,7 @@ export function SalesOrderForm({
                       </div>
 
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+                        <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
                           <p className="text-xs font-medium text-muted-foreground">
                             Pelanggan
                           </p>
@@ -643,16 +655,14 @@ export function SalesOrderForm({
                             {customerName(selectedPo.customer_id)}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {customerById.get(selectedPo.customer_id)?.code
-                              ? `Kode ${customerById.get(selectedPo.customer_id)?.code}`
-                              : "Pelanggan eksternal"}
+                            Pelanggan eksternal
                             {customerById.get(selectedPo.customer_id)?.npwp
                               ? ` · NPWP ${customerById.get(selectedPo.customer_id)?.npwp}`
                               : ""}
                           </p>
                         </div>
 
-                        <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+                        <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
                           <p className="text-xs font-medium text-muted-foreground">
                             Jadwal PO
                           </p>
@@ -676,7 +686,7 @@ export function SalesOrderForm({
                           </dl>
                         </div>
 
-                        <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+                        <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
                           <p className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
                             <Paperclip aria-hidden className="size-3.5" />
                             Lampiran PO
@@ -690,26 +700,21 @@ export function SalesOrderForm({
                                 {selectedPo.attachment.name}
                               </p>
                               <p className="text-xs text-muted-foreground tabular-nums">
-                                {[
-                                  selectedPo.attachment.mime_type,
-                                  selectedPo.attachment.size_bytes != null
-                                    ? formatFileSize(
-                                        selectedPo.attachment.size_bytes
-                                      )
-                                    : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ") || "Lampiran tercatat"}
+                                {selectedPo.attachment.size_bytes != null
+                                  ? `File terlampir · ${formatFileSize(
+                                      selectedPo.attachment.size_bytes
+                                    )}`
+                                  : "File terlampir"}
                               </p>
                             </>
                           ) : (
                             <p className="text-xs text-muted-foreground">
-                              Tidak ada lampiran tercatat.
+                              Tidak ada lampiran.
                             </p>
                           )}
                         </div>
 
-                        <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+                        <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
                           <p className="text-xs font-medium text-muted-foreground">
                             Tanggal SO otomatis
                           </p>
@@ -783,7 +788,7 @@ export function SalesOrderForm({
                             Order tanpa perlu input manual ulang.
                           </p>
                         </div>
-                        <div className="overflow-hidden rounded-lg border border-border">
+                        <div className="overflow-hidden rounded-lg ring-1 ring-hairline">
                           <Table>
                             <TableHeader>
                               <TableRow>
@@ -870,7 +875,7 @@ export function SalesOrderForm({
                         </div>
 
                         {selectedPoSummary?.hasExemptLine && (
-                          <p className="rounded-lg border border-border bg-muted/35 px-4 py-3 text-xs text-muted-foreground">
+                          <p className="surface-inset px-4 py-3 text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">
                               Catatan verifikasi SKU:
                             </span>{" "}
@@ -915,7 +920,7 @@ export function SalesOrderForm({
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">Total SO</dt>
-                    <dd className="text-lg font-semibold tracking-tight text-primary">
+                    <dd className="font-heading text-lg leading-6 font-semibold tracking-tight text-primary tabular-nums">
                       {rupiah(selectedPo.total_amount)}
                     </dd>
                   </div>
@@ -985,11 +990,8 @@ export function SalesOrderForm({
             >
               <CardContent className="flex flex-col gap-6">
                 {matchingUnconvertedPos.length > 0 && (
-                  <Alert className="border-warning-border bg-warning-surface/60 text-foreground">
-                    <AlertTriangle
-                      aria-hidden
-                      className="text-warning-foreground"
-                    />
+                  <Alert variant="warning">
+                    <AlertTriangle aria-hidden />
                     <AlertTitle>
                       Pelanggan ini memiliki {matchingUnconvertedPos.length} PO
                       Pelanggan yang belum terkonversi
@@ -997,7 +999,7 @@ export function SalesOrderForm({
                     <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                       <span>
                         PO menunggu:{" "}
-                        <span className="font-mono font-semibold text-foreground">
+                        <span className="tabular-nums font-semibold text-foreground">
                           {matchingUnconvertedPos
                             .slice(0, 3)
                             .map((po) => po.po_number)
@@ -1048,6 +1050,8 @@ export function SalesOrderForm({
                       control={control}
                       name="customer_id"
                       label="Pelanggan"
+                      searchable
+                      searchPlaceholder="Cari nama atau kode pelanggan…"
                       placeholder={
                         externalCustomers.length
                           ? "Pilih pelanggan eksternal"
@@ -1056,6 +1060,7 @@ export function SalesOrderForm({
                       options={externalCustomers.map((customer) => ({
                         value: String(customer.id),
                         label: customer.name,
+                        keywords: customer.code ? [customer.code] : undefined,
                       }))}
                     />
                     {externalCustomers.length === 0 && (
@@ -1139,7 +1144,7 @@ export function SalesOrderForm({
                       return (
                         <div
                           key={field.id}
-                          className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
+                          className="surface-inset flex flex-col gap-4 p-4"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
@@ -1197,6 +1202,8 @@ export function SalesOrderForm({
                                 name={`items.${index}.item_id`}
                                 label="Item"
                                 placeholder="Pilih item"
+                                searchable
+                                searchPlaceholder="Cari item atau SKU…"
                                 options={itemOptions}
                                 afterChange={(value) => {
                                   const picked = master.items.find(
@@ -1266,7 +1273,7 @@ export function SalesOrderForm({
                               data-invalid={
                                 !!errors.items?.[index]?.tax_reason
                               }
-                              className="rounded-lg border border-warning-border bg-warning-surface/50 p-3"
+                              className="rounded-lg border-0 bg-warning-surface/70 p-3 ring-1 ring-warning-border ring-inset"
                             >
                               <FieldLabel>
                                 Alasan perubahan pajak (override)
@@ -1298,7 +1305,7 @@ export function SalesOrderForm({
                   </div>
 
                   {hasExemptLine && (
-                    <p className="rounded-lg border border-border bg-muted/35 px-4 py-3 text-xs text-muted-foreground">
+                    <p className="surface-inset px-4 py-3 text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">
                         Catatan verifikasi SKU:
                       </span>{" "}
@@ -1335,7 +1342,7 @@ export function SalesOrderForm({
                     <dt className="text-xs text-muted-foreground">
                       Estimasi total
                     </dt>
-                    <dd className="text-lg font-semibold tracking-tight text-primary">
+                    <dd className="font-heading text-lg leading-6 font-semibold tracking-tight text-primary tabular-nums">
                       {rupiah(centsToDecimalString(totals.total))}
                     </dd>
                   </div>

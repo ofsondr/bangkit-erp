@@ -1,5 +1,12 @@
-import { Layers } from "@/components/icons"
+import bangkitLogoRaw from "@/assets/bangkit-erp-placeholder-logo.svg?raw"
 import { cn } from "@/lib/utils"
+
+const LOGO_VIEW_BOX =
+  bangkitLogoRaw.match(/viewBox="([^"]+)"/)?.[1] ?? "80 88 1950 1950"
+const LOGO_PATHS = Array.from(
+  bangkitLogoRaw.matchAll(/<path\s+[^>]*d="([^"]+)"/g),
+  (match) => match[1]
+)
 
 export function BrandMark({
   className,
@@ -11,28 +18,32 @@ export function BrandMark({
   const inverse = tone === "inverse"
 
   return (
-    <span
+    <svg
       aria-hidden="true"
+      viewBox={LOGO_VIEW_BOX}
+      fill="currentColor"
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-lg",
-        inverse
-          ? "bg-brand-panel-foreground/15 text-brand-panel-foreground ring-1 ring-brand-panel-foreground/20"
-          : "bg-primary text-primary-foreground",
+        "size-8 shrink-0 transition-colors duration-150",
+        inverse ? "text-brand-panel-foreground" : "text-brand-mark",
         className
       )}
     >
-      <Layers className="size-5" strokeWidth={1.9} />
-    </span>
+      {LOGO_PATHS.map((d, index) => (
+        <path key={index} d={d} />
+      ))}
+    </svg>
   )
 }
 
 export function Brand({
+  collapsed = false,
   collapseWithSidebar = false,
   compact = false,
   markOnly = false,
   tone = "default",
   className,
 }: {
+  collapsed?: boolean
   collapseWithSidebar?: boolean
   compact?: boolean
   markOnly?: boolean
@@ -43,10 +54,7 @@ export function Brand({
 
   return (
     <div
-      className={cn(
-        "flex min-w-0 items-center gap-3",
-        className
-      )}
+      className={cn("flex min-w-0 items-center gap-3", className)}
       aria-label="Bangkit ERP"
     >
       <BrandMark
@@ -55,16 +63,21 @@ export function Brand({
       />
       {!markOnly && (
         <div
+          aria-hidden={collapsed || undefined}
           className={cn(
-            "flex min-w-0 flex-col leading-none",
-            collapseWithSidebar && "group-data-[collapsible=icon]:hidden"
+            "flex shrink-0 flex-col whitespace-nowrap transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+            collapsed && "pointer-events-none opacity-0",
+            collapseWithSidebar &&
+              "group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:opacity-0"
           )}
         >
           <span
             className={cn(
-              "truncate font-semibold tracking-tight",
-              compact ? "text-(length:--text-nav)" : "text-base",
-              inverse ? "text-brand-panel-foreground" : "text-foreground"
+              "font-semibold tracking-tight whitespace-nowrap",
+              compact
+                ? "text-(length:--text-nav) leading-5"
+                : "text-base leading-6",
+              inverse ? "text-brand-panel-foreground" : "text-ink-strong"
             )}
           >
             Bangkit
@@ -82,7 +95,7 @@ export function Brand({
           {!compact && (
             <span
               className={cn(
-                "mt-1 truncate text-xs font-medium tracking-wide uppercase",
+                "mt-0.5 text-xs leading-4 font-medium tracking-wide whitespace-nowrap uppercase",
                 inverse
                   ? "text-brand-panel-foreground/65"
                   : "text-muted-foreground"

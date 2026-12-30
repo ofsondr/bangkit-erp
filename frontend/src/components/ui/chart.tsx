@@ -188,7 +188,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-32 items-start gap-2 rounded-xl border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm",
+        "grid min-w-32 items-start gap-2 rounded-xl border-0 bg-popover px-3 py-2 text-xs leading-4 text-popover-foreground ring-1 ring-line shadow-(--shadow-overlay)",
         className
       )}
     >
@@ -250,7 +250,7 @@ function ChartTooltipContent({
                         </span>
                       </div>
                       {item.value != null && (
-                        <span className="font-mono font-medium text-foreground tabular-nums">
+                        <span className="font-sans font-semibold text-ink-strong tabular-nums">
                           {typeof item.value === "number"
                             ? item.value.toLocaleString()
                             : String(item.value)}

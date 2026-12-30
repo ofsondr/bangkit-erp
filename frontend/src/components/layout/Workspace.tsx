@@ -5,10 +5,11 @@ import { setActiveUnit } from "@/lib/api"
 import {
   type BusinessUnit,
   type Role,
+  canAccessOwnerDashboard,
   hasHoldingAccess,
   useLogout,
 } from "@/lib/session"
-import { roleLabels } from "@/utils/format"
+import { formatCodeLabel, roleLabels } from "@/utils/format"
 import { AppShell } from "./AppShell"
 import { BusinessUnitSwitcher } from "./BusinessUnitSwitcher"
 import { ErrorMessage } from "./feedback"
@@ -17,10 +18,18 @@ import {
   type ErpNotification,
 } from "./NotificationBell"
 import { navigation, type Page } from "./Sidebar"
-import { WorkspaceLoading } from "./WorkspaceLoading"
+import {
+  WorkspaceLoading,
+  type WorkspaceLoadingVariant,
+} from "./WorkspaceLoading"
 
 const O2cGuide = lazy(() => import("@/features/o2c/O2cGuide"))
 
+const OwnerDashboardPage = lazy(() =>
+  import("@/features/dashboard/OwnerDashboardPage").then((module) => ({
+    default: module.OwnerDashboardPage,
+  }))
+)
 const AgingPage = lazy(() =>
   import("@/features/dashboard/AgingPage").then((module) => ({
     default: module.AgingPage,
@@ -95,8 +104,11 @@ export function Workspace({
   units: BusinessUnit[]
 }) {
   const holding = hasHoldingAccess(user.role)
+  const ownerAccess = canAccessOwnerDashboard(user.role)
   const canMaster = holding || user.role === "ADMIN_UNIT"
-  const [page, setPage] = useState<Page>(holding ? "aging" : "orders")
+  const [page, setPage] = useState<Page>(
+    user.role === "OWNER" ? "ownerDashboard" : holding ? "aging" : "orders"
+  )
   const [unit, setUnit] = useState<number | null>(units[0]?.id ?? null)
   const [targetOrder, setTargetOrder] = useState<number | null>(null)
   const [targetSalesOrder, setTargetSalesOrder] = useState<number | null>(null)
@@ -163,6 +175,22 @@ export function Workspace({
     setPage(targetPage)
   }
 
+  function openUnitPage(targetPage: Page, targetUnit: number) {
+    if (targetUnit !== unit) {
+      void queryClient.cancelQueries({ queryKey: ["unit", unit] })
+      void queryClient.invalidateQueries({
+        queryKey: ["unit"],
+        refetchType: "none",
+      })
+      setActiveUnit(targetUnit)
+      setUnit(targetUnit)
+    }
+    setTargetOrder(null)
+    setTargetSalesOrder(null)
+    setTargetCustomerPo(null)
+    setPage(targetPage)
+  }
+
   function handleNotificationSelect(item: ErpNotification) {
     if (!item.business_unit_id || !item.entity_id) return
     const targetPage =
@@ -171,6 +199,7 @@ export function Workspace({
   }
 
   const visiblePages = (Object.keys(navigation) as Page[]).filter((entry) => {
+    if (entry === "ownerDashboard") return ownerAccess
     if (entry === "master") return canMaster
     return holding || (entry !== "archive" && entry !== "aging")
   })
@@ -178,7 +207,7 @@ export function Workspace({
   return (
     <AppShell
       title={user.name}
-      roleLabel={roleLabels[user.role] ?? user.role}
+      roleLabel={roleLabels[user.role] ?? formatCodeLabel(user.role)}
       page={page}
       pages={visiblePages}
       select={selectPage}
@@ -199,8 +228,29 @@ export function Workspace({
       notifications={<NotificationBell onSelect={handleNotificationSelect} />}
     >
       <ErrorMessage error={logout.error} />
-      <Suspense fallback={<WorkspaceLoading label="Memuat halaman…" />}>
-        {page === "o2cGuide" ? (
+      <Suspense
+        fallback={
+          <WorkspaceLoading
+            label="Memuat halaman…"
+            variant={
+              page === "ownerDashboard" || page === "aging" || page === "arAging"
+                ? ("dashboard" satisfies WorkspaceLoadingVariant)
+                : page === "o2cGuide"
+                  ? ("guide" satisfies WorkspaceLoadingVariant)
+                  : ("table" satisfies WorkspaceLoadingVariant)
+            }
+          />
+        }
+      >
+        {page === "ownerDashboard" ? (
+          <OwnerDashboardPage
+            onOpenOrder={(targetUnit, orderId) =>
+              openDocument("orders", targetUnit, orderId)
+            }
+            onOpenUnitPage={openUnitPage}
+            onOpenPage={selectPage}
+          />
+        ) : page === "o2cGuide" ? (
           <O2cGuide />
         ) : page === "aging" ? (
           <AgingPage

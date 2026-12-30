@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
@@ -15,7 +15,6 @@ import {
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 import {
   Card,
   CardAction,
@@ -46,9 +45,7 @@ import {
 import { OptionSelect } from "@/components/layout/OptionSelect"
 import { StatusBadge } from "@/components/layout/StatusBadge"
 import { WorkspaceLoading } from "@/components/layout/WorkspaceLoading"
-import { PendingApprovalsWidget } from "@/features/dashboard/PendingApprovalsWidget"
 import { useMasterData } from "@/features/master-data/queries"
-import { ConvertIntercompanyPoDialog } from "@/features/o2c/O2cDialogs"
 import {
   canOperateSales,
   paginatedItems,
@@ -59,9 +56,27 @@ import { downloadBlob, errorMessage } from "@/lib/api"
 import { hasFullAccess, type Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { rupiah, tanggal, today } from "@/utils/format"
-import { OrderDetail } from "./OrderDetail"
-import { OrderForm } from "./OrderForm"
-import { RequestDetail } from "./RequestDetail"
+const PendingApprovalsWidget = lazy(() =>
+  import("@/features/dashboard/PendingApprovalsWidget").then((module) => ({
+    default: module.PendingApprovalsWidget,
+  }))
+)
+const ConvertIntercompanyPoDialog = lazy(() =>
+  import("@/features/o2c/O2cDialogs").then((module) => ({
+    default: module.ConvertIntercompanyPoDialog,
+  }))
+)
+const OrderDetail = lazy(() =>
+  import("./OrderDetail").then((module) => ({ default: module.OrderDetail }))
+)
+const OrderForm = lazy(() =>
+  import("./OrderForm").then((module) => ({ default: module.OrderForm }))
+)
+const RequestDetail = lazy(() =>
+  import("./RequestDetail").then((module) => ({
+    default: module.RequestDetail,
+  }))
+)
 import {
   type List,
   type Order,
@@ -186,7 +201,7 @@ export function ProcurementPage({
       header: mode === "inbox" ? "Pembeli" : "Vendor",
       cell: ({ row: { original } }) =>
         "po_number" in original && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">
             <span>{original.vendor_name ?? original.buyer_name}</span>
             {(original.is_intercompany || mode === "inbox") && (
               <Badge variant="intercompany">Intercompany</Badge>
@@ -345,21 +360,30 @@ export function ProcurementPage({
         </Button>
         <ErrorMessage error={master.error ?? requests.error} />
         {master.isPending && (
-          <WorkspaceLoading label="Memuat opsi pengadaan…" />
+          <WorkspaceLoading variant="form" label="Memuat opsi pengadaan…" />
         )}
         {master.data && (
-          <OrderForm
-            unit={unit}
-            master={master.data}
-            requests={requests.data?.data ?? []}
-            request={mode === "requests"}
-            duplicateFrom={duplicateFrom}
-            reviseOrder={reviseOrder}
-            onSaved={(id) => {
-              closeForm()
-              setSelected(id)
-            }}
-          />
+          <Suspense
+            fallback={
+              <WorkspaceLoading
+                variant="form"
+                label="Memuat formulir pengadaan…"
+              />
+            }
+          >
+            <OrderForm
+              unit={unit}
+              master={master.data}
+              requests={requests.data?.data ?? []}
+              request={mode === "requests"}
+              duplicateFrom={duplicateFrom}
+              reviseOrder={reviseOrder}
+              onSaved={(id) => {
+                closeForm()
+                setSelected(id)
+              }}
+            />
+          </Suspense>
         )}
       </>
     )
@@ -381,16 +405,29 @@ export function ProcurementPage({
           <ArrowLeft aria-hidden data-icon="inline-start" /> Kembali ke daftar
         </Button>
         <ErrorMessage error={activeError} />
-        {activePending && <WorkspaceLoading label="Memuat dokumen…" />}
+        {activePending && (
+          <WorkspaceLoading variant="detail" label="Memuat dokumen…" />
+        )}
         {mode === "requests" && requestDetail.data && (
-          <RequestDetail
-            unit={unit}
-            request={requestDetail.data.data}
-            role={role}
-          />
+          <Suspense
+            fallback={
+              <WorkspaceLoading variant="detail" label="Memuat dokumen…" />
+            }
+          >
+            <RequestDetail
+              unit={unit}
+              request={requestDetail.data.data}
+              role={role}
+            />
+          </Suspense>
         )}
         {mode !== "requests" && orderDetail.data && (
-          <OrderDetail
+          <Suspense
+            fallback={
+              <WorkspaceLoading variant="detail" label="Memuat dokumen…" />
+            }
+          >
+            <OrderDetail
             unit={unit}
             order={orderDetail.data.data}
             role={role}
@@ -417,6 +454,7 @@ export function ProcurementPage({
                 : undefined
             }
           />
+          </Suspense>
         )}
       </>
     )
@@ -453,9 +491,11 @@ export function ProcurementPage({
   return (
     <>
       {mode === "orders" && role === "APPROVER" && (
-        <PendingApprovalsWidget
-          onOpenOrder={(_, orderId) => setSelected(orderId)}
-        />
+        <Suspense fallback={null}>
+          <PendingApprovalsWidget
+            onOpenOrder={(_, orderId) => setSelected(orderId)}
+          />
+        </Suspense>
       )}
       <ErrorMessage error={query.error ?? save.error ?? exportCsv.error} />
       <Card>
@@ -534,16 +574,12 @@ export function ProcurementPage({
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={exportCsv.isPending}
+                      loading={exportCsv.isPending}
                       onClick={() => exportCsv.mutate()}
                     />
                   }
                 >
-                  {exportCsv.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <Download aria-hidden data-icon="inline-start" />
-                  )}
+                  <Download aria-hidden data-icon="inline-start" />
                   Ekspor CSV
                 </TooltipTrigger>
                 <TooltipContent>
@@ -637,16 +673,18 @@ export function ProcurementPage({
           </CardFooter>
         )}
       </Card>
-      {mode === "inbox" && (
-        <ConvertIntercompanyPoDialog
-          unit={unit}
-          open={Boolean(convertPo)}
-          onOpenChange={(open) => {
-            if (!open) setConvertPo(null)
-          }}
-          presetOrder={convertPo}
-          onConverted={(salesOrderId) => onOpenSalesOrder?.(salesOrderId)}
-        />
+      {mode === "inbox" && Boolean(convertPo) && (
+        <Suspense fallback={null}>
+          <ConvertIntercompanyPoDialog
+            unit={unit}
+            open={Boolean(convertPo)}
+            onOpenChange={(open) => {
+              if (!open) setConvertPo(null)
+            }}
+            presetOrder={convertPo}
+            onConverted={(salesOrderId) => onOpenSalesOrder?.(salesOrderId)}
+          />
+        </Suspense>
       )}
     </>
   )

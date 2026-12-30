@@ -22,7 +22,6 @@ import { FormSelect } from "@/components/layout/OptionSelect"
 import { InfoTooltip } from "@/components/layout/PageGuide"
 import { VatBadge } from "@/components/layout/VatBadge"
 import { Separator } from "@/components/ui/separator"
-import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -361,6 +360,8 @@ export function OrderForm({
                     name="vendor_id"
                     label="Vendor"
                     placeholder="Pilih vendor"
+                    searchable
+                      searchPlaceholder="Cari vendor…"
                     options={master.vendors.map((vendor) => ({
                       value: String(vendor.id),
                       label:
@@ -522,7 +523,7 @@ export function OrderForm({
                 return (
                   <div
                     key={field.id}
-                    className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
+                    className="surface-inset flex flex-col gap-4 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -579,6 +580,8 @@ export function OrderForm({
                           name={`items.${index}.item_id`}
                           label="Item"
                           placeholder="Pilih item"
+                          searchable
+                          searchPlaceholder="Cari item atau SKU…"
                           options={itemOptions}
                           afterChange={(value) => {
                             const picked = master.items.find(
@@ -649,7 +652,7 @@ export function OrderForm({
                     {!request && isOverride && (
                       <Field
                         data-invalid={!!errors.items?.[index]?.tax_reason}
-                        className="rounded-lg border border-warning-border bg-warning-surface/50 p-3"
+                        className="rounded-lg border-0 bg-warning-surface/70 p-3 ring-1 ring-warning-border ring-inset"
                       >
                         <FieldLabel>
                           Alasan perubahan pajak (override)
@@ -679,7 +682,7 @@ export function OrderForm({
             </div>
 
             {hasExemptLine && (
-              <p className="rounded-lg border border-border bg-muted/35 px-4 py-3 text-xs text-muted-foreground">
+              <p className="surface-inset px-4 py-3 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
                   Catatan verifikasi SKU:
                 </span>{" "}
@@ -729,7 +732,7 @@ export function OrderForm({
                 <dt className="text-xs text-muted-foreground">
                   Estimasi total
                 </dt>
-                <dd className="text-lg font-semibold tracking-tight text-primary">
+                <dd className="font-heading text-lg leading-6 font-semibold tracking-tight text-primary tabular-nums">
                   {rupiah(centsToDecimalString(totals.total))}
                 </dd>
               </div>
@@ -741,30 +744,20 @@ export function OrderForm({
             <Button
               type="submit"
               variant={isRevising ? "outline" : "default"}
-              disabled={save.isPending || !master.items.length}
+              loading={save.isPending}
+              disabled={!master.items.length}
             >
-              {save.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <Save aria-hidden data-icon="inline-start" />
-              )}
-              {save.isPending
-                ? "Menyimpan…"
-                : isRevising
-                  ? "Simpan sebagai Draf"
-                  : "Simpan Draf"}
+              <Save aria-hidden data-icon="inline-start" />
+              {isRevising ? "Simpan sebagai Draf" : "Simpan Draf"}
             </Button>
             {isRevising && (
               <Button
                 type="button"
-                disabled={save.isPending || !master.items.length}
+                loading={save.isPending}
+                disabled={!master.items.length}
                 onClick={handleSubmit((values) => submitOrder(values, true))}
               >
-                {save.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <Send aria-hidden data-icon="inline-start" />
-                )}
+                <Send aria-hidden data-icon="inline-start" />
                 Simpan &amp; Ajukan Ulang
               </Button>
             )}

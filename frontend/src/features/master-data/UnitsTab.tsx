@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage, getData, postData } from "@/lib/api"
 import { cn } from "@/lib/utils"
+import { formatCodeLabel } from "@/utils/format"
 import { TaxFieldsSection, TaxInfoSummary } from "./MasterDataFields"
 import { TAX_INHERIT_VALUE, type UnitRow } from "./types"
 
@@ -36,6 +37,11 @@ const unitTypeLabels: Record<string, string> = {
   FARM: "Farm / Peternakan",
   RPA: "RPA / Pemotongan",
   DISTRIBUTION: "Distribusi",
+}
+
+const seqResetPeriodLabels: Record<string, string> = {
+  MONTHLY: "Bulanan",
+  YEARLY: "Tahunan",
 }
 
 export function UnitsTab({ canWrite }: { canWrite: boolean }) {
@@ -110,7 +116,7 @@ export function UnitsTab({ canWrite }: { canWrite: boolean }) {
       accessorKey: "code",
       header: "Kode",
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-semibold">
+        <span className="tabular-nums text-xs font-semibold">
           {row.original.code}
         </span>
       ),
@@ -148,7 +154,8 @@ export function UnitsTab({ canWrite }: { canWrite: boolean }) {
       header: "Tipe Unit",
       cell: ({ row }) => (
         <Badge variant="secondary">
-          {unitTypeLabels[row.original.type] ?? row.original.type}
+          {unitTypeLabels[row.original.type] ??
+            formatCodeLabel(row.original.type)}
         </Badge>
       ),
     },
@@ -157,10 +164,12 @@ export function UnitsTab({ canWrite }: { canWrite: boolean }) {
       header: "Penomoran PO",
       cell: ({ row }) => (
         <div className="flex flex-col text-xs">
-          <span className="font-mono">{row.original.po_number_format}</span>
+          <span className="tabular-nums">{row.original.po_number_format}</span>
           <span className="text-muted-foreground">
-            Reset: {row.original.seq_reset_period} ·{" "}
-            {row.original.po_approval_steps} tahap persetujuan
+            Reset:{" "}
+            {seqResetPeriodLabels[row.original.seq_reset_period] ??
+              formatCodeLabel(row.original.seq_reset_period)}{" "}
+            · {row.original.po_approval_steps} tahap persetujuan
           </span>
         </div>
       ),
@@ -212,15 +221,18 @@ export function UnitsTab({ canWrite }: { canWrite: boolean }) {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
+          loading={query.isPending}
           label="Total entitas PT"
           value={summary.total.toLocaleString("id-ID")}
         />
         <MetricCard
+          loading={query.isPending}
           label="Entitas berstatus PKP"
           value={summary.pkp.toLocaleString("id-ID")}
           tone="success"
         />
         <MetricCard
+          loading={query.isPending}
           label="Unit bisnis aktif"
           value={summary.active.toLocaleString("id-ID")}
           tone="primary"

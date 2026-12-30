@@ -143,7 +143,7 @@ export function CustomersPage({
       accessorKey: "code",
       header: "Kode",
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-semibold">
+        <span className="tabular-nums text-xs font-semibold">
           {row.original.code || "-"}
         </span>
       ),
@@ -157,7 +157,7 @@ export function CustomersPage({
           : undefined
         const internal = isInternalCustomer(row.original)
         return (
-          <div className="flex flex-col gap-0.5">
+          <div className="flex max-w-52 flex-col gap-1 whitespace-normal">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{row.original.name}</span>
               {internal ? (
@@ -253,9 +253,10 @@ export function CustomersPage({
               <Button
                 variant="outline"
                 size="sm"
+                aria-label="Buka SO terbaru"
                 onClick={() => onOpenSalesOrder(stat.latestOrderId)}
               >
-                SO Terbaru <ArrowUpRight aria-hidden data-icon="inline-end" />
+                SO <ArrowUpRight aria-hidden data-icon="inline-end" />
               </Button>
             )}
           </div>
@@ -269,6 +270,7 @@ export function CustomersPage({
       <ErrorMessage error={query.error} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
+          loading={query.isPending}
           label="Total pelanggan"
           value={channelSummary.total.toLocaleString("id-ID")}
           active={typeFilter === "all" && pkpFilter === "all"}
@@ -278,6 +280,7 @@ export function CustomersPage({
           }}
         />
         <MetricCard
+          loading={query.isPending}
           label="Pembeli eksternal"
           value={channelSummary.external.toLocaleString("id-ID")}
           active={typeFilter === "external"}
@@ -286,6 +289,7 @@ export function CustomersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Internal (Antar-PT)"
           value={channelSummary.intercompany.toLocaleString("id-ID")}
           tone="primary"
@@ -297,6 +301,7 @@ export function CustomersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Berstatus PKP"
           value={channelSummary.pkp.toLocaleString("id-ID")}
           tone="success"
@@ -319,7 +324,7 @@ export function CustomersPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-56">
+              <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari pelanggan"

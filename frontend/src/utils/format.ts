@@ -52,6 +52,73 @@ export function today() {
   )
 }
 
+const UPPERCASE_ACRONYMS = new Set([
+  "AR",
+  "AP",
+  "PO",
+  "SO",
+  "DO",
+  "GR",
+  "PR",
+  "RT",
+  "RC",
+  "PT",
+  "PKP",
+  "PPN",
+  "DPP",
+  "DOC",
+  "OVK",
+  "RPA",
+  "SBB",
+  "SBL",
+  "SKU",
+  "SOP",
+  "COD",
+  "TOP",
+  "DP",
+  "QC",
+  "POC",
+  "GL",
+  "HPP",
+  "COGS",
+  "UUID",
+  "CSV",
+  "PDF",
+  "WA",
+  "WH",
+  "ID",
+  "BMU",
+  "BSSP",
+  "GSS",
+  "MMM",
+])
+
+function formatCodeWord(word: string): string {
+  if (!word) return ""
+  const upper = word.toUpperCase()
+  if (UPPERCASE_ACRONYMS.has(upper)) return upper
+  const acronymWithDigits = /^([A-Z]+)(\d+)$/.exec(upper)
+  if (acronymWithDigits && UPPERCASE_ACRONYMS.has(acronymWithDigits[1])) {
+    return upper
+  }
+  if (/^\d+$/.test(word)) return word
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+}
+
+export function formatCodeLabel(value: string | null | undefined): string {
+  if (typeof value !== "string") return ""
+  const trimmed = value.trim()
+  if (!trimmed) return ""
+  const hasUnderscore = trimmed.includes("_")
+  const isAllCapsCode = /^[A-Z0-9-]+$/.test(trimmed) && /[A-Z]/.test(trimmed)
+  if (!hasUnderscore && !isAllCapsCode) return trimmed
+  return trimmed
+    .split(/_+/)
+    .filter(Boolean)
+    .map((segment) => segment.split("-").map(formatCodeWord).join("-"))
+    .join(" ")
+}
+
 const unitLabels: Record<string, string> = {
   Sak: "Sak",
   Kg: "Kg",
@@ -62,7 +129,7 @@ const unitLabels: Record<string, string> = {
 }
 
 export function unitLabel(code: string) {
-  return unitLabels[code] ?? code
+  return unitLabels[code] ?? formatCodeLabel(code)
 }
 
 export const statusLabels: Record<string, string> = {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CustomerPurchaseOrderController;
+use App\Http\Controllers\DocumentPdfController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MonitoringController;
@@ -40,6 +41,7 @@ Route::middleware('web')->group(function (): void {
 
         Route::get('dashboard/ap-aging', [MonitoringController::class, 'aging']);
         Route::get('dashboard/ap-aging/export', [MonitoringController::class, 'exportAging']);
+        Route::get('dashboard/owner', [MonitoringController::class, 'owner']);
         Route::get('dashboard/summary', [MonitoringController::class, 'summary']);
         Route::get('dashboard/pending-approvals', [MonitoringController::class, 'pendingApprovals']);
 
@@ -82,6 +84,7 @@ Route::middleware('web')->group(function (): void {
         Route::middleware(BusinessUnitContext::class)->controller(InventoryController::class)->group(function (): void {
             Route::get('inventory/balances', 'balances');
             Route::get('inventory/movements', 'movements');
+            Route::get('inventory/analytics', 'analytics');
             Route::post('inventory/transfers', 'transfer');
             Route::get('closing/report', 'closing');
         });
@@ -92,6 +95,11 @@ Route::middleware('web')->group(function (): void {
             Route::post('/', 'store')->name('customer-po');
             Route::post('{id}/{action}', 'transition')->whereNumber('id')->whereIn('action', ['validate', 'reject', 'convert'])->name('customer-po-transition');
         });
+
+        Route::get('{kind}/{id}/pdf', DocumentPdfController::class)
+            ->middleware(BusinessUnitContext::class)
+            ->whereIn('kind', ['purchase-orders', 'sales-orders', 'invoices', 'sales-invoices'])
+            ->whereNumber('id')->name('document-pdf');
 
         Route::middleware(BusinessUnitContext::class)->controller(SalesController::class)->group(function (): void {
             foreach (['customers', 'sales_orders', 'shipments', 'sales_returns', 'sales_invoices', 'payment_receipts'] as $table) {

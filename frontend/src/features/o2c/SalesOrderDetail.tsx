@@ -1,5 +1,10 @@
-import { useMemo, useState } from "react"
-import documentLogo from "@/assets/bangkit-brand.svg"
+import {
+  DocumentPreview,
+  type PrintDocument,
+} from "@/components/DocumentPreview"
+import { useMemo, useState, useRef } from "react"
+import documentLogo from "@/assets/bangkit-erp-placeholder-logo.svg"
+import { BrandMark } from "@/components/layout/Brand"
 import { differenceInCalendarDays } from "date-fns"
 import {
   AlertTriangle,
@@ -43,13 +48,7 @@ import { VatBadge } from "@/components/layout/VatBadge"
 import { useMasterData } from "@/features/master-data/queries"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import {
-  parseIsoDate,
-  rupiah,
-  tanggal,
-  today,
-  unitLabel,
-} from "@/utils/format"
+import { parseIsoDate, rupiah, tanggal, today, unitLabel } from "@/utils/format"
 import { POULTRY_EXEMPT_SKU_NOTE } from "@/utils/vat"
 import {
   CreateDeliveryDialog,
@@ -104,7 +103,7 @@ function O2cLifecycleBar({ status }: { status: SalesOrderStatus }) {
   return (
     <ol
       aria-label="Tahapan Order to Cash"
-      className="grid grid-cols-2 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-4 sm:grid-cols-4"
+      className="grid grid-cols-2 gap-2 border-b border-hairline bg-elevated/60 px-(--card-padding) py-4 sm:grid-cols-4"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < mappedIndex || status === "PAID"
@@ -174,6 +173,10 @@ export function SalesOrderDetail({
     order.customer_purchase_order_id != null && !customerPo
   )
   const resolvedCustomerPo = customerPo ?? customerPoQuery.data?.data
+  const printDialog = useRef<HTMLDialogElement>(null)
+  const [invoiceDocument, setInvoiceDocument] = useState<PrintDocument | null>(
+    null
+  )
   const [deliverOpen, setDeliverOpen] = useState(false)
   const [returnOpen, setReturnOpen] = useState(false)
   const [invoiceOpen, setInvoiceOpen] = useState(false)
@@ -213,6 +216,30 @@ export function SalesOrderDetail({
         )
       : 0
 
+  const printOrder: PrintDocument = {
+    pdfPath: `/sales-orders/${order.id}/pdf`,
+    title: "Sales Order",
+    number: order.number,
+    issuer: unitInfo?.name,
+    logo: documentLogo,
+    details: [
+      ["Tanggal", tanggal(order.date)],
+      ["Pelanggan", customerName],
+      ["Status", status],
+    ],
+    rows: (order.items ?? []).map((line) => [
+      itemById.get(line.item_id)?.name ?? "Item #" + line.item_id,
+      line.qty + " " + unitLabel(line.uom),
+      rupiah(line.unit_price),
+      rupiah(line.subtotal),
+    ]),
+    totals: [
+      ["Subtotal", rupiah(centsToDecimal(subtotalCents))],
+      ["Pajak", rupiah(order.tax_amount)],
+      ["Total", rupiah(order.total_amount)],
+    ],
+  }
+
   const canDeliver = canSales && !shipment
   const canReturn = canSales && Boolean(shipment) && !salesReturn && !invoice
   const canIssueInvoice =
@@ -222,6 +249,12 @@ export function SalesOrderDetail({
 
   return (
     <div className="flex flex-col gap-6">
+      <DocumentPreview
+        unit={unit}
+        data={invoiceDocument ?? printOrder}
+        dialogRef={printDialog}
+        onClose={() => setInvoiceDocument(null)}
+      />
       {salesReturn && (
         <Alert variant="destructive">
           <AlertTriangle aria-hidden />
@@ -238,11 +271,7 @@ export function SalesOrderDetail({
       <Card className="print:overflow-visible">
         <CardHeader>
           <div className="flex items-start gap-3">
-            <img
-              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-2 print:size-14 print:border-0 print:p-0"
-              src={documentLogo}
-              alt={unitInfo?.name ?? "Bangkit ERP"}
-            />
+            <BrandMark className="size-10 shrink-0 print:size-12" />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 Sales Order
@@ -251,11 +280,7 @@ export function SalesOrderDetail({
                 <CardTitle className="text-lg">
                   {unitInfo ? unitInfo.name : order.number}
                 </CardTitle>
-                {unitInfo && (
-                  <Badge variant="secondary">
-                    {unitInfo.code}
-                  </Badge>
-                )}
+                {unitInfo && <Badge variant="secondary">{unitInfo.code}</Badge>}
               </div>
               <CardDescription className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-foreground">
@@ -294,12 +319,12 @@ export function SalesOrderDetail({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => window.print()}
+                    onClick={() => printDialog.current?.showModal()}
                   />
                 }
               >
                 <Printer aria-hidden data-icon="inline-start" />
-                Cetak PDF
+                Pratinjau PDF
               </TooltipTrigger>
               <TooltipContent>
                 Cetak ringkasan Sales Order dengan kop PT
@@ -339,7 +364,7 @@ export function SalesOrderDetail({
         <O2cLifecycleBar status={status} />
 
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm sm:col-span-2">
+          <div className="surface-inset flex flex-col gap-1.5 p-4 text-sm sm:col-span-2">
             <p className="text-xs font-medium text-muted-foreground">
               Pelanggan &amp; referensi PO
             </p>
@@ -369,7 +394,7 @@ export function SalesOrderDetail({
               )}
             </div>
           </div>
-          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
               Pengiriman &amp; invoice
             </p>
@@ -394,7 +419,7 @@ export function SalesOrderDetail({
               </div>
             </dl>
           </div>
-          <div className="flex flex-col justify-between gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
+          <div className="surface-inset flex flex-col justify-between gap-1 p-4 text-sm tabular-nums">
             <p className="text-xs font-medium text-muted-foreground">
               Status piutang
             </p>
@@ -423,8 +448,12 @@ export function SalesOrderDetail({
                 <TableHead>Jumlah</TableHead>
                 {hasLineVat && <TableHead>Kode PPN</TableHead>}
                 <TableHead className="text-right">Harga Satuan</TableHead>
-                {hasLineVat && <TableHead className="text-right">DPP</TableHead>}
-                {hasLineVat && <TableHead className="text-right">PPN</TableHead>}
+                {hasLineVat && (
+                  <TableHead className="text-right">DPP</TableHead>
+                )}
+                {hasLineVat && (
+                  <TableHead className="text-right">PPN</TableHead>
+                )}
                 <TableHead className="text-right">Subtotal</TableHead>
               </TableRow>
             </TableHeader>
@@ -467,7 +496,8 @@ export function SalesOrderDetail({
                     )}
                     {hasLineVat && (
                       <TableCell className="text-right tabular-nums">
-                        {line.tax_amount !== null && line.tax_amount !== undefined
+                        {line.tax_amount !== null &&
+                        line.tax_amount !== undefined
                           ? rupiah(line.tax_amount)
                           : "-"}
                       </TableCell>
@@ -481,7 +511,7 @@ export function SalesOrderDetail({
             </TableBody>
           </Table>
           {hasExemptLine && (
-            <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-3 text-xs text-muted-foreground">
+            <p className="border-t border-hairline bg-elevated/60 px-(--card-padding) py-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Catatan verifikasi SKU:
               </span>{" "}
@@ -514,7 +544,7 @@ export function SalesOrderDetail({
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Total SO</dt>
-              <dd className="text-lg font-semibold tracking-tight text-primary">
+              <dd className="font-heading text-lg leading-6 font-semibold tracking-tight text-primary tabular-nums">
                 {rupiah(order.total_amount)}
               </dd>
             </div>
@@ -547,7 +577,7 @@ export function SalesOrderDetail({
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {!shipment ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/25 p-4">
+                <div className="surface-inset flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="flex flex-col gap-0.5 text-sm">
                     <p className="font-medium">Belum ada pengiriman tercatat</p>
                     <p className="text-xs text-muted-foreground">
@@ -563,7 +593,7 @@ export function SalesOrderDetail({
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+                <div className="surface-subcard flex flex-col gap-3 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{shipment.number}</span>
@@ -601,10 +631,9 @@ export function SalesOrderDetail({
                   </div>
 
                   {salesReturn && (
-                    <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                    <div className="rounded-lg border-0 bg-destructive-surface p-3 text-sm ring-1 ring-destructive-border ring-inset">
                       <p className="font-semibold text-destructive-ink">
-                        Retur {salesReturn.number} ·{" "}
-                        {tanggal(salesReturn.date)}
+                        Retur {salesReturn.number} · {tanggal(salesReturn.date)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         Alasan: {salesReturn.reason}
@@ -638,7 +667,7 @@ export function SalesOrderDetail({
                   invoice AR.
                 </p>
               ) : !invoice ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/25 p-4">
+                <div className="surface-inset flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="flex flex-col gap-0.5 text-sm">
                     <p className="font-medium">Siap ditagihkan</p>
                     <p className="text-xs text-muted-foreground">
@@ -658,6 +687,47 @@ export function SalesOrderDetail({
                   <CardHeader>
                     <div className="flex flex-col gap-1">
                       <CardTitle>{invoice.number}</CardTitle>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setInvoiceDocument({
+                            pdfPath: `/sales-invoices/${invoice.id}/pdf`,
+                            title: "Invoice Penjualan",
+                            number: invoice.number,
+                            issuer: unitInfo?.name,
+                            logo: documentLogo,
+                            details: [
+                              ["Pelanggan", customerName],
+                              ["SO", order.number],
+                              ["Tanggal", tanggal(invoice.date)],
+                              ["Jatuh tempo", tanggal(invoice.due_date)],
+                            ],
+                            columns: ["Barang", "Kode pajak", "DPP", "PPN"],
+                            rows: invoice.tax_lines?.length
+                              ? invoice.tax_lines.map((line) => [
+                                  itemById.get(line.item_id)?.name ??
+                                    "Item #" + line.item_id,
+                                  line.tax_code ?? "-",
+                                  rupiah(line.dpp),
+                                  rupiah(line.tax_amount),
+                                ])
+                              : undefined,
+                            notes: invoice.tax_invoice_number
+                              ? "Nomor faktur pajak: " +
+                                invoice.tax_invoice_number
+                              : undefined,
+                            totals: [
+                              ["Total invoice", rupiah(invoice.total_amount)],
+                              ["Dibayar", rupiah(invoice.paid_amount)],
+                              ["Sisa", rupiah(centsToDecimal(remainingCents))],
+                            ],
+                          })
+                          printDialog.current?.showModal()
+                        }}
+                      >
+                        Pratinjau invoice
+                      </Button>
                       <CardDescription className="flex flex-wrap items-center gap-2">
                         <span>Terbit {tanggal(invoice.date)}</span>
                         <DueDateBadge
@@ -698,7 +768,7 @@ export function SalesOrderDetail({
                     {(invoice.dpp !== null && invoice.dpp !== undefined) ||
                     (invoice.tax_amount !== null &&
                       invoice.tax_amount !== undefined) ? (
-                      <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/20 px-4 py-3 text-xs tabular-nums sm:grid-cols-3">
+                      <dl className="surface-inset grid grid-cols-2 gap-3 px-4 py-3 text-xs tabular-nums sm:grid-cols-3">
                         <div>
                           <dt className="text-muted-foreground">DPP</dt>
                           <dd className="font-semibold text-foreground">
@@ -706,7 +776,9 @@ export function SalesOrderDetail({
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-muted-foreground">PPN Keluaran</dt>
+                          <dt className="text-muted-foreground">
+                            PPN Keluaran
+                          </dt>
                           <dd className="font-semibold text-foreground">
                             {rupiah(invoice.tax_amount)}
                           </dd>
@@ -734,7 +806,7 @@ export function SalesOrderDetail({
                             return (
                               <div
                                 key={`${taxLine.item_id}-${idx}`}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/75 bg-muted/15 px-3 py-1.5 text-xs"
+                                className="surface-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
                               >
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-medium">
@@ -749,7 +821,7 @@ export function SalesOrderDetail({
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-3 tabular-nums text-muted-foreground">
+                                <div className="flex items-center gap-3 text-muted-foreground tabular-nums">
                                   <span>DPP {rupiah(taxLine.dpp)}</span>
                                   <span className="font-medium text-foreground">
                                     PPN {rupiah(taxLine.tax_amount)}
@@ -806,7 +878,7 @@ export function SalesOrderDetail({
                         receipts.map((receipt) => (
                           <div
                             key={receipt.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2 text-sm"
+                            className="surface-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-semibold">

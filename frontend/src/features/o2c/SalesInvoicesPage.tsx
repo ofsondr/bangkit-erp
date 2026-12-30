@@ -110,15 +110,12 @@ export function SalesInvoicesPage({
       if (!term) return true
       const shipment = lookups.shipmentById.get(invoice.shipment_id)
       const order = lookups.orderForInvoice(invoice)
-      const customer = order
-        ? lookups.customerName(order.customer_id).toLowerCase()
-        : ""
       return (
         (invoice.number ?? "").toLowerCase().includes(term) ||
         (invoice.tax_invoice_number ?? "").toLowerCase().includes(term) ||
         (shipment?.number ?? "").toLowerCase().includes(term) ||
         (order?.number ?? "").toLowerCase().includes(term) ||
-        customer.includes(term)
+        (order ? lookups.customerMatches(order.customer_id, term) : false)
       )
     })
   }, [query.data, search, statusFilter, lookups])
@@ -147,12 +144,16 @@ export function SalesInvoicesPage({
         const shipment = lookups.shipmentById.get(row.original.shipment_id)
         const order = lookups.orderForInvoice(row.original)
         return (
-          <div className="flex flex-col">
-            <span className="font-semibold">{row.original.number}</span>
-            <span className="text-xs text-muted-foreground">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold tabular-nums">{row.original.number}</span>
+            <span className="text-xs leading-4 text-muted-foreground tabular-nums">
               {shipment?.number ?? `DO #${row.original.shipment_id}`}
-              {order ? ` · ${order.number}` : ""}
             </span>
+            {order && (
+              <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+                {order.number}
+              </span>
+            )}
           </div>
         )
       },
@@ -162,7 +163,11 @@ export function SalesInvoicesPage({
       header: "Pelanggan",
       cell: ({ row }) => {
         const order = lookups.orderForInvoice(row.original)
-        return order ? lookups.customerName(order.customer_id) : "-"
+        return (
+          <span className="block max-w-44 whitespace-normal">
+            {order ? lookups.customerName(order.customer_id) : "-"}
+          </span>
+        )
       },
     },
     {
@@ -172,15 +177,22 @@ export function SalesInvoicesPage({
         const inv = row.original
         const hasTax = inv.tax_amount !== null && inv.tax_amount !== undefined
         return (
-          <div className="flex flex-col text-xs tabular-nums">
+          <div className="flex flex-col gap-0.5 text-xs leading-4 tabular-nums">
             <span className="font-medium text-foreground">
               {inv.tax_invoice_number ?? "Belum ada Faktur Pajak"}
             </span>
-            <span className="text-muted-foreground">
-              {hasTax
-                ? `DPP ${rupiah(inv.dpp)} · PPN ${rupiah(inv.tax_amount)}`
-                : "Transaksi tanpa klasifikasi PPN"}
-            </span>
+            {hasTax ? (
+              <>
+                <span className="text-muted-foreground">
+                  DPP {rupiah(inv.dpp)}
+                </span>
+                <span className="text-muted-foreground">
+                  PPN {rupiah(inv.tax_amount)}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">Tanpa klasifikasi PPN</span>
+            )}
           </div>
         )
       },
@@ -239,10 +251,11 @@ export function SalesInvoicesPage({
               <Button
                 size="sm"
                 variant="outline"
+                aria-label="Catat Pembayaran"
                 onClick={() => setReceiptTarget(row.original)}
               >
                 <Wallet aria-hidden data-icon="inline-start" />
-                Catat Pembayaran
+                Bayar
               </Button>
             )}
             {order && (
@@ -265,17 +278,20 @@ export function SalesInvoicesPage({
       <ErrorMessage error={query.error} />
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
+          loading={query.isPending}
           label="Total ditagihkan"
           value={rupiah(centsToDecimal(summary.invoiced))}
           size="compact"
         />
         <MetricCard
+          loading={query.isPending}
           label="Tertagih"
           value={rupiah(centsToDecimal(summary.collected))}
           tone="success"
           size="compact"
         />
         <MetricCard
+          loading={query.isPending}
           label="Sisa tagihan"
           value={rupiah(centsToDecimal(summary.outstanding))}
           tone="primary"
@@ -295,7 +311,7 @@ export function SalesInvoicesPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-56">
+              <InputGroup className="w-64">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari invoice AR, DO, SO, atau pelanggan"

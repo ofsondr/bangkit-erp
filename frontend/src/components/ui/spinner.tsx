@@ -1,21 +1,39 @@
-import { cn } from "cn"
-import { Loader } from "@/components/icons"
+import { cva, type VariantProps } from "class-variance-authority"
+import SmoothSpinner, {
+  type SpinnerProps,
+} from "@/components/smoothui/spinner"
+
+const spinnerVariants = cva("shrink-0 text-current", {
+  variants: {
+    size: {
+      xs: "size-3",
+      sm: "size-3.5",
+      default: "size-4",
+      lg: "size-5",
+    },
+  },
+  defaultVariants: {
+    size: "default",
+  },
+})
 
 function Spinner({
   className,
-  children: _children,
+  size = "default",
+  label = "Memuat",
   ...props
-}: React.ComponentProps<typeof Loader>) {
-  void _children
+}: Omit<SpinnerProps, "size"> &
+  VariantProps<typeof spinnerVariants> & {
+    label?: string
+  }) {
   return (
-    <Loader
-      data-slot="spinner"
-      role="status"
-      aria-label="Memuat"
-      className={cn("size-4 animate-spin", className)}
+    <SmoothSpinner
+      className={className}
+      label={label}
+      size={size ?? "default"}
       {...props}
     />
   )
 }
 
-export { Spinner }
+export { Spinner, spinnerVariants }

@@ -36,7 +36,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { errorMessage, getData, postData, putData } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { itemCategoryLabels } from "@/utils/format"
+import { formatCodeLabel, itemCategoryLabels } from "@/utils/format"
 import {
   defaultItemTaxCode,
   needsSkuVerificationNote,
@@ -148,7 +148,7 @@ export function ItemsTab() {
       accessorKey: "sku",
       header: "SKU",
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-semibold">
+        <span className="tabular-nums text-xs font-semibold">
           {row.original.sku}
         </span>
       ),
@@ -163,7 +163,8 @@ export function ItemsTab() {
       header: "Kategori",
       cell: ({ row }) => (
         <Badge variant="secondary">
-          {itemCategoryLabels[row.original.category] ?? row.original.category}
+          {itemCategoryLabels[row.original.category] ??
+            formatCodeLabel(row.original.category)}
         </Badge>
       ),
     },
@@ -242,12 +243,14 @@ export function ItemsTab() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
+          loading={query.isPending}
           label="Total item"
           value={summary.total.toLocaleString("id-ID")}
           active={vatFilter === "all"}
           onClick={() => setVatFilter("all")}
         />
         <MetricCard
+          loading={query.isPending}
           label="Kena PPN (11% / 12%)"
           value={summary.taxable.toLocaleString("id-ID")}
           tone="primary"
@@ -257,6 +260,7 @@ export function ItemsTab() {
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="PPN Dibebaskan (0%)"
           value={summary.exempt.toLocaleString("id-ID")}
           tone="success"
@@ -266,6 +270,7 @@ export function ItemsTab() {
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Item aktif"
           value={summary.active.toLocaleString("id-ID")}
         />
@@ -282,7 +287,7 @@ export function ItemsTab() {
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-52">
+              <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari SKU atau nama item"
@@ -302,7 +307,7 @@ export function ItemsTab() {
                   { value: "all", label: "Semua kategori" },
                   ...categories.map((cat) => ({
                     value: cat,
-                    label: itemCategoryLabels[cat] ?? cat,
+                    label: itemCategoryLabels[cat] ?? formatCodeLabel(cat),
                   })),
                 ]}
                 onChange={(v) => setCategoryFilter(v || "all")}
@@ -401,7 +406,7 @@ export function ItemsTab() {
               }
             />
           )}
-          <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-3 text-xs text-muted-foreground">
+          <p className="border-t border-hairline bg-elevated/60 px-(--card-padding) py-3 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">
               Catatan verifikasi SKU:
             </span>{" "}
@@ -433,7 +438,7 @@ export function ItemsTab() {
                   <Input
                     required
                     maxLength={50}
-                    className="font-mono"
+                    className="tabular-nums"
                     placeholder="cth. FEED-BR1"
                     value={form.sku}
                     onChange={(e) => setForm({ ...form, sku: e.target.value })}
@@ -468,12 +473,12 @@ export function ItemsTab() {
                   value={form.category}
                   options={categories.map((cat) => ({
                     value: cat,
-                    label: itemCategoryLabels[cat] ?? cat,
+                    label: itemCategoryLabels[cat] ?? formatCodeLabel(cat),
                   }))}
                   onChange={(value) => setForm({ ...form, category: value })}
                 />
               </Field>
-              <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-4">
+              <div className="surface-inset flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Klasifikasi PPN Item

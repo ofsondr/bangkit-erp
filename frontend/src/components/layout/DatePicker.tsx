@@ -55,8 +55,8 @@ export function DatePicker({
             aria-invalid={invalid}
             onBlur={onBlur}
             className={cn(
-              "w-full justify-start rounded-lg border-input bg-card px-3 font-normal hover:border-foreground/25 hover:bg-card dark:bg-input/25 dark:hover:bg-input/40",
-              !selected && "text-muted-foreground"
+              "w-full justify-start rounded-lg bg-control px-3 font-normal ring-1 ring-line-control ring-inset shadow-(--shadow-edge) hover:bg-control hover:ring-line-control-hover",
+              !selected && "text-ink-placeholder"
             )}
           />
         }
@@ -80,7 +80,7 @@ export function DatePicker({
           }}
         />
         {clearable && selected && (
-          <div className="border-t p-2">
+          <div className="border-t border-hairline p-2">
             <Button
               type="button"
               variant="ghost"

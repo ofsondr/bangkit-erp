@@ -258,4 +258,130 @@ export function useInventoryItemLookup(unit: number, enabled = true) {
   }
 }
 
+
+export type InventoryUomOption = {
+  uom: string
+  balance_rows: number
+  total_balance: number
+  positive_balance: number
+}
+
+export type InventoryAnalyticsSummary = {
+  total_locations: number
+  total_items: number
+  balance_rows: number
+  positive_rows: number
+  zero_rows: number
+  negative_rows: number
+  movements_count: number
+  total_in: number
+  total_out: number
+  net_change: number
+  period_days: number
+  granularity: "day" | "week"
+  since: string | null
+  as_of: string
+  active_uom: string | null
+  available_uoms: InventoryUomOption[]
+}
+
+export type InventoryItemStockPoint = {
+  item_id: number
+  sku: string
+  item_name: string
+  category: string
+  uom: string
+  balance: number
+  locations_count: number
+  negative_locations: number
+}
+
+export type InventoryWarehouseStockPoint = {
+  location_key: string
+  site: string
+  warehouse: string
+  label: string
+  total_balance: number
+  positive_balance: number
+  item_count: number
+  row_count: number
+  positive_rows: number
+  negative_rows: number
+}
+
+export type InventoryMovementTrendPoint = {
+  date: string
+  inbound: number
+  outbound: number
+  net: number
+  cumulative: number
+  po_receipt: number
+  so_delivery: number
+  so_return: number
+  transfer_in: number
+  transfer_out: number
+}
+
+export type InventoryMovementKindPoint = {
+  kind: StockMovementKind
+  count: number
+  total_qty: number
+}
+
+export type InventorySankeyNode = {
+  name: string
+  category?: string
+  color?: "chart-1" | "chart-2" | "chart-3" | "chart-4" | "chart-5" | "chart-6" | "positive" | "negative"
+}
+
+export type InventorySankeyLink = {
+  source: string
+  target: string
+  value: number
+}
+
+export type InventoryNegativeItem = {
+  site: string
+  warehouse: string
+  item_id: number
+  sku: string
+  item_name: string
+  uom: string
+  balance: number
+}
+
+export type InventoryAnalyticsResponse = {
+  summary: InventoryAnalyticsSummary
+  stock_by_item: InventoryItemStockPoint[]
+  stock_by_warehouse: InventoryWarehouseStockPoint[]
+  movement_trend: InventoryMovementTrendPoint[]
+  movement_by_kind: InventoryMovementKindPoint[]
+  flow_sankey: {
+    nodes: InventorySankeyNode[]
+    links: InventorySankeyLink[]
+  }
+  negative_items: InventoryNegativeItem[]
+}
+
+export function useInventoryAnalytics(
+  unit: number,
+  days = 90,
+  uom = "all",
+  enabled = true
+) {
+  return useQuery({
+    queryKey: ["unit", unit, "inventory", "analytics", days, uom],
+    queryFn: ({ signal }) =>
+      getData<InventoryAnalyticsResponse>(
+        "/inventory/analytics",
+        signal,
+        {
+          days,
+          uom: uom && uom !== "all" ? uom : undefined,
+        },
+        unit
+      ),
+    enabled,
+  })
+}
 export { paginatedItems, paginatedMeta }

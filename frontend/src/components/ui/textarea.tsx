@@ -6,7 +6,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "flex field-sizing-content min-h-20 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:bg-input/25 dark:disabled:bg-muted/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+        "flex field-sizing-content min-h-20 w-full rounded-lg border-0 bg-control px-3 py-2 text-sm leading-5 text-foreground ring-1 ring-line-control ring-inset shadow-(--shadow-edge) transition-[background-color,box-shadow,color] duration-150 outline-none placeholder:text-ink-placeholder hover:ring-line-control-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:shadow-[0_0_0_3px_color-mix(in_oklch,var(--ring)_16%,transparent)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-recessed disabled:text-ink-inactive disabled:ring-hairline disabled:shadow-none aria-invalid:ring-destructive aria-invalid:focus-visible:ring-destructive aria-invalid:focus-visible:shadow-[0_0_0_3px_color-mix(in_oklch,var(--destructive)_18%,transparent)]",
         className
       )}
       {...props}

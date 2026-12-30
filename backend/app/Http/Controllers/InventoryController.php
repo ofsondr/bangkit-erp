@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class InventoryController extends Controller
 {
@@ -20,6 +22,353 @@ class InventoryController extends Controller
     {
         return DB::table('stock_movements')->where('business_unit_id', $request->attributes->get('businessUnit')->id)
             ->orderByDesc('movement_date')->orderBy('kind')->orderByDesc('line_id')->paginate(100);
+    }
+
+    public function analytics(Request $request): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $filters = $request->validate([
+            'days' => ['nullable', 'integer', Rule::in([0, 30, 60, 90, 180, 365])],
+            'uom' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $days = array_key_exists('days', $filters) ? (int) $filters['days'] : 90;
+        $requestedUom = isset($filters['uom']) && trim($filters['uom']) !== '' && strtolower(trim($filters['uom'])) !== 'all'
+            ? trim($filters['uom'])
+            : null;
+
+        $today = CarbonImmutable::today(config('app.timezone'));
+        $since = $days > 0 ? $today->subDays($days - 1)->toDateString() : null;
+
+        $allBalances = DB::table('stock_movements')
+            ->join('items', 'items.id', '=', 'stock_movements.item_id')
+            ->where('stock_movements.business_unit_id', $unit->id)
+            ->select(
+                'stock_movements.site',
+                'stock_movements.warehouse',
+                'stock_movements.item_id',
+                'stock_movements.uom',
+                'items.sku',
+                'items.name as item_name',
+                'items.category'
+            )
+            ->selectRaw('SUM(stock_movements.qty) AS balance')
+            ->groupBy(
+                'stock_movements.site',
+                'stock_movements.warehouse',
+                'stock_movements.item_id',
+                'stock_movements.uom',
+                'items.sku',
+                'items.name',
+                'items.category'
+            )
+            ->get();
+
+        $uomBuckets = [];
+        foreach ($allBalances as $row) {
+            $u = (string) $row->uom;
+            if (! isset($uomBuckets[$u])) {
+                $uomBuckets[$u] = ['uom' => $u, 'balance_rows' => 0, 'total_balance' => 0.0, 'positive_balance' => 0.0];
+            }
+            $bal = (float) $row->balance;
+            $uomBuckets[$u]['balance_rows']++;
+            $uomBuckets[$u]['total_balance'] = round($uomBuckets[$u]['total_balance'] + $bal, 2);
+            if ($bal > 0) {
+                $uomBuckets[$u]['positive_balance'] = round($uomBuckets[$u]['positive_balance'] + $bal, 2);
+            }
+        }
+        usort($uomBuckets, fn (array $a, array $b) => $b['balance_rows'] <=> $a['balance_rows'] ?: strcmp($a['uom'], $b['uom']));
+
+        $filteredBalances = $requestedUom !== null
+            ? $allBalances->filter(fn (object $r) => (string) $r->uom === $requestedUom)->values()
+            : $allBalances;
+
+        $locationsSet = [];
+        $itemsSet = [];
+        $positiveRows = 0;
+        $zeroRows = 0;
+        $negativeRows = 0;
+        $itemAgg = [];
+        $warehouseAgg = [];
+        $negativeItems = [];
+
+        foreach ($filteredBalances as $row) {
+            $bal = round((float) $row->balance, 2);
+            $locKey = "{$row->site}/{$row->warehouse}";
+            $locationsSet[$locKey] = true;
+            $itemsSet[(int) $row->item_id] = true;
+
+            if ($bal > 0) {
+                $positiveRows++;
+            } elseif ($bal < 0) {
+                $negativeRows++;
+                $negativeItems[] = [
+                    'site' => (string) $row->site,
+                    'warehouse' => (string) $row->warehouse,
+                    'item_id' => (int) $row->item_id,
+                    'sku' => (string) $row->sku,
+                    'item_name' => (string) $row->item_name,
+                    'uom' => (string) $row->uom,
+                    'balance' => $bal,
+                ];
+            } else {
+                $zeroRows++;
+            }
+
+            $itemKey = "{$row->item_id}::{$row->uom}";
+            if (! isset($itemAgg[$itemKey])) {
+                $itemAgg[$itemKey] = [
+                    'item_id' => (int) $row->item_id,
+                    'sku' => (string) $row->sku,
+                    'item_name' => (string) $row->item_name,
+                    'category' => (string) ($row->category ?? ''),
+                    'uom' => (string) $row->uom,
+                    'balance' => 0.0,
+                    'locations_count' => 0,
+                    'negative_locations' => 0,
+                ];
+            }
+            $itemAgg[$itemKey]['balance'] = round($itemAgg[$itemKey]['balance'] + $bal, 2);
+            $itemAgg[$itemKey]['locations_count']++;
+            if ($bal < 0) {
+                $itemAgg[$itemKey]['negative_locations']++;
+            }
+
+            if (! isset($warehouseAgg[$locKey])) {
+                $warehouseAgg[$locKey] = [
+                    'location_key' => $locKey,
+                    'site' => (string) $row->site,
+                    'warehouse' => (string) $row->warehouse,
+                    'label' => self::formatLocationLabel((string) $row->site, (string) $row->warehouse),
+                    'total_balance' => 0.0,
+                    'positive_balance' => 0.0,
+                    'item_ids' => [],
+                    'row_count' => 0,
+                    'positive_rows' => 0,
+                    'negative_rows' => 0,
+                ];
+            }
+            $warehouseAgg[$locKey]['total_balance'] = round($warehouseAgg[$locKey]['total_balance'] + $bal, 2);
+            if ($bal > 0) {
+                $warehouseAgg[$locKey]['positive_balance'] = round($warehouseAgg[$locKey]['positive_balance'] + $bal, 2);
+                $warehouseAgg[$locKey]['positive_rows']++;
+            } elseif ($bal < 0) {
+                $warehouseAgg[$locKey]['negative_rows']++;
+            }
+            $warehouseAgg[$locKey]['item_ids'][(int) $row->item_id] = true;
+            $warehouseAgg[$locKey]['row_count']++;
+        }
+
+        $stockByItem = array_values($itemAgg);
+        usort($stockByItem, fn (array $a, array $b) => abs($b['balance']) <=> abs($a['balance']));
+        $stockByItem = array_slice($stockByItem, 0, 12);
+
+        $stockByWarehouse = array_map(function (array $wh): array {
+            $wh['item_count'] = count($wh['item_ids']);
+            unset($wh['item_ids']);
+
+            return $wh;
+        }, array_values($warehouseAgg));
+        usort($stockByWarehouse, fn (array $a, array $b) => $b['positive_balance'] <=> $a['positive_balance']);
+
+        $movementsQuery = DB::table('stock_movements')
+            ->where('business_unit_id', $unit->id)
+            ->when($requestedUom !== null, fn ($q) => $q->where('uom', $requestedUom))
+            ->when($since !== null, fn ($q) => $q->where('movement_date', '>=', $since))
+            ->orderBy('movement_date')
+            ->orderBy('document_id')
+            ->orderBy('line_id');
+
+        $movements = $movementsQuery->get();
+
+        $openingBalance = 0.0;
+        if ($since !== null) {
+            $openingBalance = round((float) DB::table('stock_movements')
+                ->where('business_unit_id', $unit->id)
+                ->when($requestedUom !== null, fn ($q) => $q->where('uom', $requestedUom))
+                ->where('movement_date', '<', $since)
+                ->sum('qty'), 2);
+        }
+
+        $totalIn = 0.0;
+        $totalOut = 0.0;
+        $distinctDates = [];
+        foreach ($movements as $m) {
+            $distinctDates[(string) $m->movement_date] = true;
+        }
+        $useWeekly = count($distinctDates) > 35;
+
+        $trendMap = [];
+        $kindMap = [];
+        $sourceToWarehouse = [];
+        $warehouseToDest = [];
+        $warehouseInbound = [];
+        $warehouseOutbound = [];
+
+        $sourceLabel = [
+            'PO_RECEIPT' => 'Penerimaan PO',
+            'SO_RETURN' => 'Retur SO',
+            'TRANSFER_IN' => 'Transfer Masuk',
+        ];
+        $destLabel = [
+            'SO_DELIVERY' => 'Pengiriman SO',
+            'TRANSFER_OUT' => 'Transfer Keluar',
+        ];
+
+        foreach ($movements as $m) {
+            $qty = round((float) $m->qty, 2);
+            $absQty = abs($qty);
+            $kind = (string) $m->kind;
+            $rawDate = (string) $m->movement_date;
+            $bucketDate = $useWeekly
+                ? CarbonImmutable::parse($rawDate)->startOfWeek()->toDateString()
+                : $rawDate;
+
+            if (! isset($trendMap[$bucketDate])) {
+                $trendMap[$bucketDate] = [
+                    'date' => $bucketDate,
+                    'inbound' => 0.0,
+                    'outbound' => 0.0,
+                    'net' => 0.0,
+                    'cumulative' => 0.0,
+                    'po_receipt' => 0.0,
+                    'so_delivery' => 0.0,
+                    'so_return' => 0.0,
+                    'transfer_in' => 0.0,
+                    'transfer_out' => 0.0,
+                ];
+            }
+
+            if ($qty >= 0) {
+                $totalIn = round($totalIn + $qty, 2);
+                $trendMap[$bucketDate]['inbound'] = round($trendMap[$bucketDate]['inbound'] + $qty, 2);
+            } else {
+                $totalOut = round($totalOut + $absQty, 2);
+                $trendMap[$bucketDate]['outbound'] = round($trendMap[$bucketDate]['outbound'] + $absQty, 2);
+            }
+            $trendMap[$bucketDate]['net'] = round($trendMap[$bucketDate]['net'] + $qty, 2);
+
+            $kindField = strtolower($kind);
+            if (array_key_exists($kindField, $trendMap[$bucketDate])) {
+                $trendMap[$bucketDate][$kindField] = round($trendMap[$bucketDate][$kindField] + $absQty, 2);
+            }
+
+            if (! isset($kindMap[$kind])) {
+                $kindMap[$kind] = ['kind' => $kind, 'count' => 0, 'total_qty' => 0.0];
+            }
+            $kindMap[$kind]['count']++;
+            $kindMap[$kind]['total_qty'] = round($kindMap[$kind]['total_qty'] + $absQty, 2);
+
+            $whNode = 'Gudang: '.self::formatLocationLabel((string) $m->site, (string) $m->warehouse);
+            if ($qty > 0 && isset($sourceLabel[$kind])) {
+                $src = $sourceLabel[$kind];
+                $linkKey = "{$src}=>{$whNode}";
+                $sourceToWarehouse[$linkKey] = ($sourceToWarehouse[$linkKey] ?? 0.0) + $qty;
+                $warehouseInbound[$whNode] = ($warehouseInbound[$whNode] ?? 0.0) + $qty;
+            } elseif ($qty < 0 && isset($destLabel[$kind])) {
+                $dst = $destLabel[$kind];
+                $linkKey = "{$whNode}=>{$dst}";
+                $warehouseToDest[$linkKey] = ($warehouseToDest[$linkKey] ?? 0.0) + $absQty;
+                $warehouseOutbound[$whNode] = ($warehouseOutbound[$whNode] ?? 0.0) + $absQty;
+            }
+        }
+
+        ksort($trendMap);
+        $running = $openingBalance;
+        $movementTrend = [];
+        foreach ($trendMap as $point) {
+            $running = round($running + $point['net'], 2);
+            $point['cumulative'] = $running;
+            $movementTrend[] = $point;
+        }
+
+        $movementByKind = array_values($kindMap);
+        usort($movementByKind, fn (array $a, array $b) => $b['total_qty'] <=> $a['total_qty']);
+
+        // Build guaranteed acyclic 3-column Sankey: Sources -> Warehouses -> Destinations/Remaining
+        $sankeyNodesMap = [];
+        $sankeyLinks = [];
+        $addNode = function (string $name, string $category, string $color) use (&$sankeyNodesMap): void {
+            if (! isset($sankeyNodesMap[$name])) {
+                $sankeyNodesMap[$name] = [
+                    'name' => $name,
+                    'category' => $category,
+                    'color' => $color,
+                ];
+            }
+        };
+
+        $sourceColors = [
+            'Penerimaan PO' => 'positive',
+            'Retur SO' => 'chart-2',
+            'Transfer Masuk' => 'chart-6',
+        ];
+        $destColors = [
+            'Pengiriman SO' => 'chart-4',
+            'Transfer Keluar' => 'negative',
+            'Saldo Tersedia' => 'chart-1',
+        ];
+
+        foreach ($sourceToWarehouse as $key => $val) {
+            $rounded = round($val, 2);
+            if ($rounded <= 0) {
+                continue;
+            }
+            [$src, $wh] = explode('=>', $key, 2);
+            $addNode($src, 'source', $sourceColors[$src] ?? 'chart-3');
+            $addNode($wh, 'warehouse', 'chart-1');
+            $sankeyLinks[] = ['source' => $src, 'target' => $wh, 'value' => $rounded];
+        }
+
+        foreach ($warehouseToDest as $key => $val) {
+            $rounded = round($val, 2);
+            if ($rounded <= 0) {
+                continue;
+            }
+            [$wh, $dst] = explode('=>', $key, 2);
+            $addNode($wh, 'warehouse', 'chart-1');
+            $addNode($dst, 'destination', $destColors[$dst] ?? 'chart-4');
+            $sankeyLinks[] = ['source' => $wh, 'target' => $dst, 'value' => $rounded];
+        }
+
+        foreach ($warehouseInbound as $wh => $inVal) {
+            $remaining = round($inVal - ($warehouseOutbound[$wh] ?? 0.0), 2);
+            if ($remaining > 0) {
+                $addNode($wh, 'warehouse', 'chart-1');
+                $addNode('Saldo Tersedia', 'destination', 'chart-2');
+                $sankeyLinks[] = ['source' => $wh, 'target' => 'Saldo Tersedia', 'value' => $remaining];
+            }
+        }
+
+        return response()->json([
+            'summary' => [
+                'total_locations' => count($locationsSet),
+                'total_items' => count($itemsSet),
+                'balance_rows' => $filteredBalances->count(),
+                'positive_rows' => $positiveRows,
+                'zero_rows' => $zeroRows,
+                'negative_rows' => $negativeRows,
+                'movements_count' => $movements->count(),
+                'total_in' => round($totalIn, 2),
+                'total_out' => round($totalOut, 2),
+                'net_change' => round($totalIn - $totalOut, 2),
+                'period_days' => $days,
+                'granularity' => $useWeekly ? 'week' : 'day',
+                'since' => $since,
+                'as_of' => $today->toDateString(),
+                'active_uom' => $requestedUom,
+                'available_uoms' => $uomBuckets,
+            ],
+            'stock_by_item' => $stockByItem,
+            'stock_by_warehouse' => $stockByWarehouse,
+            'movement_trend' => $movementTrend,
+            'movement_by_kind' => $movementByKind,
+            'flow_sankey' => [
+                'nodes' => array_values($sankeyNodesMap),
+                'links' => $sankeyLinks,
+            ],
+            'negative_items' => $negativeItems,
+        ]);
     }
 
     public function transfer(Request $request)
@@ -94,6 +443,13 @@ class InventoryController extends Controller
             'totals' => $totals,
             'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString(),
         ];
+    }
+
+    private static function formatLocationLabel(string $site, string $warehouse): string
+    {
+        $fmt = static fn (string $code): string => ucwords(strtolower(str_replace(['_', '-'], ' ', $code)));
+
+        return $fmt($site).' / '.$fmt($warehouse);
     }
 
     private static function decimalString(mixed $value): string

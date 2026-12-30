@@ -63,12 +63,30 @@ export function PendingApprovalsWidget({
 
   if (query.isPending) {
     return (
-      <Card>
+      <Card aria-busy="true">
         <CardHeader>
-          <CardTitle>Menunggu persetujuan</CardTitle>
+          <CardTitle>Menunggu persetujuan Anda</CardTitle>
+          <CardDescription>
+            Memeriksa Purchase Order yang membutuhkan persetujuan…
+          </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2">
-          <Skeleton className="h-12 w-full" />
+        <CardContent className="flex flex-col gap-3">
+          {[0, 1].map((idx) => (
+            <div
+              key={idx}
+              className="surface-inset flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-56" />
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-8 w-20 rounded-sm" />
+                <Skeleton className="h-8 w-20 rounded-sm" />
+              </div>
+            </div>
+          ))}
         </CardContent>
       </Card>
     )
@@ -94,7 +112,7 @@ export function PendingApprovalsWidget({
         {rows.map((row) => (
           <div
             key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/80 bg-muted/20 px-4 py-3"
+            className="surface-inset flex flex-wrap items-center justify-between gap-3 px-4 py-3"
           >
             <div className="flex min-w-0 flex-col gap-0.5">
               <div className="flex flex-wrap items-center gap-2">

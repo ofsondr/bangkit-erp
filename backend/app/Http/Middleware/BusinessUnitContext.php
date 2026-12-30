@@ -16,6 +16,12 @@ class BusinessUnitContext
             'options' => ['min_range' => 1],
         ]);
 
+        if ($request->routeIs('document-pdf') && $request->route('kind') === 'sales-orders'
+            && $user->hasHoldingAccess()) {
+            $id = DB::table('sales_orders')->where('id', $request->route('id'))->value('business_unit_id');
+            abort_if($id === null, 404);
+        }
+
         abort_if($id === false, 422, 'Select an active business unit.');
         abort_unless($user->hasHoldingAccess() || (int) $user->business_unit_id === $id, 403);
 

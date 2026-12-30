@@ -75,14 +75,11 @@ export function PaymentReceiptsPage({
       if (!term) return true
       const invoice = lookups.invoiceById.get(receipt.sales_invoice_id)
       const order = invoice ? lookups.orderForInvoice(invoice) : undefined
-      const customer = order
-        ? lookups.customerName(order.customer_id).toLowerCase()
-        : ""
       return (
         (receipt.number ?? "").toLowerCase().includes(term) ||
         (invoice?.number ?? "").toLowerCase().includes(term) ||
         (order?.number ?? "").toLowerCase().includes(term) ||
-        customer.includes(term)
+        (order ? lookups.customerMatches(order.customer_id, term) : false)
       )
     })
   }, [query.data, search, lookups])
@@ -191,16 +188,19 @@ export function PaymentReceiptsPage({
       <ErrorMessage error={query.error} />
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
+          loading={query.isPending}
           label="Pembayaran tercatat"
           value={summary.count.toLocaleString("id-ID")}
         />
         <MetricCard
+          loading={query.isPending}
           label="Total diterima"
           value={rupiah(centsToDecimal(summary.totalReceived))}
           tone="success"
           size="compact"
         />
         <MetricCard
+          loading={query.isPending}
           label={`Sisa piutang terbuka (${summary.openCount})`}
           value={rupiah(centsToDecimal(summary.remainingOpen))}
           tone="primary"
@@ -220,11 +220,11 @@ export function PaymentReceiptsPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-56">
+              <InputGroup className="w-64">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari bukti pembayaran, invoice AR, atau pelanggan"
-                  placeholder="Cari bukti bayar atau pelanggan…"
+                  placeholder="Cari bukti bayar, pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

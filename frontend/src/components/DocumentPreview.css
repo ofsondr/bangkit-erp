@@ -1,0 +1,141 @@
+.erp-document {
+  margin: auto;
+  padding: 0;
+  background: white;
+  color: #18202a;
+  width: min(210mm, 96vw);
+  max-height: 92vh;
+  font:
+    10pt/1.45 Arial,
+    sans-serif;
+}
+.erp-document::backdrop {
+  background: #16233299;
+}
+.document-tools {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px;
+  background: white;
+  border-bottom: 1px solid #ddd;
+}
+.erp-document article {
+  padding: 14mm;
+  overflow-wrap: anywhere;
+}
+.erp-document header {
+  display: flex;
+  align-items: center;
+  gap: 5mm;
+  border-bottom: 2px solid;
+  padding-bottom: 4mm;
+}
+.erp-document header img {
+  width: 16mm;
+  height: 16mm;
+  object-fit: contain;
+}
+.erp-document h1 {
+  font-size: 20pt;
+  margin-top: 6mm;
+}
+.erp-document dl {
+  margin: 5mm 0;
+}
+.erp-document dl div {
+  display: flex;
+  gap: 4mm;
+}
+.erp-document dt {
+  min-width: 32mm;
+}
+.erp-document table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.erp-document th,
+.erp-document td {
+  padding: 2mm;
+  border-bottom: 1px solid #bbb;
+  text-align: right;
+}
+.erp-document thead th {
+  background-color: #edf2f9;
+  color: #0f2557;
+  print-color-adjust: exact;
+}
+.erp-document th:first-child,
+.erp-document td:first-child {
+  text-align: left;
+}
+.erp-document .document-totals div {
+  justify-content: space-between;
+}
+.erp-document .document-totals {
+  margin-left: auto;
+  max-width: 85mm;
+  font-weight: bold;
+}
+.erp-document p {
+  white-space: pre-line;
+}
+.erp-document section {
+  display: flex;
+  justify-content: space-around;
+  padding-top: 16mm;
+}
+.erp-document footer {
+  margin-top: 8mm;
+  padding-top: 2mm;
+  border-top: 1px solid #bbb;
+  font-size: 9pt;
+}
+@page erp {
+  size: A4 portrait;
+  margin: 15mm;
+  @bottom-right {
+    content: "Halaman " counter(page) " / " counter(pages);
+    font: 9pt Arial;
+  }
+}
+@media print {
+  body:has(> .erp-document) {
+    page: erp;
+    display: block !important;
+    overflow: visible !important;
+  }
+  body:has(> .erp-document) > :not(.erp-document), .erp-document .document-tools {
+    display: none !important;
+  }
+  .erp-document::backdrop {
+    display: none;
+  }
+  .erp-document {
+    display: block !important;
+    position: static;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    border: 0;
+    page: erp;
+  }
+  .erp-document article {
+    padding: 0;
+  }
+  .erp-document thead {
+    display: table-header-group;
+  }
+  .erp-document tr,
+  .erp-document header,
+  .document-totals,
+  .erp-document section {
+    break-inside: avoid;
+  }
+}

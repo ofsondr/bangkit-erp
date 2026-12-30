@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Bell, CheckRead } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Popover,
@@ -90,7 +91,7 @@ export function NotificationBell({
         >
           <Bell aria-hidden />
           {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-semibold text-destructive-foreground tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-xs leading-4 font-semibold text-destructive-foreground tabular-nums">
               {unread > 9 ? "9+" : unread}
             </span>
           )}
@@ -101,11 +102,18 @@ export function NotificationBell({
       <PopoverContent align="end" className="w-80 p-0 sm:w-96">
         <PopoverHeader className="flex-row items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <PopoverTitle className="text-sm font-semibold">
+            <PopoverTitle className="font-heading text-sm leading-5 font-semibold text-ink-strong">
               Notifikasi
             </PopoverTitle>
             {unread > 0 && (
               <Badge variant="secondary">{unread} belum dibaca</Badge>
+            )}
+            {query.isFetching && !query.isPending && (
+              <Spinner
+                size="xs"
+                label="Memperbarui notifikasi"
+                className="text-muted-foreground"
+              />
             )}
           </div>
           {unread > 0 && (
@@ -113,32 +121,38 @@ export function NotificationBell({
               type="button"
               size="sm"
               variant="ghost"
-              disabled={markAll.isPending}
+              loading={markAll.isPending}
               onClick={() => markAll.mutate()}
             >
-              {markAll.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckRead aria-hidden data-icon="inline-start" />
-              )}
+              <CheckRead aria-hidden data-icon="inline-start" />
               Tandai semua dibaca
             </Button>
           )}
         </PopoverHeader>
         <Separator />
-        <div className="max-h-80 overflow-y-auto">
-          {items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-xs text-muted-foreground">
+        <div className="max-h-80 overflow-y-auto" aria-busy={query.isPending}>
+          {query.isPending ? (
+            <div className="flex flex-col divide-y divide-hairline">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="flex flex-col gap-2 px-4 py-3">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <p className="px-4 py-8 text-center text-xs leading-4 text-muted-foreground">
               Belum ada notifikasi.
             </p>
           ) : (
-            <ul className="divide-y">
+            <ul className="divide-y divide-hairline">
               {items.map((item) => (
                 <li key={item.id}>
                   <button
                     type="button"
                     className={cn(
-                      "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-muted/60",
+                      "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-tint/70",
                       !item.read_at && "bg-accent/35"
                     )}
                     onClick={() => {

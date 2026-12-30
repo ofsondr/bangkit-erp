@@ -36,7 +36,7 @@ import { Switch } from "@/components/ui/switch"
 import { errorMessage, getData, postData, putData } from "@/lib/api"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { roleLabels } from "@/utils/format"
+import { formatCodeLabel, roleLabels } from "@/utils/format"
 import { InternalToggleBox } from "./MasterDataFields"
 import type { UserRow } from "./types"
 
@@ -154,7 +154,7 @@ export function UsersTab({ units }: { units: BusinessUnit[] }) {
       header: "Peran",
       cell: ({ row }) => (
         <Badge variant="secondary">
-          {roleLabels[row.original.role] ?? row.original.role}
+          {roleLabels[row.original.role] ?? formatCodeLabel(row.original.role)}
         </Badge>
       ),
     },
@@ -216,12 +216,14 @@ export function UsersTab({ units }: { units: BusinessUnit[] }) {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
+          loading={query.isPending}
           label="Total akun pengguna"
           value={summary.total.toLocaleString("id-ID")}
           active={internalFilter === "all"}
           onClick={() => setInternalFilter("all")}
         />
         <MetricCard
+          loading={query.isPending}
           label="Akun Internal"
           value={summary.internal.toLocaleString("id-ID")}
           tone="primary"
@@ -233,6 +235,7 @@ export function UsersTab({ units }: { units: BusinessUnit[] }) {
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Akun Eksternal"
           value={summary.external.toLocaleString("id-ID")}
           active={internalFilter === "external"}
@@ -243,6 +246,7 @@ export function UsersTab({ units }: { units: BusinessUnit[] }) {
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Akun aktif"
           value={summary.active.toLocaleString("id-ID")}
           tone="success"
@@ -260,7 +264,7 @@ export function UsersTab({ units }: { units: BusinessUnit[] }) {
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-52">
+              <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari pengguna"
@@ -291,7 +295,7 @@ export function UsersTab({ units }: { units: BusinessUnit[] }) {
                   { value: "all", label: "Semua peran" },
                   ...roles.map((r) => ({
                     value: r,
-                    label: roleLabels[r] ?? r,
+                    label: roleLabels[r] ?? formatCodeLabel(r),
                   })),
                 ]}
                 onChange={(v) => setRoleFilter(v || "all")}
@@ -441,7 +445,7 @@ export function UsersTab({ units }: { units: BusinessUnit[] }) {
                     value={form.role}
                     options={roles.map((r) => ({
                       value: r,
-                      label: roleLabels[r] ?? r,
+                      label: roleLabels[r] ?? formatCodeLabel(r),
                     }))}
                     onChange={(value) =>
                       setForm({ ...form, role: value as Role })

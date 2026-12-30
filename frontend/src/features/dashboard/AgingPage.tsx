@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
@@ -41,8 +41,18 @@ import { type BusinessUnit, type Role, hasFullAccess } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { rupiah, tanggal, today } from "@/utils/format"
 import type { List } from "@/features/p2p/queries"
-import { ExecutiveCharts } from "./ExecutiveCharts"
-import { PendingApprovalsWidget } from "./PendingApprovalsWidget"
+import { WorkspaceLoading } from "@/components/layout/WorkspaceLoading"
+
+const ExecutiveCharts = lazy(() =>
+  import("./ExecutiveCharts").then((module) => ({
+    default: module.ExecutiveCharts,
+  }))
+)
+const PendingApprovalsWidget = lazy(() =>
+  import("./PendingApprovalsWidget").then((module) => ({
+    default: module.PendingApprovalsWidget,
+  }))
+)
 
 type AgingInvoice = {
   id: number
@@ -173,8 +183,24 @@ export function AgingPage({
         </div>
       ),
     },
-    { accessorKey: "vendor_name", header: "Vendor" },
-    { accessorKey: "business_unit_name", header: "PT" },
+    {
+      accessorKey: "vendor_name",
+      header: "Vendor",
+      cell: ({ row }) => (
+        <span className="block max-w-48 whitespace-normal">
+          {row.original.vendor_name}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "business_unit_name",
+      header: "PT",
+      cell: ({ row }) => (
+        <span className="block max-w-44 whitespace-normal">
+          {row.original.business_unit_name}
+        </span>
+      ),
+    },
     {
       id: "date",
       header: "Jatuh tempo",
@@ -219,7 +245,9 @@ export function AgingPage({
   return (
     <div className="flex flex-col gap-6">
       {hasFullAccess(role) && (
-        <PendingApprovalsWidget onOpenOrder={onOpenOrder} />
+        <Suspense fallback={null}>
+          <PendingApprovalsWidget onOpenOrder={onOpenOrder} />
+        </Suspense>
       )}
 
       <Tabs
@@ -335,9 +363,9 @@ export function AgingPage({
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
                 {query.isPending ? (
-                  <Skeleton className="h-10 w-2/3" />
+                  <Skeleton className="h-9 w-2/3" />
                 ) : (
-                  <p className="text-3xl leading-tight font-semibold tracking-tight break-words text-primary tabular-nums">
+                  <p className="font-heading text-2xl leading-8 font-semibold tracking-tight whitespace-nowrap text-primary tabular-nums xl:text-3xl xl:leading-9">
                     {balances ? rupiah(totalDecimal) : "-"}
                   </p>
                 )}
@@ -358,7 +386,7 @@ export function AgingPage({
               </CardHeader>
               <CardContent className="flex flex-col gap-6">
                 <div
-                  className="flex h-2 overflow-hidden rounded-full bg-muted"
+                  className="flex h-2 overflow-hidden rounded-full bg-recessed"
                   aria-hidden
                 >
                   {total > 0n &&
@@ -383,16 +411,28 @@ export function AgingPage({
                     return (
                       <div
                         key={label}
-                        className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 p-4"
+                        className="surface-inset flex min-w-0 flex-col gap-2 p-4"
                       >
                         <dt className="flex items-center justify-between gap-1">
                           <DueDateBadge bucket={index} label={label} />
                         </dt>
-                        <dd className="text-base font-semibold tracking-tight break-words tabular-nums">
-                          {balances ? rupiah(balances[index]) : "-"}
+                        <dd className="font-heading text-base leading-6 font-semibold tracking-tight whitespace-nowrap text-ink-strong tabular-nums">
+                          {query.isPending ? (
+                            <Skeleton className="h-6 w-28" />
+                          ) : balances ? (
+                            rupiah(balances[index])
+                          ) : (
+                            "-"
+                          )}
                         </dd>
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {balances ? `${share}% dari total` : ""}
+                        <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+                          {query.isPending ? (
+                            <Skeleton className="h-4 w-20" />
+                          ) : balances ? (
+                            `${share}% dari total`
+                          ) : (
+                            ""
+                          )}
                         </span>
                       </div>
                     )
@@ -440,7 +480,16 @@ export function AgingPage({
             )}
           </Card>
 
-          <ExecutiveCharts />
+          <Suspense
+            fallback={
+              <WorkspaceLoading
+                variant="chart"
+                label="Memuat grafik eksekutif…"
+              />
+            }
+          >
+            <ExecutiveCharts />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

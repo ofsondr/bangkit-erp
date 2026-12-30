@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { AlertCircle, type IconComponent } from "@/components/icons"
+import SmoothPagination from "@/components/smoothui/pagination"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   Empty,
@@ -9,14 +10,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Pagination as PaginationRoot,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination"
 import { errorMessage } from "@/lib/api"
 
 export function ErrorMessage({ error }: { error: unknown }) {
@@ -66,48 +59,11 @@ export function Pagination({
   if (lastPage < 2) return null
 
   return (
-    <PaginationRoot className="mx-0 w-auto justify-end">
-      <PaginationContent>
-        <PaginationItem>
-          <PaginationPrevious
-            href="#prev"
-            text="Sebelumnya"
-            aria-label="Halaman sebelumnya"
-            aria-disabled={page <= 1}
-            className={page <= 1 ? "pointer-events-none opacity-50" : undefined}
-            onClick={(event) => {
-              event.preventDefault()
-              if (page > 1) change(page - 1)
-            }}
-          />
-        </PaginationItem>
-        <PaginationItem>
-          <PaginationLink
-            href="#current"
-            isActive
-            size="default"
-            onClick={(event) => event.preventDefault()}
-            className="pointer-events-none tabular-nums"
-          >
-            {page} / {lastPage}
-          </PaginationLink>
-        </PaginationItem>
-        <PaginationItem>
-          <PaginationNext
-            href="#next"
-            text="Berikutnya"
-            aria-label="Halaman berikutnya"
-            aria-disabled={page >= lastPage}
-            className={
-              page >= lastPage ? "pointer-events-none opacity-50" : undefined
-            }
-            onClick={(event) => {
-              event.preventDefault()
-              if (page < lastPage) change(page + 1)
-            }}
-          />
-        </PaginationItem>
-      </PaginationContent>
-    </PaginationRoot>
+    <SmoothPagination
+      className="mx-0 w-auto justify-end"
+      onPageChange={change}
+      page={page}
+      totalPages={lastPage}
+    />
   )
 }

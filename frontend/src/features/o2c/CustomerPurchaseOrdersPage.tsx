@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { lazy, Suspense, useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   ArrowLeft,
@@ -45,8 +45,16 @@ import { useMasterData } from "@/features/master-data/queries"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { rupiah, tanggal } from "@/utils/format"
-import { CustomerPurchaseOrderDetail } from "./CustomerPurchaseOrderDetail"
-import { CustomerPurchaseOrderForm } from "./CustomerPurchaseOrderForm"
+const CustomerPurchaseOrderDetail = lazy(() =>
+  import("./CustomerPurchaseOrderDetail").then((module) => ({
+    default: module.CustomerPurchaseOrderDetail,
+  }))
+)
+const CustomerPurchaseOrderForm = lazy(() =>
+  import("./CustomerPurchaseOrderForm").then((module) => ({
+    default: module.CustomerPurchaseOrderForm,
+  }))
+)
 import {
   canOperateSales,
   centsToDecimal,
@@ -110,11 +118,10 @@ export function CustomerPurchaseOrdersPage({
     return paginatedItems(query.data).filter((po) => {
       if (statusFilter !== "all" && po.status !== statusFilter) return false
       if (!term) return true
-      const customer = lookups.customerName(po.customer_id).toLowerCase()
       const linkedSo = lookups.orderByCustomerPoId.get(po.id)
       return (
         po.po_number.toLowerCase().includes(term) ||
-        customer.includes(term) ||
+        lookups.customerMatches(po.customer_id, term) ||
         (linkedSo?.number ?? "").toLowerCase().includes(term)
       )
     })
@@ -148,13 +155,13 @@ export function CustomerPurchaseOrdersPage({
       header: "PO Pelanggan",
       cell: ({ row }) => (
         <div className="flex flex-col gap-0.5">
-          <span className="font-mono font-semibold">
+          <span className="tabular-nums font-semibold">
             {row.original.po_number}
           </span>
           {row.original.attachment?.name && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Paperclip aria-hidden className="size-3" />
-              <span className="max-w-44 truncate">
+              <span className="max-w-36 truncate">
                 {row.original.attachment.name}
               </span>
             </span>
@@ -166,7 +173,7 @@ export function CustomerPurchaseOrdersPage({
       id: "customer",
       header: "Pelanggan",
       cell: ({ row }) => (
-        <span className="font-medium">
+        <span className="block max-w-44 font-medium whitespace-normal">
           {lookups.customerName(row.original.customer_id)}
         </span>
       ),
@@ -203,7 +210,7 @@ export function CustomerPurchaseOrdersPage({
             type="button"
             variant="link"
             size="sm"
-            className="h-auto p-0 font-mono text-xs font-semibold"
+            className="tabular-nums h-auto p-0 text-xs font-semibold"
             onClick={() => onOpenSalesOrder?.(linkedSo.id)}
           >
             {linkedSo.number}
@@ -278,18 +285,30 @@ export function CustomerPurchaseOrdersPage({
         </Button>
         <ErrorMessage error={master.error ?? lookups.queries.customers.error} />
         {(master.isPending || lookups.queries.customers.isPending) && (
-          <WorkspaceLoading label="Memuat formulir PO Pelanggan…" />
+          <WorkspaceLoading
+            variant="form"
+            label="Memuat formulir PO Pelanggan…"
+          />
         )}
         {master.data && lookups.queries.customers.data && (
-          <CustomerPurchaseOrderForm
-            unit={unit}
-            master={master.data}
-            customers={lookups.lists.customers}
-            onSaved={(id) => {
-              setCreating(false)
-              setSelected(id)
-            }}
-          />
+          <Suspense
+            fallback={
+              <WorkspaceLoading
+                variant="form"
+                label="Memuat formulir PO Pelanggan…"
+              />
+            }
+          >
+            <CustomerPurchaseOrderForm
+              unit={unit}
+              master={master.data}
+              customers={lookups.lists.customers}
+              onSaved={(id) => {
+                setCreating(false)
+                setSelected(id)
+              }}
+            />
+          </Suspense>
         )}
       </>
     )
@@ -318,20 +337,32 @@ export function CustomerPurchaseOrdersPage({
         </Button>
         <ErrorMessage error={detail.error} />
         {detail.isPending && (
-          <WorkspaceLoading label="Memuat detail PO Pelanggan…" />
+          <WorkspaceLoading
+            variant="detail"
+            label="Memuat detail PO Pelanggan…"
+          />
         )}
         {po && (
-          <CustomerPurchaseOrderDetail
-            unit={unit}
-            unitInfo={unitInfo}
-            role={role}
-            po={po}
-            customer={customer}
-            customerName={lookups.customerName(po.customer_id)}
-            linkedOrder={linkedOrder}
-            overdueInvoices={overdueInvoices}
-            onOpenSalesOrder={onOpenSalesOrder}
-          />
+          <Suspense
+            fallback={
+              <WorkspaceLoading
+                variant="detail"
+                label="Memuat detail PO Pelanggan…"
+              />
+            }
+          >
+            <CustomerPurchaseOrderDetail
+              unit={unit}
+              unitInfo={unitInfo}
+              role={role}
+              po={po}
+              customer={customer}
+              customerName={lookups.customerName(po.customer_id)}
+              linkedOrder={linkedOrder}
+              overdueInvoices={overdueInvoices}
+              onOpenSalesOrder={onOpenSalesOrder}
+            />
+          </Suspense>
         )}
       </>
     )
@@ -342,6 +373,7 @@ export function CustomerPurchaseOrdersPage({
       <ErrorMessage error={query.error} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard
+          loading={query.isPending}
           label="Diterima (perlu validasi)"
           value={summary.received.toLocaleString("id-ID")}
           active={statusFilter === "DITERIMA"}
@@ -352,6 +384,7 @@ export function CustomerPurchaseOrdersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Tervalidasi (siap naik SO)"
           value={summary.validated.toLocaleString("id-ID")}
           active={statusFilter === "VALIDASI"}
@@ -362,6 +395,7 @@ export function CustomerPurchaseOrdersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Sudah jadi Sales Order"
           value={summary.converted.toLocaleString("id-ID")}
           tone="success"
@@ -373,6 +407,7 @@ export function CustomerPurchaseOrdersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Nilai PO aktif"
           value={rupiah(centsToDecimal(summary.activeValue))}
           tone="primary"
@@ -393,11 +428,11 @@ export function CustomerPurchaseOrdersPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-56">
+              <InputGroup className="w-64">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari nomor PO, pelanggan, atau nomor SO"
-                  placeholder="Cari nomor PO atau pelanggan…"
+                  placeholder="Cari no. PO atau pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />

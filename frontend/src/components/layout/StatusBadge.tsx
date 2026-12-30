@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge"
-import { statusLabels } from "@/utils/format"
+import { formatCodeLabel, statusLabels } from "@/utils/format"
 
 export function DueDateBadge({
   bucket,
@@ -14,7 +14,7 @@ export function DueDateBadge({
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const label = statusLabels[status] ?? status
+  const label = statusLabels[status] ?? formatCodeLabel(status)
   if (["PAID", "APPROVED", "RECEIVED", "TERKONVERSI"].includes(status))
     return <DueDateBadge bucket={2} label={label} />
   if (status === "VALIDASI")

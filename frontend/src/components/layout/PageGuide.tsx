@@ -27,6 +27,22 @@ type GuideEntry = {
 }
 
 const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
+  ownerDashboard: {
+    title: "Panduan Dashboard Owner",
+    audience: "Khusus Owner & Superadmin",
+    summary:
+      "Ringkasan eksekutif lintas seluruh PT Bangkit Corp dalam satu layar: posisi piutang (AR), utang (AP), estimasi nilai dan risiko stok gudang, arus kas closing, serta posisi PPN.",
+    steps: [
+      "Pilih periode closing di kanan atas untuk melihat angka closing bulanan, tren arus kas, dan posisi PPN pada bulan tersebut.",
+      "Tinjau atau setujui Purchase Order yang menunggu persetujuan langsung dari panel atas tanpa berpindah halaman.",
+      "Gunakan grafik perbandingan lintas PT untuk mendeteksi ketidakseimbangan AR/AP, komposisi umur tagihan, PPN Kurang/Lebih Bayar, serta distribusi nilai stok.",
+      "Klik tombol AR, Stok, atau Closing pada baris PT di tabel Ringkasan Lintas PT (atau baris stok rendah) untuk langsung masuk ke detail PT tersebut.",
+    ],
+    tips: [
+      "Estimasi nilai stok dihitung otomatis dari saldo stok real-time dikali harga rata-rata PO per SKU sebagai acuan cepat lintas PT.",
+      "Saldo AR/AP terbuka selalu menampilkan posisi real-time per hari ini, sedangkan tren closing dan PPN mengikuti periode yang dipilih.",
+    ],
+  },
   aging: {
     title: "Panduan Dashboard AP Aging",
     audience: "Owner & Finance Holding",
@@ -69,7 +85,7 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
       "Klik kartu ringkasan atau gunakan filter untuk menyaring daftar entri per dokumen di bawahnya.",
     ],
     tips: [
-      "SALES_GROSS dan PURCHASES_GROSS adalah pemetaan bruto sementara untuk POC yang dihitung langsung dari dokumen tersimpan.",
+      "Sales Gross dan Purchases Gross adalah pemetaan bruto sementara untuk POC yang dihitung langsung dari dokumen tersimpan.",
       "Saldo awal, pemisahan PPN/pajak, HPP/COGS, rekonsiliasi bank, posting GL permanen, dan kunci periode belum termasuk dalam POC ini.",
     ],
   },
@@ -157,7 +173,7 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
     summary:
       "Terima PO dari pelanggan eksternal, validasi kelayakan harga, stok, dan tagihan jatuh tempo, lalu naikkan menjadi Sales Order dalam sekali klik.",
     steps: [
-      "Klik Catat PO Pelanggan untuk menginput nomor PO pelanggan, pelanggan eksternal, tanggal PO, tanggal kirim diminta, metadata lampiran, dan daftar item beserta PPN.",
+      "Klik Catat PO Pelanggan untuk menginput nomor PO pelanggan, pelanggan eksternal, tanggal PO, tanggal kirim diminta, lampiran PO (opsional), dan daftar item beserta PPN.",
       "Buka detail PO Pelanggan untuk meninjau hasil pemeriksaan harga, ketersediaan stok unit, serta status tagihan jatuh tempo pelanggan.",
       "Klik Validasi PO untuk memverifikasi kelayakan ke server, atau klik Tolak PO dengan alasan jelas bila pesanan tidak dapat diproses.",
       "Klik Buat SO dari PO untuk mengonversi PO Pelanggan menjadi Sales Order secara otomatis dan idempotent (aman bila diklik ulang).",
@@ -310,7 +326,7 @@ export function PageGuide({ page }: { page: Page }) {
       </Tooltip>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <div className="flex flex-wrap items-center gap-2 pr-6">
+          <div className="flex flex-wrap items-center gap-2">
             <DialogTitle>{guide.title}</DialogTitle>
             <Badge variant="secondary">{guide.audience}</Badge>
           </div>

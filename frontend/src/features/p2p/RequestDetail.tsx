@@ -77,7 +77,7 @@ export function RequestDetail({
             <TableBody>
               {request.items.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="tabular-nums text-xs text-muted-foreground">
                     {item.sku}
                   </TableCell>
                   <TableCell className="font-medium">

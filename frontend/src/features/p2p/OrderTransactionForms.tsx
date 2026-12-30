@@ -260,7 +260,7 @@ export function InvoiceForm({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
+      className="surface-inset flex flex-col gap-4 p-4"
       onSubmit={handleSubmit(
         ({
           attachment,
@@ -496,7 +496,7 @@ export function InvoiceForm({
       </FieldGroup>
 
       {hasVatLines && (
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+        <div className="surface-subcard flex flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs font-semibold text-foreground">
@@ -539,7 +539,7 @@ export function InvoiceForm({
                 return (
                   <div
                     key={line.id}
-                    className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-3"
+                    className="surface-inset flex flex-col gap-3 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -611,7 +611,7 @@ export function InvoiceForm({
                     </div>
 
                     {draft.override && overrideCalc && (
-                      <div className="grid gap-3 rounded-lg border border-warning-border bg-warning-surface/50 p-3 sm:grid-cols-3">
+                      <div className="grid gap-3 rounded-lg border-0 bg-warning-surface/70 p-3 ring-1 ring-warning-border ring-inset sm:grid-cols-3">
                         <Field>
                           <FieldLabel>Subtotal sebelum PPN (Rp)</FieldLabel>
                           <Input
@@ -649,7 +649,7 @@ export function InvoiceForm({
                 )
               })}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-xs tabular-nums">
+              <div className="surface-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs tabular-nums">
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   <span>
                     Estimasi DPP:{" "}
@@ -878,7 +878,7 @@ export function ReceiptForm({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border border-border/80 bg-muted/20 p-4"
+      className="surface-inset flex flex-col gap-4 p-4"
       onSubmit={handleSubmit(({ quantities, ...values }) => {
         const items = Object.entries(quantities)
           .filter(([, qty]) => Number(qty) > 0)

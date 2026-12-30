@@ -27,6 +27,11 @@ class User extends Authenticatable
         return $this->hasFullAccess() || $this->role === 'FINANCE_HOLDING';
     }
 
+    public function canAccessOwnerDashboard(): bool
+    {
+        return in_array($this->role, ['OWNER', 'SUPERADMIN'], true);
+    }
+
     /**
      * Get the attributes that should be cast.
      *

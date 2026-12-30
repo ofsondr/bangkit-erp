@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\ProcurementResource;
+use App\Services\OwnerDashboardService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -108,6 +109,17 @@ class MonitoringController extends Controller
             }
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function owner(Request $request, OwnerDashboardService $service): JsonResponse
+    {
+        abort_unless($request->user()->canAccessOwnerDashboard(), 403);
+
+        $filters = $request->validate([
+            'period' => ['nullable', 'date_format:Y-m'],
+        ]);
+
+        return response()->json($service->build($filters['period'] ?? null));
     }
 
     public function summary(Request $request): JsonResponse

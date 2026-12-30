@@ -1,38 +1,42 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
-import { Loader } from "@/components/icons"
+import { Spinner } from "@/components/ui/spinner"
+import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 items-center justify-center border-0 bg-clip-padding font-medium whitespace-nowrap transition-[background-color,color,box-shadow,opacity] duration-150 outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:ring-2 aria-invalid:ring-destructive/60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/82",
+          "bg-primary text-primary-foreground ring-1 ring-primary-ring ring-inset shadow-[inset_0_1px_0_0_rgb(255_255_255/0.14),var(--shadow-edge)] hover:bg-primary-hover active:bg-primary-active",
         outline:
-          "border-border bg-card text-foreground hover:bg-muted active:bg-muted/80 aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-card dark:hover:bg-muted/70 dark:active:bg-muted/60",
+          "bg-control text-foreground ring-1 ring-line-control ring-inset shadow-(--shadow-edge) hover:bg-tint hover:ring-line-control-hover active:bg-recessed aria-expanded:bg-tint aria-expanded:text-ink-strong",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] active:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_10%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground ring-1 ring-primary/12 ring-inset hover:bg-secondary-hover active:bg-secondary-active aria-expanded:bg-secondary-hover aria-expanded:text-secondary-foreground",
         ghost:
-          "hover:bg-muted hover:text-foreground active:bg-muted/80 aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:active:bg-muted/65",
+          "bg-transparent text-foreground hover:bg-tint hover:text-ink-strong active:bg-recessed aria-expanded:bg-tint aria-expanded:text-ink-strong",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-[color-mix(in_srgb,var(--destructive),black_10%)] active:bg-[color-mix(in_srgb,var(--destructive),black_18%)] focus-visible:border-destructive focus-visible:ring-destructive/40",
+          "bg-destructive text-destructive-foreground ring-1 ring-destructive-ring ring-inset shadow-[inset_0_1px_0_0_rgb(255_255_255/0.12),var(--shadow-edge)] hover:bg-destructive-hover active:bg-destructive-active focus-visible:outline-destructive",
         "destructive-outline":
-          "border-destructive-border bg-card text-destructive-ink hover:bg-destructive-surface active:bg-destructive-surface/80 focus-visible:border-destructive focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-control text-destructive-ink ring-1 ring-destructive-border ring-inset shadow-(--shadow-edge) hover:bg-destructive-surface hover:ring-destructive/45 active:bg-destructive-surface/80 focus-visible:outline-destructive",
+        link: "bg-transparent text-primary underline-offset-4 hover:underline",
       },
+      // Whole-pixel line-box centering (Kumo discipline):
+      // h-9 (36px) & h-10 (40px) use leading-5 (20px) -> 8px / 10px exact gap;
+      // h-8 (32px) & h-7 (28px) use leading-4 (16px) -> 8px / 6px exact gap.
+      // Leading/trailing icon sides receive optical padding trim.
       size: {
         default:
-          "h-9 gap-2 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        xs: "h-7 gap-1 px-2 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 px-3 text-xs has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
-        lg: "h-10 gap-2 px-4 has-data-[icon=inline-end]:pr-3.5 has-data-[icon=inline-start]:pl-3.5",
-        xl: "h-12 gap-2 px-6 text-sm font-semibold has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5",
-        icon: "size-9",
-        "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
+          "h-9 gap-2 rounded-lg px-4 text-sm leading-5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        xs: "h-7 gap-1 rounded-sm px-2 text-xs leading-4 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1.5 rounded-sm px-3 text-xs leading-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-10 gap-2 rounded-lg px-4 text-sm leading-5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        xl: "h-12 gap-2 rounded-lg px-6 text-sm leading-5 font-semibold has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
+        icon: "size-9 rounded-lg",
+        "icon-xs": "size-7 rounded-sm [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-sm": "size-8 rounded-sm [&_svg:not([class*='size-'])]:size-4",
+        "icon-lg": "size-10 rounded-lg",
       },
     },
     defaultVariants: {
@@ -72,11 +76,7 @@ function Button({
             {children}
           </span>
           <span className="absolute inset-0 inline-flex items-center justify-center">
-            <Loader
-              role="status"
-              aria-label="Memproses"
-              className="size-4 animate-spin"
-            />
+            <Spinner label="Memproses" />
           </span>
         </>
       ) : (

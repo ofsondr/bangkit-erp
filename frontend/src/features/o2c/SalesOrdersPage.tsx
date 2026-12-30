@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { lazy, Suspense, useMemo, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   ArrowLeft,
@@ -45,9 +45,21 @@ import { useMasterData } from "@/features/master-data/queries"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { rupiah, tanggal } from "@/utils/format"
-import { ConvertIntercompanyPoDialog } from "./O2cDialogs"
-import { SalesOrderDetail } from "./SalesOrderDetail"
-import { SalesOrderForm } from "./SalesOrderForm"
+const ConvertIntercompanyPoDialog = lazy(() =>
+  import("./O2cDialogs").then((module) => ({
+    default: module.ConvertIntercompanyPoDialog,
+  }))
+)
+const SalesOrderDetail = lazy(() =>
+  import("./SalesOrderDetail").then((module) => ({
+    default: module.SalesOrderDetail,
+  }))
+)
+const SalesOrderForm = lazy(() =>
+  import("./SalesOrderForm").then((module) => ({
+    default: module.SalesOrderForm,
+  }))
+)
 import {
   canOperateSales,
   centsToDecimal,
@@ -115,7 +127,6 @@ export function SalesOrdersPage({
       const status = lookups.orderStatus(order.id)
       if (statusFilter !== "all" && status !== statusFilter) return false
       if (!term) return true
-      const customer = lookups.customerName(order.customer_id).toLowerCase()
       const customerPo = order.customer_purchase_order_id
         ? lookups.customerPoById.get(order.customer_purchase_order_id)
         : undefined
@@ -124,7 +135,7 @@ export function SalesOrdersPage({
       const intercompanyPoNumber = order.intercompany_po_number ?? ""
       return (
         (order.number ?? "").toLowerCase().includes(term) ||
-        customer.includes(term) ||
+        lookups.customerMatches(order.customer_id, term) ||
         customerPoNumber.toLowerCase().includes(term) ||
         intercompanyPoNumber.toLowerCase().includes(term)
       )
@@ -140,14 +151,16 @@ export function SalesOrdersPage({
       accessorKey: "number",
       header: "Sales Order",
       cell: ({ row }) => (
-        <span className="font-mono font-semibold">{row.original.number}</span>
+        <span className="tabular-nums font-semibold">{row.original.number}</span>
       ),
     },
     {
       id: "customer",
       header: "Pelanggan",
       cell: ({ row }) => (
-        <span>{lookups.customerName(row.original.customer_id)}</span>
+        <span className="block max-w-48 whitespace-normal">
+          {lookups.customerName(row.original.customer_id)}
+        </span>
       ),
     },
     {
@@ -172,7 +185,7 @@ export function SalesOrdersPage({
                   type="button"
                   variant="link"
                   size="sm"
-                  className="h-auto p-0 font-mono text-xs font-semibold"
+                  className="tabular-nums h-auto p-0 text-xs font-semibold"
                   onClick={(event) => {
                     event.stopPropagation()
                     onOpenCustomerPo(customerPoId)
@@ -182,7 +195,7 @@ export function SalesOrdersPage({
                   <ArrowUpRight aria-hidden className="size-3.5" />
                 </Button>
               ) : (
-                <span className="font-mono text-xs font-semibold text-foreground">
+                <span className="tabular-nums text-xs font-semibold text-foreground">
                   {customerPoNumber}
                 </span>
               )}
@@ -194,7 +207,7 @@ export function SalesOrdersPage({
           return (
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="intercompany">Intercompany</Badge>
-              <span className="font-mono text-xs font-medium text-muted-foreground">
+              <span className="tabular-nums text-xs font-medium text-muted-foreground">
                 {row.original.intercompany_po_number ??
                   `PO #${row.original.purchase_order_id}`}
               </span>
@@ -256,20 +269,29 @@ export function SalesOrdersPage({
         </Button>
         <ErrorMessage error={master.error ?? lookups.queries.customers.error} />
         {(master.isPending || lookups.queries.customers.isPending) && (
-          <WorkspaceLoading label="Memuat opsi Sales Order…" />
+          <WorkspaceLoading variant="form" label="Memuat opsi Sales Order…" />
         )}
         {master.data && lookups.queries.customers.data && (
-          <SalesOrderForm
-            unit={unit}
-            master={master.data}
-            customers={lookups.lists.customers}
-            overdueInvoicesByCustomerId={lookups.overdueInvoicesByCustomerId}
-            onOpenCustomerPo={onOpenCustomerPo}
-            onSaved={(id) => {
-              setCreating(false)
-              setSelected(id)
-            }}
-          />
+          <Suspense
+            fallback={
+              <WorkspaceLoading
+                variant="form"
+                label="Memuat formulir Sales Order…"
+              />
+            }
+          >
+            <SalesOrderForm
+              unit={unit}
+              master={master.data}
+              customers={lookups.lists.customers}
+              overdueInvoicesByCustomerId={lookups.overdueInvoicesByCustomerId}
+              onOpenCustomerPo={onOpenCustomerPo}
+              onSaved={(id) => {
+                setCreating(false)
+                setSelected(id)
+              }}
+            />
+          </Suspense>
         )}
       </>
     )
@@ -306,23 +328,29 @@ export function SalesOrdersPage({
         </Button>
         <ErrorMessage error={detail.error} />
         {detail.isPending && (
-          <WorkspaceLoading label="Memuat Sales Order…" />
+          <WorkspaceLoading variant="detail" label="Memuat Sales Order…" />
         )}
         {order && (
-          <SalesOrderDetail
-            unit={unit}
-            unitInfo={unitInfo}
-            role={role}
-            order={order}
-            customerName={lookups.customerName(order.customer_id)}
-            customerPo={customerPo}
-            onOpenCustomerPo={onOpenCustomerPo}
-            shipment={shipment}
-            salesReturn={salesReturn}
-            invoice={invoice}
-            receipts={receipts}
-            status={lookups.orderStatus(order.id)}
-          />
+          <Suspense
+            fallback={
+              <WorkspaceLoading variant="detail" label="Memuat Sales Order…" />
+            }
+          >
+            <SalesOrderDetail
+              unit={unit}
+              unitInfo={unitInfo}
+              role={role}
+              order={order}
+              customerName={lookups.customerName(order.customer_id)}
+              customerPo={customerPo}
+              onOpenCustomerPo={onOpenCustomerPo}
+              shipment={shipment}
+              salesReturn={salesReturn}
+              invoice={invoice}
+              receipts={receipts}
+              status={lookups.orderStatus(order.id)}
+            />
+          </Suspense>
         )}
       </>
     )
@@ -333,6 +361,7 @@ export function SalesOrdersPage({
       <ErrorMessage error={query.error} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard
+          loading={query.isPending}
           label="Terbuka (perlu dikirim)"
           value={pipeline.open.toLocaleString("id-ID")}
           active={statusFilter === "OPEN"}
@@ -341,6 +370,7 @@ export function SalesOrdersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Terkirim (belum ditagih)"
           value={pipeline.delivered.toLocaleString("id-ID")}
           active={statusFilter === "DELIVERED"}
@@ -351,6 +381,7 @@ export function SalesOrdersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Ditagih / dalam penagihan"
           value={pipeline.collecting.toLocaleString("id-ID")}
           active={statusFilter === "INVOICED"}
@@ -361,6 +392,7 @@ export function SalesOrdersPage({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Nilai SO aktif"
           value={rupiah(centsToDecimal(pipeline.totalValue))}
           tone="primary"
@@ -380,11 +412,11 @@ export function SalesOrdersPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-60">
+              <InputGroup className="w-64">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari nomor SO, PO pelanggan, atau pelanggan"
-                  placeholder="Cari SO, PO pelanggan, pelanggan…"
+                  placeholder="Cari SO, PO, pelanggan…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -522,13 +554,17 @@ export function SalesOrdersPage({
         )}
       </Card>
 
-      <ConvertIntercompanyPoDialog
-        unit={unit}
-        open={convertOpen}
-        onOpenChange={setConvertOpen}
-        convertedPoIds={convertedPoIds}
-        onConverted={(salesOrderId) => setSelected(salesOrderId)}
-      />
+      {convertOpen && (
+        <Suspense fallback={null}>
+          <ConvertIntercompanyPoDialog
+            unit={unit}
+            open={convertOpen}
+            onOpenChange={setConvertOpen}
+            convertedPoIds={convertedPoIds}
+            onConverted={(salesOrderId) => setSelected(salesOrderId)}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

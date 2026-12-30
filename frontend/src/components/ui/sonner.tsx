@@ -18,10 +18,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       offset={{ top: 16 }}
       className="toaster group"
       icons={{
-        success: (
-          <CheckCircle className="size-4 text-success-foreground" />
-        ),
-        info: <InfoCircle className="size-4 text-primary" />,
+        success: <CheckCircle className="size-4 text-success-foreground" />,
+        info: <InfoCircle className="size-4 text-info" />,
         warning: (
           <AlertTriangle className="size-4 text-warning-foreground" />
         ),
@@ -35,7 +33,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           fontFamily: "var(--font-sans)",
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
+          "--normal-border": "var(--line)",
           "--border-radius": "var(--radius-xl)",
         } as React.CSSProperties
       }
@@ -46,12 +44,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
         classNames: {
           toast: "bangkit-toast font-sans",
-          title: "font-medium",
-          description: "text-xs text-muted-foreground",
+          title: "font-medium text-ink-strong",
+          description: "text-xs leading-4 text-muted-foreground",
           actionButton:
-            "rounded-md bg-primary px-3 font-medium text-primary-foreground",
+            "rounded-lg bg-primary px-3 font-medium text-primary-foreground",
           cancelButton:
-            "rounded-md bg-muted px-3 font-medium text-muted-foreground",
+            "rounded-lg bg-recessed px-3 font-medium text-muted-foreground",
         },
       }}
       {...props}

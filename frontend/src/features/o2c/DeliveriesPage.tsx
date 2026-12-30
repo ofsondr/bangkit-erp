@@ -111,13 +111,10 @@ export function DeliveriesPage({
       if (statusFilter !== "all" && status !== statusFilter) return false
       if (!term) return true
       const order = lookups.orderById.get(shipment.sales_order_id)
-      const customer = order
-        ? lookups.customerName(order.customer_id).toLowerCase()
-        : ""
       return (
         (shipment.number ?? "").toLowerCase().includes(term) ||
         (order?.number ?? "").toLowerCase().includes(term) ||
-        customer.includes(term)
+        (order ? lookups.customerMatches(order.customer_id, term) : false)
       )
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,15 +126,12 @@ export function DeliveriesPage({
       if (!term) return true
       const shipment = lookups.shipmentById.get(ret.shipment_id)
       const order = lookups.orderForShipment(ret.shipment_id)
-      const customer = order
-        ? lookups.customerName(order.customer_id).toLowerCase()
-        : ""
       return (
         (ret.number ?? "").toLowerCase().includes(term) ||
         (ret.reason ?? "").toLowerCase().includes(term) ||
         (shipment?.number ?? "").toLowerCase().includes(term) ||
         (order?.number ?? "").toLowerCase().includes(term) ||
-        customer.includes(term)
+        (order ? lookups.customerMatches(order.customer_id, term) : false)
       )
     })
   }, [returnsQuery.data, search, lookups])
@@ -307,17 +301,20 @@ export function DeliveriesPage({
       <ErrorMessage error={shipmentsQuery.error ?? returnsQuery.error} />
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
+          loading={shipmentsQuery.isPending}
           label="Belum ditagih"
           value={deliveryStats.pending.toLocaleString("id-ID")}
           hint="Siap diterbitkan invoice atau diretur sebelum penagihan"
         />
         <MetricCard
+          loading={shipmentsQuery.isPending}
           label="Sudah ditagih"
           value={deliveryStats.invoiced.toLocaleString("id-ID")}
           hint="Sudah diterbitkan sebagai invoice AR"
           tone="primary"
         />
         <MetricCard
+          loading={shipmentsQuery.isPending}
           label="Diretur sebelum invoice"
           value={deliveryStats.returned.toLocaleString("id-ID")}
           hint="Retur penuh selesai sebelum penagihan"
@@ -380,7 +377,7 @@ export function DeliveriesPage({
               </div>
               <CardAction>
                 <div className="flex flex-wrap items-center gap-2">
-                  <InputGroup className="w-56">
+                  <InputGroup className="w-64">
                     <InputGroupInput
                       type="search"
                       aria-label="Cari DO, SO, atau pelanggan"
@@ -509,7 +506,7 @@ export function DeliveriesPage({
               </div>
               <CardAction>
                 <div className="flex flex-wrap items-center gap-2">
-                  <InputGroup className="w-56">
+                  <InputGroup className="w-64">
                     <InputGroupInput
                       type="search"
                       aria-label="Cari nomor retur, DO, atau alasan"

@@ -54,7 +54,7 @@ import { OptionSelect } from "@/components/layout/OptionSelect"
 import { VatBadge } from "@/components/layout/VatBadge"
 import type { BusinessUnit } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { rupiah, tanggal, today } from "@/utils/format"
+import { formatCodeLabel, rupiah, tanggal, today } from "@/utils/format"
 import {
   centsToDecimalString,
   POULTRY_EXEMPT_SKU_NOTE,
@@ -278,12 +278,16 @@ export function ClosingPage({
       if (kindFilter !== "all" && row.kind !== kindFilter) return false
       if (!term) return true
       const meta = kindMetaMap.get(row.kind)
-      const docText = `${meta?.docLabel ?? row.kind} #${row.document_id}`.toLowerCase()
+      const docText = `${meta?.docLabel ?? formatCodeLabel(row.kind)} #${row.document_id}`.toLowerCase()
       return (
         docText.includes(term) ||
         String(row.document_id).includes(term) ||
         row.debit.toLowerCase().includes(term) ||
         row.credit.toLowerCase().includes(term) ||
+        formatCodeLabel(row.debit).toLowerCase().includes(term) ||
+        formatCodeLabel(row.credit).toLowerCase().includes(term) ||
+        (ACCOUNT_LABELS[row.debit] ?? "").toLowerCase().includes(term) ||
+        (ACCOUNT_LABELS[row.credit] ?? "").toLowerCase().includes(term) ||
         (meta?.label ?? "").toLowerCase().includes(term)
       )
     })
@@ -309,7 +313,7 @@ export function ClosingPage({
           const meta = kindMetaMap.get(row.original.kind)
           return (
             <Badge variant={meta?.badgeVariant ?? "outline"}>
-              {meta?.label ?? row.original.kind}
+              {meta?.label ?? formatCodeLabel(row.original.kind)}
             </Badge>
           )
         },
@@ -331,11 +335,12 @@ export function ClosingPage({
         header: "Debit",
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="font-mono">
-              {row.original.debit}
+            <Badge variant="outline" className="tabular-nums">
+              {formatCodeLabel(row.original.debit)}
             </Badge>
             <span className="hidden text-xs text-muted-foreground lg:inline">
-              {ACCOUNT_LABELS[row.original.debit] ?? row.original.debit}
+              {ACCOUNT_LABELS[row.original.debit] ??
+                formatCodeLabel(row.original.debit)}
             </span>
           </div>
         ),
@@ -345,11 +350,12 @@ export function ClosingPage({
         header: "Kredit",
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="font-mono">
-              {row.original.credit}
+            <Badge variant="secondary" className="tabular-nums">
+              {formatCodeLabel(row.original.credit)}
             </Badge>
             <span className="hidden text-xs text-muted-foreground lg:inline">
-              {ACCOUNT_LABELS[row.original.credit] ?? row.original.credit}
+              {ACCOUNT_LABELS[row.original.credit] ??
+                formatCodeLabel(row.original.credit)}
             </span>
           </div>
         ),
@@ -385,7 +391,7 @@ export function ClosingPage({
               <CalendarCheck aria-hidden className="size-4 text-primary" />
               {formatPeriodLabel(period)}
             </span>
-            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground tabular-nums">
               ({period})
             </span>
           </div>
@@ -516,6 +522,7 @@ export function ClosingPage({
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
               label="PPN Keluaran"
+              loading={report.isPending}
               value={
                 report.isPending || !vatSummary
                   ? "—"
@@ -527,6 +534,7 @@ export function ClosingPage({
             />
             <MetricCard
               label="PPN Masukan (Dikreditkan)"
+              loading={report.isPending}
               value={
                 report.isPending || !vatSummary
                   ? "—"
@@ -540,6 +548,7 @@ export function ClosingPage({
             />
             <MetricCard
               label="PPN Masukan Tidak Dikreditkan"
+              loading={report.isPending}
               value={
                 report.isPending || !vatSummary
                   ? "—"
@@ -563,6 +572,7 @@ export function ClosingPage({
                     ? "PPN Kurang Bayar (Setor)"
                     : "PPN Lebih Bayar (Kompensasi)"
               }
+              loading={report.isPending}
               value={
                 report.isPending || !vatSummary
                   ? "—"
@@ -586,7 +596,7 @@ export function ClosingPage({
             />
           </div>
 
-          <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
+          <div className="surface-inset p-4">
             <p className="text-xs font-semibold text-foreground">
               Acuan klasifikasi PPN Indonesia aktif
             </p>
@@ -596,9 +606,9 @@ export function ClosingPage({
                 return (
                   <div
                     key={code}
-                    className="flex flex-col gap-1 rounded-lg border border-border/75 bg-card p-3 text-xs"
+                    className="surface-subcard flex flex-col gap-1 p-3 text-xs"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <VatBadge code={code} compact />
                       <span className="font-medium text-muted-foreground">
                         {meta.rateLabel}
@@ -628,7 +638,7 @@ export function ClosingPage({
           <span>Pemetaan Closing Bruto POC</span>
           <Badge
             variant="outline"
-            className="border-warning-border bg-card/85 text-warning-foreground"
+            className="bg-card/90 text-warning-foreground ring-warning-border"
           >
             Bukan GL permanen
           </Badge>
@@ -650,9 +660,9 @@ export function ClosingPage({
               <Badge
                 key={code}
                 variant="outline"
-                className="border-warning-border/80 bg-card/90 font-mono text-warning-foreground"
+                className="bg-card/90 text-warning-foreground ring-warning-border tabular-nums"
               >
-                {code}
+                {formatCodeLabel(code)}
               </Badge>
             ))}
           </div>
@@ -679,8 +689,9 @@ export function ClosingPage({
             <MetricCard
               key={config.kind}
               label={config.cardLabel}
+              loading={report.isPending}
               value={amountDisplay}
-              hint={`Dr ${total?.debit ?? config.defaultDebit} · Cr ${total?.credit ?? config.defaultCredit}`}
+              hint={`Dr ${formatCodeLabel(total?.debit ?? config.defaultDebit)} · Cr ${formatCodeLabel(total?.credit ?? config.defaultCredit)}`}
               tone={config.tone}
               size="compact"
               active={kindFilter === config.kind}
@@ -741,26 +752,28 @@ export function ClosingPage({
                     <TableRow key={`${row.kind}-${row.debit}-${row.credit}`}>
                       <TableCell>
                         <Badge variant={meta?.badgeVariant ?? "outline"}>
-                          {meta?.label ?? row.kind}
+                          {meta?.label ?? formatCodeLabel(row.kind)}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="font-mono">
-                            {row.debit}
+                          <Badge variant="outline" className="tabular-nums">
+                            {formatCodeLabel(row.debit)}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
-                            {ACCOUNT_LABELS[row.debit] ?? row.debit}
+                            {ACCOUNT_LABELS[row.debit] ??
+                              formatCodeLabel(row.debit)}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="font-mono">
-                            {row.credit}
+                          <Badge variant="secondary" className="tabular-nums">
+                            {formatCodeLabel(row.credit)}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
-                            {ACCOUNT_LABELS[row.credit] ?? row.credit}
+                            {ACCOUNT_LABELS[row.credit] ??
+                              formatCodeLabel(row.credit)}
                           </span>
                         </div>
                       </TableCell>
@@ -800,7 +813,7 @@ export function ClosingPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-56">
+              <InputGroup className="w-64">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari ID dokumen atau akun"

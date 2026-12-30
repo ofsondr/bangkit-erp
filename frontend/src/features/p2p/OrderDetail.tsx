@@ -1,5 +1,10 @@
-import { useState } from "react"
-import documentLogo from "@/assets/bangkit-brand.svg"
+import {
+  DocumentPreview,
+  type PrintDocument,
+} from "@/components/DocumentPreview"
+import { useState, useRef } from "react"
+import documentLogo from "@/assets/bangkit-erp-placeholder-logo.svg"
+import { BrandMark } from "@/components/layout/Brand"
 import {
   AlertTriangle,
   ArrowSwapHorizontal,
@@ -34,7 +39,6 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
-import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
   TableBody,
@@ -59,6 +63,7 @@ import { hasFullAccess, type Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import {
   auditActionLabels,
+  formatCodeLabel,
   parseIsoDate,
   paymentMethodLabels,
   rupiah,
@@ -88,7 +93,9 @@ function toCents(amount: string | number | null | undefined) {
     typeof amount === "number" ? amount.toFixed(2) : String(amount).trim()
   if (!/^-?\d+(\.\d+)?$/.test(normalized)) return 0n
   const [whole, fraction = ""] = normalized.split(".")
-  return BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2))
+  return (
+    BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2))
+  )
 }
 
 function centsToDecimal(cents: bigint) {
@@ -113,7 +120,7 @@ function LifecycleBar({ status }: { status: string }) {
     <ol
       aria-label="Tahapan Purchase Order"
       data-screen-only
-      className="grid grid-cols-5 gap-2 border-b border-border/80 bg-muted/20 px-(--card-padding) py-4"
+      className="grid grid-cols-5 gap-2 border-b border-hairline bg-elevated/60 px-(--card-padding) py-4"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < currentIndex || status === "RECEIVED"
@@ -170,6 +177,10 @@ export function OrderDetail({
 }) {
   const save = useSave(unit)
   const download = useDownload(unit)
+  const printDialog = useRef<HTMLDialogElement>(null)
+  const [invoiceDocument, setInvoiceDocument] = useState<PrintDocument | null>(
+    null
+  )
   const [rejectOpen, setRejectOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState("")
   const [convertOpen, setConvertOpen] = useState(false)
@@ -209,6 +220,38 @@ export function OrderDetail({
     order.items.map((item) => [item.item_id, item.item_name])
   )
 
+  const printOrder: PrintDocument = {
+    pdfPath: `/purchase-orders/${order.id}/pdf`,
+    title: "Purchase Order",
+    number: order.po_number,
+    issuer: order.business_unit?.name ?? order.buyer_name,
+    logo: order.business_unit?.logo_path || documentLogo,
+    address: order.business_unit?.address,
+    npwp: order.business_unit?.npwp,
+    details: [
+      ["Tanggal", tanggal(order.order_date)],
+      ["Vendor", order.vendor?.name ?? order.vendor_name ?? "-"],
+      ["Status", order.status],
+    ],
+    rows: order.items.map((item) => [
+      item.item_name,
+      item.qty + " " + unitLabel(item.uom),
+      rupiah(item.unit_price),
+      rupiah(item.subtotal),
+    ]),
+    totals: [],
+    notes: order.notes,
+    signatures: [
+      "Dibuat oleh: " + (order.creator_name ?? "-"),
+      "Disetujui oleh: " + (order.approver_name ?? "-"),
+    ],
+  }
+  if (order.subtotal !== undefined)
+    printOrder.totals.push(["Subtotal", rupiah(order.subtotal)])
+  if (order.tax_amount !== undefined)
+    printOrder.totals.push(["Pajak", rupiah(order.tax_amount)])
+  printOrder.totals.push(["Total", rupiah(order.total_amount)])
+
   function submitReject() {
     if (!rejectReason.trim()) return
     save.mutate(
@@ -227,11 +270,14 @@ export function OrderDetail({
 
   return (
     <div
-      className={cn(
-        "flex flex-col gap-6",
-        isMobileApproval && "pb-20 sm:pb-0"
-      )}
+      className={cn("flex flex-col gap-6", isMobileApproval && "pb-20 sm:pb-0")}
     >
+      <DocumentPreview
+        unit={unit}
+        data={invoiceDocument ?? printOrder}
+        dialogRef={printDialog}
+        onClose={() => setInvoiceDocument(null)}
+      />
       {order.status === "REJECTED" && order.rejection_reason && (
         <Alert variant="destructive" data-screen-only>
           <AlertTriangle aria-hidden />
@@ -255,11 +301,17 @@ export function OrderDetail({
       <Card className="print:overflow-visible">
         <CardHeader>
           <div className="flex items-start gap-3">
-            <img
-              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-2 print:size-14 print:border-0 print:p-0"
-              src={order.business_unit?.logo_path || documentLogo}
-              alt={order.business_unit?.name ?? "Bangkit Corp"}
-            />
+            {order.business_unit?.logo_path ? (
+              <img
+                className="size-11 shrink-0 rounded-lg bg-card object-contain p-1 ring-1 ring-hairline ring-inset print:size-12 print:bg-transparent print:p-0 print:ring-0"
+                src={order.business_unit.logo_path}
+                alt={order.business_unit.name ?? "Bangkit Corp"}
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <BrandMark className="size-10 shrink-0 print:size-12" />
+            )}
             <div className="flex min-w-0 flex-col gap-1">
               <p className="hidden text-xs font-semibold tracking-wide text-muted-foreground uppercase print:block">
                 Purchase Order
@@ -324,11 +376,11 @@ export function OrderDetail({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => window.print()}
+                      onClick={() => printDialog.current?.showModal()}
                     />
                   }
                 >
-                  <Printer aria-hidden data-icon="inline-start" /> Cetak PDF
+                  <Printer aria-hidden data-icon="inline-start" /> Pratinjau PDF
                 </TooltipTrigger>
                 <TooltipContent>
                   Membuka tampilan cetak dengan kop surat PT, NPWP, dan kolom
@@ -346,7 +398,7 @@ export function OrderDetail({
             <p className="text-xs font-medium text-muted-foreground">
               Nomor PO
             </p>
-            <h3 className="text-lg font-semibold tracking-tight">
+            <h3 className="font-heading text-lg leading-6 font-semibold tracking-tight text-ink-strong">
               {order.po_number}
             </h3>
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -357,11 +409,12 @@ export function OrderDetail({
               )}
               {order.status === "PENDING_APPROVAL" && (
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  ({order.approval_count}/{order.required_approvals} persetujuan)
+                  ({order.approval_count}/{order.required_approvals}{" "}
+                  persetujuan)
                 </span>
               )}
             </div>
-            <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+            <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {order.expected_delivery_date && (
                 <div>
                   <dt className="inline">Estimasi pengiriman: </dt>
@@ -389,7 +442,7 @@ export function OrderDetail({
             </dl>
           </div>
           {order.vendor && (
-            <div className="flex flex-col gap-1 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm print:bg-transparent">
+            <div className="surface-inset flex flex-col gap-1 p-4 text-sm print:bg-transparent print:ring-0">
               <p className="text-xs font-medium text-muted-foreground">
                 Vendor
               </p>
@@ -425,8 +478,12 @@ export function OrderDetail({
                 <TableHead data-screen-only>Diterima</TableHead>
                 {hasLineVat && <TableHead>Kode PPN</TableHead>}
                 <TableHead className="text-right">Harga Satuan</TableHead>
-                {hasLineVat && <TableHead className="text-right">DPP</TableHead>}
-                {hasLineVat && <TableHead className="text-right">PPN</TableHead>}
+                {hasLineVat && (
+                  <TableHead className="text-right">DPP</TableHead>
+                )}
+                {hasLineVat && (
+                  <TableHead className="text-right">PPN</TableHead>
+                )}
                 <TableHead className="text-right">Subtotal</TableHead>
               </TableRow>
             </TableHeader>
@@ -479,7 +536,7 @@ export function OrderDetail({
             </TableBody>
           </Table>
           {hasExemptItem && (
-            <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-2.5 text-xs text-muted-foreground">
+            <p className="border-t border-hairline bg-elevated/60 px-(--card-padding) py-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Catatan verifikasi SKU:
               </span>{" "}
@@ -489,7 +546,7 @@ export function OrderDetail({
         </CardContent>
 
         {order.notes && (
-          <CardContent className="border-t pt-4">
+          <CardContent className="border-t border-hairline pt-4">
             <p className="text-xs font-medium text-muted-foreground">Catatan</p>
             <p className="mt-1 text-sm whitespace-pre-line">{order.notes}</p>
           </CardContent>
@@ -523,7 +580,7 @@ export function OrderDetail({
             )}
             <div>
               <dt className="text-xs text-muted-foreground">Total PO</dt>
-              <dd className="text-lg font-semibold tracking-tight text-primary">
+              <dd className="font-heading text-lg leading-6 font-semibold tracking-tight text-primary tabular-nums">
                 {rupiah(order.total_amount)}
               </dd>
             </div>
@@ -542,7 +599,7 @@ export function OrderDetail({
               )}
               {canOrder && order.status === "DRAFT" && (
                 <Button
-                  disabled={save.isPending}
+                  loading={save.isPending}
                   onClick={() =>
                     save.mutate({
                       path: path + "/transition",
@@ -550,14 +607,13 @@ export function OrderDetail({
                     })
                   }
                 >
-                  {save.isPending && <Spinner data-icon="inline-start" />}
                   Ajukan
                 </Button>
               )}
               {canApprove && order.status === "PENDING_APPROVAL" && (
                 <>
                   <Button
-                    disabled={save.isPending}
+                    loading={save.isPending}
                     onClick={() =>
                       save.mutate({
                         path: path + "/transition",
@@ -565,11 +621,7 @@ export function OrderDetail({
                       })
                     }
                   >
-                    {save.isPending ? (
-                      <Spinner data-icon="inline-start" />
-                    ) : (
-                      <Check aria-hidden data-icon="inline-start" />
-                    )}
+                    <Check aria-hidden data-icon="inline-start" />
                     Setujui
                   </Button>
                   <Button
@@ -672,7 +724,7 @@ export function OrderDetail({
                           {order.receipts.map((receipt) => (
                             <li
                               key={receipt.id}
-                              className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3"
+                              className="surface-subcard flex flex-col gap-1 px-4 py-3"
                             >
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span className="font-semibold">
@@ -755,6 +807,72 @@ export function OrderDetail({
                             <CardHeader>
                               <div className="flex flex-col gap-1">
                                 <CardTitle>{invoice.invoice_number}</CardTitle>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setInvoiceDocument({
+                            pdfPath: `/invoices/${invoice.id}/pdf`,
+                                      title: "Ringkasan Invoice Vendor",
+                                      number: invoice.invoice_number,
+                                      issuer: printOrder.issuer,
+                                      address: printOrder.address,
+                                      npwp: printOrder.npwp,
+                                      details: [
+                                        ["Vendor", order.vendor?.name ?? order.vendor_name ?? "-"],
+                                        ["PO", order.po_number],
+                                        [
+                                          "Tanggal",
+                                          invoice.invoice_date
+                                            ? tanggal(invoice.invoice_date)
+                                            : "-",
+                                        ],
+                                        [
+                                          "Jatuh tempo",
+                                          tanggal(invoice.due_date),
+                                        ],
+                                      ],
+                                      columns: [
+                                        "Barang",
+                                        "Kode pajak",
+                                        "DPP",
+                                        "PPN",
+                                      ],
+                                      rows: invoice.tax_lines?.length
+                                        ? invoice.tax_lines.map((line) => [
+                                            itemNameById.get(line.item_id) ??
+                                              "Item #" + line.item_id,
+                                            line.tax_code ?? "-",
+                                            rupiah(line.dpp),
+                                            rupiah(line.tax_amount),
+                                          ])
+                                        : undefined,
+                                      notes: invoice.tax_invoice_number
+                                        ? "Nomor faktur pajak: " +
+                                          invoice.tax_invoice_number
+                                        : undefined,
+                                      totals: [
+                                        [
+                                          "Total invoice",
+                                          rupiah(invoice.total_amount),
+                                        ],
+                                        [
+                                          "Dibayar",
+                                          rupiah(invoice.paid_amount),
+                                        ],
+                                        [
+                                          "Sisa",
+                                          rupiah(
+                                            centsToDecimal(remainingCents)
+                                          ),
+                                        ],
+                                      ],
+                                    })
+                                    printDialog.current?.showModal()
+                                  }}
+                                >
+                                  Pratinjau invoice
+                                </Button>
                                 <CardDescription className="flex flex-wrap items-center gap-2">
                                   <DueDateBadge
                                     bucket={
@@ -764,7 +882,9 @@ export function OrderDetail({
                                     }
                                     label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
                                   />
-                                  <StatusBadge status={invoice.payment_status} />
+                                  <StatusBadge
+                                    status={invoice.payment_status}
+                                  />
                                   {invoice.tax_amount !== null &&
                                     invoice.tax_amount !== undefined && (
                                       <Badge
@@ -788,7 +908,10 @@ export function OrderDetail({
                                       {invoice.tax_invoice_number ?? "-"}
                                     </span>
                                     {invoice.tax_invoice_date && (
-                                      <> · {tanggal(invoice.tax_invoice_date)}</>
+                                      <>
+                                        {" "}
+                                        · {tanggal(invoice.tax_invoice_date)}
+                                      </>
                                     )}
                                   </p>
                                 )}
@@ -815,9 +938,11 @@ export function OrderDetail({
                                 invoice.dpp !== undefined) ||
                               (invoice.tax_amount !== null &&
                                 invoice.tax_amount !== undefined) ? (
-                                <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/20 px-4 py-3 text-xs tabular-nums sm:grid-cols-3">
+                                <dl className="surface-inset grid grid-cols-2 gap-3 px-4 py-3 text-xs tabular-nums sm:grid-cols-3">
                                   <div>
-                                    <dt className="text-muted-foreground">DPP</dt>
+                                    <dt className="text-muted-foreground">
+                                      DPP
+                                    </dt>
                                     <dd className="font-semibold text-foreground">
                                       {rupiah(invoice.dpp)}
                                     </dd>
@@ -854,7 +979,7 @@ export function OrderDetail({
                                       {invoice.tax_lines.map((taxLine, idx) => (
                                         <div
                                           key={`${taxLine.purchase_order_item_id}-${idx}`}
-                                          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/75 bg-muted/15 px-3 py-1.5 text-xs"
+                                          className="surface-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
                                         >
                                           <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-medium">
@@ -872,7 +997,7 @@ export function OrderDetail({
                                               </span>
                                             )}
                                           </div>
-                                          <div className="flex items-center gap-3 tabular-nums text-muted-foreground">
+                                          <div className="flex items-center gap-3 text-muted-foreground tabular-nums">
                                             <span>
                                               DPP {rupiah(taxLine.dpp)}
                                             </span>
@@ -928,7 +1053,7 @@ export function OrderDetail({
                                   {invoice.payments.map((payment) => (
                                     <div
                                       key={payment.id}
-                                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2 text-sm"
+                                      className="surface-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
                                     >
                                       <div className="flex flex-wrap items-center gap-2">
                                         <span className="tabular-nums">
@@ -941,7 +1066,10 @@ export function OrderDetail({
                                           <Badge variant="secondary">
                                             {paymentMethodLabels[
                                               payment.payment_method
-                                            ] ?? payment.payment_method}
+                                            ] ??
+                                              formatCodeLabel(
+                                                payment.payment_method
+                                              )}
                                           </Badge>
                                         )}
                                         {payment.is_advance && (
@@ -1016,14 +1144,15 @@ export function OrderDetail({
                       {order.audit_logs.map((entry, index) => (
                         <li
                           key={entry.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3"
+                          className="surface-subcard flex flex-wrap items-center justify-between gap-2 px-4 py-3"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
                               {index + 1}
                             </span>
                             <span className="font-medium">
-                              {auditActionLabels[entry.action] ?? entry.action}
+                              {auditActionLabels[entry.action] ??
+                                formatCodeLabel(entry.action)}
                             </span>
                             {entry.actor_name && (
                               <span className="text-muted-foreground">
@@ -1052,12 +1181,12 @@ export function OrderDetail({
       {isMobileApproval && (
         <div
           data-screen-only
-          className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t border-border bg-card p-3 sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t border-hairline bg-card p-3 shadow-(--shadow-overlay) sm:hidden"
         >
           <Button
             size="xl"
             className="flex-1"
-            disabled={save.isPending}
+            loading={save.isPending}
             onClick={() =>
               save.mutate({
                 path: path + "/transition",
@@ -1065,11 +1194,7 @@ export function OrderDetail({
               })
             }
           >
-            {save.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <Check aria-hidden data-icon="inline-start" />
-            )}
+            <Check aria-hidden data-icon="inline-start" />
             Setujui PO
           </Button>
           <Button

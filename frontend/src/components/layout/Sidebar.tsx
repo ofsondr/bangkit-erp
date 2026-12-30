@@ -3,6 +3,8 @@ import {
   BookOpen,
   CalendarCheck,
   ChartBar,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Database,
   FileText,
@@ -10,6 +12,7 @@ import {
   Grid2,
   Inbox,
   Invoice,
+  Layers,
   ShoppingBag,
   Truck,
   Users,
@@ -19,19 +22,27 @@ import {
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
-  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
+  SidebarNav,
   useSidebar,
-} from "@/components/ui/sidebar"
+} from "@/components/smoothui/sidebar"
 import { Brand } from "./Brand"
 
 export const navigation = {
+  ownerDashboard: {
+    label: "Dashboard Owner",
+    title: "Dashboard Owner",
+    group: "Ringkasan",
+    description:
+      "Ringkasan eksekutif lintas PT: posisi AR/AP, stok gudang, closing bulanan, dan PPN.",
+    icon: Layers,
+  },
   aging: {
     label: "AP Aging",
     title: "Umur Utang (AP Aging)",
@@ -153,7 +164,7 @@ export const navigation = {
 
 export type Page = keyof typeof navigation
 
-export function Sidebar({
+function SidebarInner({
   pages,
   active,
   onSelect,
@@ -163,59 +174,90 @@ export function Sidebar({
   onSelect: (page: Page) => void
 }) {
   const groups = [...new Set(pages.map((page) => navigation[page].group))]
-  const { setOpenMobile } = useSidebar()
+  const { collapsed, isMobile, setOpenMobile, toggle } = useSidebar()
 
   return (
-    <SidebarRoot
-      collapsible="icon"
-      className="border-sidebar-border print:hidden"
-    >
-      <SidebarHeader className="h-16 flex-row items-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-        <Brand collapseWithSidebar compact />
+    <>
+      <SidebarHeader>
+        <Brand collapsed={collapsed} compact />
       </SidebarHeader>
-      <SidebarContent className="py-4">
-        <nav
-          aria-label="Navigasi ERP"
-          className="flex flex-col gap-4 group-data-[collapsible=icon]:gap-2"
-        >
-          {groups.map((group) => (
+      <SidebarContent>
+        <SidebarNav aria-label="Navigasi ERP">
+          {groups.map((group, groupIndex) => (
             <SidebarGroup key={group}>
-              <SidebarGroupLabel className="text-xs font-semibold tracking-wide text-sidebar-muted-foreground uppercase">
+              <SidebarGroupLabel first={groupIndex === 0}>
                 {group}
               </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-1">
-                  {pages
-                    .filter((page) => navigation[page].group === group)
-                    .map((page) => {
-                      const { label, icon: Icon } = navigation[page]
-                      const selected = active === page
-                      return (
-                        <SidebarMenuItem key={page}>
-                          <SidebarMenuButton
-                            type="button"
-                            isActive={selected}
-                            tooltip={label}
-                            aria-label={label}
-                            aria-current={selected ? "page" : undefined}
-                            onClick={() => {
-                              onSelect(page)
-                              setOpenMobile(false)
-                            }}
-                          >
-                            <Icon aria-hidden />
-                            <span>{label}</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      )
-                    })}
-                </SidebarMenu>
-              </SidebarGroupContent>
+              <SidebarMenu>
+                {pages
+                  .filter((page) => navigation[page].group === group)
+                  .map((page) => {
+                    const { label, icon: Icon } = navigation[page]
+                    const selected = active === page
+                    return (
+                      <SidebarMenuItem key={page}>
+                        <SidebarMenuButton
+                          active={selected}
+                          icon={<Icon aria-hidden="true" />}
+                          tooltip={label}
+                          aria-label={label}
+                          onClick={() => {
+                            onSelect(page)
+                            setOpenMobile(false)
+                          }}
+                        >
+                          {label}
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  })}
+              </SidebarMenu>
             </SidebarGroup>
           ))}
-        </nav>
+        </SidebarNav>
       </SidebarContent>
-      <SidebarRail />
+      {!isMobile ? (
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                aria-expanded={!collapsed}
+                aria-label={
+                  collapsed ? "Perluas navigasi" : "Ciutkan navigasi"
+                }
+                icon={
+                  collapsed ? (
+                    <ChevronRight aria-hidden="true" />
+                  ) : (
+                    <ChevronLeft aria-hidden="true" />
+                  )
+                }
+                tooltip="Perluas navigasi (Ctrl+B)"
+                onClick={toggle}
+                className="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground"
+              >
+                Ciutkan menu
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      ) : null}
+    </>
+  )
+}
+
+export function Sidebar({
+  pages,
+  active,
+  onSelect,
+}: {
+  pages: Page[]
+  active: Page
+  onSelect: (page: Page) => void
+}) {
+  return (
+    <SidebarRoot className="print:hidden">
+      <SidebarInner pages={pages} active={active} onSelect={onSelect} />
     </SidebarRoot>
   )
 }

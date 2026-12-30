@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { useSession } from "@/lib/session"
 
 const Login = lazy(() =>
@@ -28,18 +28,18 @@ const client = new QueryClient()
 
 function FullScreenLoading({ label }: { label: string }) {
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <Brand />
-          <CardDescription role="status">{label}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-9 w-1/2" />
-        </CardContent>
-      </Card>
+    <main
+      aria-busy="true"
+      className="flex min-h-svh items-center justify-center bg-background p-6"
+    >
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex items-center justify-center text-muted-foreground"
+      >
+        <Spinner size="lg" label={label} />
+        <span className="sr-only">{label}</span>
+      </div>
     </main>
   )
 }

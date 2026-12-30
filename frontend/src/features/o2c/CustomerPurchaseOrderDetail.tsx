@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import documentLogo from "@/assets/bangkit-brand.svg"
+import { BrandMark } from "@/components/layout/Brand"
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -13,6 +13,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Card,
   CardAction,
@@ -86,7 +87,7 @@ function CustomerPoLifecycleBar({
   return (
     <ol
       aria-label="Tahapan PO Pelanggan"
-      className="grid grid-cols-1 gap-3 border-b border-border/80 bg-muted/20 px-(--card-padding) py-4 sm:grid-cols-3"
+      className="grid grid-cols-1 gap-3 border-b border-hairline bg-elevated/60 px-(--card-padding) py-4 sm:grid-cols-3"
     >
       {lifecycleSteps.map((step, index) => {
         const done = index < mappedIndex || status === "TERKONVERSI"
@@ -136,12 +137,12 @@ function CheckRow({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-lg border p-4 text-sm",
+        "flex items-start gap-3 rounded-lg border-0 p-4 text-sm ring-1 ring-inset",
         loading
-          ? "border-border/80 bg-muted/20"
+          ? "bg-recessed/70 ring-hairline"
           : ok
-            ? "border-success-border bg-success-surface/55"
-            : "border-destructive-border bg-destructive-surface/65"
+            ? "bg-success-surface/65 ring-success-border"
+            : "bg-destructive-surface/70 ring-destructive-border"
       )}
     >
       <span
@@ -154,7 +155,9 @@ function CheckRow({
               : "text-destructive-ink"
         )}
       >
-        {ok ? (
+        {loading ? (
+          <Spinner label="Memeriksa kesiapan" />
+        ) : ok ? (
           <CheckCircle aria-hidden className="size-4" />
         ) : (
           <AlertTriangle aria-hidden className="size-4" />
@@ -353,7 +356,7 @@ export function CustomerPurchaseOrderDetail({
       )}
 
       {po.status === "TERKONVERSI" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-border bg-success-surface px-(--card-padding) py-4 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-0 bg-success-surface px-(--card-padding) py-4 text-sm ring-1 ring-success-border ring-inset">
           <div className="flex items-start gap-2.5">
             <CheckCircle
               aria-hidden
@@ -389,17 +392,13 @@ export function CustomerPurchaseOrderDetail({
       <Card className="print:overflow-visible">
         <CardHeader>
           <div className="flex items-start gap-3">
-            <img
-              className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-2 print:size-14 print:border-0 print:p-0"
-              src={documentLogo}
-              alt={unitInfo?.name ?? "Bangkit ERP"}
-            />
+            <BrandMark className="size-10 shrink-0 print:size-12" />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 PO Pelanggan
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="font-mono text-lg">
+                <CardTitle className="tabular-nums text-lg">
                   {po.po_number}
                 </CardTitle>
                 {unitInfo && <Badge variant="secondary">{unitInfo.code}</Badge>}
@@ -467,18 +466,18 @@ export function CustomerPurchaseOrderDetail({
         <CustomerPoLifecycleBar status={po.status} />
 
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
               Pelanggan
             </p>
             <p className="font-semibold">{customerName}</p>
             <p className="text-xs text-muted-foreground">
-              {customer?.code ? `Kode ${customer.code}` : "Pelanggan eksternal"}
+              Pelanggan eksternal
               {customer?.npwp ? ` · NPWP ${customer.npwp}` : ""}
             </p>
           </div>
 
-          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
             <p className="text-xs font-medium text-muted-foreground">
               Jadwal dokumen
             </p>
@@ -506,7 +505,7 @@ export function CustomerPurchaseOrderDetail({
             </dl>
           </div>
 
-          <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm">
+          <div className="surface-inset flex flex-col gap-1 p-4 text-sm">
             <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Paperclip aria-hidden className="size-3.5" />
               Lampiran PO
@@ -517,25 +516,20 @@ export function CustomerPurchaseOrderDetail({
                   {po.attachment.name}
                 </p>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {[
-                    po.attachment.mime_type,
-                    po.attachment.size_bytes !== undefined &&
-                    po.attachment.size_bytes !== null
-                      ? formatFileSize(po.attachment.size_bytes)
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "Metadata lampiran tercatat"}
+                  {po.attachment.size_bytes !== undefined &&
+                  po.attachment.size_bytes !== null
+                    ? `File terlampir · ${formatFileSize(po.attachment.size_bytes)}`
+                    : "File terlampir"}
                 </p>
               </>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Tidak ada lampiran tercatat.
+                Tidak ada lampiran.
               </p>
             )}
           </div>
 
-          <div className="flex flex-col justify-between gap-1 rounded-lg border border-border/80 bg-muted/20 p-4 text-sm tabular-nums">
+          <div className="surface-inset flex flex-col justify-between gap-1 p-4 text-sm tabular-nums">
             <p className="text-xs font-medium text-muted-foreground">
               Nilai PO Pelanggan
             </p>
@@ -549,7 +543,7 @@ export function CustomerPurchaseOrderDetail({
         </CardContent>
 
         {isActionable && (
-          <CardContent className="border-t border-border/80">
+          <CardContent className="border-t border-hairline">
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-col gap-0.5">
@@ -613,7 +607,7 @@ export function CustomerPurchaseOrderDetail({
           </CardContent>
         )}
 
-        <CardContent flush className="border-t border-border/80">
+        <CardContent flush className="border-t border-hairline">
           <Table>
             <TableHeader>
               <TableRow>
@@ -680,7 +674,7 @@ export function CustomerPurchaseOrderDetail({
             </TableBody>
           </Table>
           {hasExemptLine && (
-            <p className="border-t border-border/75 bg-muted/25 px-(--card-padding) py-2.5 text-xs text-muted-foreground">
+            <p className="border-t border-hairline bg-elevated/60 px-(--card-padding) py-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Catatan verifikasi SKU:
               </span>{" "}
@@ -713,7 +707,7 @@ export function CustomerPurchaseOrderDetail({
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Total PO</dt>
-              <dd className="text-lg font-semibold tracking-tight text-primary">
+              <dd className="font-heading text-lg leading-6 font-semibold tracking-tight text-primary tabular-nums">
                 {rupiah(po.total_amount)}
               </dd>
             </div>
@@ -745,7 +739,7 @@ export function CustomerPurchaseOrderDetail({
             <DialogTitle>Tolak PO Pelanggan</DialogTitle>
             <DialogDescription>
               Tuliskan alasan penolakan untuk PO{" "}
-              <span className="font-mono font-semibold text-foreground">
+              <span className="tabular-nums font-semibold text-foreground">
                 {po.po_number}
               </span>
               . Setelah ditolak, PO ini tidak dapat dinaikkan menjadi Sales

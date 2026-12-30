@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { Spinner } from "@/components/ui/spinner"
 import {
   Tooltip,
   TooltipContent,
@@ -31,7 +30,7 @@ import {
 import { ErrorMessage } from "@/components/layout/feedback"
 import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
 import type { BusinessUnit, Role } from "@/lib/session"
-import { unitLabel } from "@/utils/format"
+import { formatCodeLabel, unitLabel } from "@/utils/format"
 import {
   canCrossUnitTransfer,
   formatQty,
@@ -350,9 +349,11 @@ export function StockTransferDialog({
                   label="Pilih dari stok tersedia"
                   value={selectedBalanceKey}
                   placeholder="Pilih saldo positif untuk mengisi asal & item otomatis…"
+                  searchable
+                    searchPlaceholder="Cari item atau gudang…"
                   options={positiveBalances.map((b) => ({
                     value: balanceOptionKey(b),
-                    label: `${itemName(b.item_id)} · ${b.site}/${b.warehouse} (${formatQty(b.balance)} ${unitLabel(b.uom)})`,
+                    label: `${itemName(b.item_id)} · ${formatCodeLabel(b.site)} / ${formatCodeLabel(b.warehouse)} (${formatQty(b.balance)} ${unitLabel(b.uom)})`,
                   }))}
                   onChange={applyBalancePreset}
                 />
@@ -371,6 +372,8 @@ export function StockTransferDialog({
                   name="item_id"
                   label="Item"
                   placeholder="Pilih item"
+                  searchable
+                    searchPlaceholder="Cari item atau SKU…"
                   options={itemOptions}
                   afterChange={(nextItemId) => {
                     const fallbackUom = defaultUomByItemId.get(nextItemId)
@@ -397,7 +400,7 @@ export function StockTransferDialog({
 
             <Separator />
 
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-4">
+            <div className="surface-inset flex flex-col gap-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Lokasi asal
@@ -456,8 +459,13 @@ export function StockTransferDialog({
               {watchedItemId && watchedUom && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-muted-foreground">
-                    Tersedia di {watchedFromSite || "—"} /{" "}
-                    {watchedFromWarehouse || "—"}:
+                    Tersedia di{" "}
+                    {watchedFromSite ? formatCodeLabel(watchedFromSite) : "—"}{" "}
+                    /{" "}
+                    {watchedFromWarehouse
+                      ? formatCodeLabel(watchedFromWarehouse)
+                      : "—"}
+                    :
                   </span>
                   {availableQty !== null ? (
                     <span
@@ -479,7 +487,7 @@ export function StockTransferDialog({
               )}
             </div>
 
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-4">
+            <div className="surface-inset flex flex-col gap-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Lokasi tujuan
@@ -549,9 +557,9 @@ export function StockTransferDialog({
                           onClick={() =>
                             setValue("to_site", site, { shouldValidate: true })
                           }
-                          className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                          className="rounded-full bg-card px-2.5 py-1 text-xs leading-4 font-medium text-muted-foreground ring-1 ring-line ring-inset transition-colors hover:bg-tint hover:text-ink-strong hover:ring-primary/45"
                         >
-                          {site}
+                          {formatCodeLabel(site)}
                         </button>
                       ))}
                     </div>
@@ -587,9 +595,9 @@ export function StockTransferDialog({
                               shouldValidate: true,
                             })
                           }
-                          className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                          className="rounded-full bg-card px-2.5 py-1 text-xs leading-4 font-medium text-muted-foreground ring-1 ring-line ring-inset transition-colors hover:bg-tint hover:text-ink-strong hover:ring-primary/45"
                         >
-                          {wh}
+                          {formatCodeLabel(wh)}
                         </button>
                       ))}
                     </div>
@@ -651,7 +659,7 @@ export function StockTransferDialog({
                     id="transfer-reference"
                     readOnly
                     value={watchedReference}
-                    className="bg-muted/40 font-mono text-xs text-muted-foreground"
+                    className="bg-recessed text-xs text-muted-foreground tabular-nums"
                     aria-invalid={!!errors.reference}
                   />
                   <Tooltip>
@@ -694,13 +702,9 @@ export function StockTransferDialog({
             >
               Batal
             </Button>
-            <Button type="submit" disabled={transfer.isPending}>
-              {transfer.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
-              )}
-              {transfer.isPending ? "Memproses…" : "Konfirmasi Transfer"}
+            <Button type="submit" loading={transfer.isPending}>
+              <ArrowSwapHorizontal aria-hidden data-icon="inline-start" />
+              Konfirmasi Transfer
             </Button>
           </DialogFooter>
         </form>

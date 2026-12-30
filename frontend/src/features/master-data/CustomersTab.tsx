@@ -256,7 +256,7 @@ export function CustomersTab({
       accessorKey: "code",
       header: "Kode",
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-semibold text-foreground">
+        <span className="tabular-nums text-xs font-semibold text-foreground">
           {row.original.code || "-"}
         </span>
       ),
@@ -301,7 +301,7 @@ export function CustomersTab({
       id: "contact",
       header: "Kontak",
       cell: ({ row }) => (
-        <div className="flex max-w-56 flex-col gap-0.5 text-xs text-muted-foreground">
+        <div className="flex max-w-48 flex-col gap-0.5 text-xs leading-4 text-muted-foreground">
           <span className="text-foreground">{row.original.phone || "-"}</span>
           {row.original.address && (
             <span className="truncate">{row.original.address}</span>
@@ -350,6 +350,7 @@ export function CustomersTab({
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
+          loading={query.isPending}
           label="Total pelanggan"
           value={summary.total.toLocaleString("id-ID")}
           active={channelFilter === "all" && pkpFilter === "all"}
@@ -359,6 +360,7 @@ export function CustomersTab({
           }}
         />
         <MetricCard
+          loading={query.isPending}
           label="Internal (Antar-PT)"
           value={summary.internal.toLocaleString("id-ID")}
           tone="primary"
@@ -370,6 +372,7 @@ export function CustomersTab({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Pelanggan eksternal"
           value={summary.external.toLocaleString("id-ID")}
           active={channelFilter === "external"}
@@ -380,6 +383,7 @@ export function CustomersTab({
           }
         />
         <MetricCard
+          loading={query.isPending}
           label="Berstatus PKP"
           value={summary.pkp.toLocaleString("id-ID")}
           tone="success"
@@ -401,7 +405,7 @@ export function CustomersTab({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-52">
+              <InputGroup className="w-60">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari pelanggan"
@@ -617,7 +621,7 @@ export function CustomersTab({
                   <FieldLabel>Kode pelanggan (opsional)</FieldLabel>
                   <Input
                     maxLength={30}
-                    className="font-mono"
+                    className="tabular-nums"
                     placeholder={form.is_internal ? "cth. INT-BMU" : "cth. CUST-001"}
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
