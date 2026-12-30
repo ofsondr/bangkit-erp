@@ -65,12 +65,6 @@ import {
   type PieDatum,
   PieSlice,
 } from "@/components/smoothui/pie-chart"
-import {
-  SankeyChart,
-  SankeyLink,
-  SankeyNode,
-  SankeyTooltip,
-} from "@/components/smoothui/sankey-chart"
 import { getData } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { formatCodeLabel, rupiah, tanggal, unitLabel } from "@/utils/format"
@@ -403,12 +397,42 @@ export function OwnerDashboardPage({
     }))
   }, [data?.units])
 
-  const sankeyData = useMemo(() => {
-    const raw = data?.group_flow_sankey
-    if (!raw || raw.links.length === 0 || raw.nodes.length === 0) {
-      return { nodes: [], links: [] }
+  const hubSpokeSummary = useMemo(() => {
+    const rawLinks = data?.group_flow_sankey?.links ?? []
+    const flows = rawLinks
+      .filter((link) => link.value > 0)
+      .map((link) => {
+        const kind: "external_buy" | "intercompany" | "external_sell" =
+          link.source === "Vendor Eksternal"
+            ? "external_buy"
+            : link.target === "Pelanggan Eksternal"
+              ? "external_sell"
+              : "intercompany"
+        return { ...link, kind }
+      })
+      .sort((a, b) => b.value - a.value)
+
+    const externalBuyTotal = flows.reduce(
+      (sum, item) => (item.kind === "external_buy" ? sum + item.value : sum),
+      0
+    )
+    const intercompanyTotal = flows.reduce(
+      (sum, item) => (item.kind === "intercompany" ? sum + item.value : sum),
+      0
+    )
+    const externalSellTotal = flows.reduce(
+      (sum, item) => (item.kind === "external_sell" ? sum + item.value : sum),
+      0
+    )
+    const maxValue = flows.reduce((max, item) => Math.max(max, item.value), 0)
+
+    return {
+      externalBuyTotal,
+      intercompanyTotal,
+      externalSellTotal,
+      flows,
+      maxValue,
     }
-    return raw
   }, [data?.group_flow_sankey])
 
   const netArApNum = Number(kpis?.net_ar_ap_position ?? 0)
@@ -973,37 +997,145 @@ export function OwnerDashboardPage({
         <Card className="xl:col-span-6">
           <CardHeader>
             <div className="flex flex-col gap-1">
-              <CardTitle>Alur nilai Hub-and-Spoke grup</CardTitle>
+              <CardTitle>Ringkasan transaksi Hub-and-Spoke</CardTitle>
               <CardDescription>
-                Aliran pembelian eksternal, pasokan intercompany (Farm/RPA →
-                Distribusi), hingga penjualan ke pelanggan eksternal.
+                Nilai pembelian eksternal, pasokan intercompany (Farm/RPA →
+                Distribusi), dan penjualan ke pelanggan eksternal.
               </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
             {query.isPending ? (
-              <Skeleton className="h-72 w-full rounded-lg" />
-            ) : sankeyData.links.length === 0 ? (
+              <div className="flex flex-col gap-4">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[0, 1, 2].map((idx) => (
+                    <Skeleton key={idx} className="h-16 w-full rounded-lg" />
+                  ))}
+                </div>
+                <div className="flex flex-col gap-3">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <Skeleton key={idx} className="h-10 w-full rounded-lg" />
+                  ))}
+                </div>
+              </div>
+            ) : hubSpokeSummary.flows.length === 0 ? (
               <EmptyState
                 icon={Layers}
                 title="Belum ada alur transaksi lintas PT"
-                description="Alur Hub-and-Spoke akan muncul otomatis dari PO disetujui dan tagihan penjualan."
+                description="Ringkasan Hub-and-Spoke akan muncul otomatis dari PO disetujui dan tagihan penjualan."
               />
             ) : (
-              <SankeyChart
-                data={sankeyData}
-                height={280}
-                nodeWidth={14}
-                nodePadding={20}
-                locale="id-ID"
-                formatValue={(v) => shortRupiah(v)}
-                messages={{ sankeyFlow: "Aliran nilai" }}
-                summary="Diagram Sankey alur nilai transaksi antar unit bisnis Bangkit Corp"
-              >
-                <SankeyLink />
-                <SankeyNode />
-                <SankeyTooltip formatValue={(v) => rupiah(v)} />
-              </SankeyChart>
+              <div className="flex flex-col gap-4">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="surface-inset flex flex-col gap-1 px-3 py-3">
+                    <span className="text-xs leading-4 text-muted-foreground">
+                      Beli Eksternal
+                    </span>
+                    <span
+                      className="text-base leading-snug font-semibold text-ink-strong tabular-nums"
+                      title={rupiah(hubSpokeSummary.externalBuyTotal)}
+                    >
+                      {shortRupiah(hubSpokeSummary.externalBuyTotal)}
+                    </span>
+                  </div>
+                  <div className="surface-inset flex flex-col gap-1 px-3 py-3">
+                    <span className="text-xs leading-4 text-muted-foreground">
+                      Intercompany
+                    </span>
+                    <span
+                      className="text-base leading-snug font-semibold text-intercompany-ink tabular-nums"
+                      title={rupiah(hubSpokeSummary.intercompanyTotal)}
+                    >
+                      {shortRupiah(hubSpokeSummary.intercompanyTotal)}
+                    </span>
+                  </div>
+                  <div className="surface-inset flex flex-col gap-1 px-3 py-3">
+                    <span className="text-xs leading-4 text-muted-foreground">
+                      Jual Eksternal
+                    </span>
+                    <span
+                      className="text-base leading-snug font-semibold text-success-foreground tabular-nums"
+                      title={rupiah(hubSpokeSummary.externalSellTotal)}
+                    >
+                      {shortRupiah(hubSpokeSummary.externalSellTotal)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  {hubSpokeSummary.flows.slice(0, 6).map((flow) => {
+                    const widthPct =
+                      hubSpokeSummary.maxValue > 0
+                        ? Math.max(
+                            4,
+                            Math.round(
+                              (flow.value / hubSpokeSummary.maxValue) * 100
+                            )
+                          )
+                        : 0
+                    const badgeVariant =
+                      flow.kind === "intercompany"
+                        ? "intercompany"
+                        : flow.kind === "external_sell"
+                          ? "success"
+                          : "outline"
+                    const badgeLabel =
+                      flow.kind === "intercompany"
+                        ? "Interco"
+                        : flow.kind === "external_sell"
+                          ? "Jual"
+                          : "Beli"
+                    const barClass =
+                      flow.kind === "intercompany"
+                        ? "bg-intercompany"
+                        : flow.kind === "external_sell"
+                          ? "bg-success"
+                          : "bg-chart-4"
+
+                    return (
+                      <div
+                        key={`${flow.source}-${flow.target}`}
+                        className="flex flex-col gap-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm leading-5">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <Badge variant={badgeVariant} appearance="dot">
+                              {badgeLabel}
+                            </Badge>
+                            <span className="truncate font-medium text-ink-strong">
+                              {flow.source}
+                            </span>
+                            <span
+                              aria-hidden
+                              className="text-muted-foreground"
+                            >
+                              →
+                            </span>
+                            <span className="truncate font-medium text-ink-strong">
+                              {flow.target}
+                            </span>
+                          </div>
+                          <span className="shrink-0 font-semibold text-ink-strong tabular-nums">
+                            {rupiah(flow.value)}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-recessed">
+                          <div
+                            className={cn("h-full rounded-full", barClass)}
+                            style={{ width: `${widthPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {hubSpokeSummary.flows.length > 6 && (
+                    <span className="text-xs leading-4 text-muted-foreground">
+                      Menampilkan 6 jalur transaksi terbesar dari{" "}
+                      {hubSpokeSummary.flows.length} jalur aktif.
+                    </span>
+                  )}
+                </div>
+              </div>
             )}
           </CardContent>
         </Card>

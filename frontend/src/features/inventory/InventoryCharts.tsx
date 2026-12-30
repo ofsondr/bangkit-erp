@@ -17,6 +17,14 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Tooltip,
@@ -51,12 +59,6 @@ import {
   type PieDatum,
   PieSlice,
 } from "@/components/smoothui/pie-chart"
-import {
-  SankeyChart,
-  SankeyLink,
-  SankeyNode,
-  SankeyTooltip,
-} from "@/components/smoothui/sankey-chart"
 import type { BusinessUnit } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { formatCodeLabel, tanggal, unitLabel } from "@/utils/format"
@@ -223,13 +225,61 @@ export function InventoryCharts({
     [pieData]
   )
 
-  const sankeyData = useMemo(() => {
-    const raw = data?.flow_sankey
-    if (!raw || raw.links.length === 0 || raw.nodes.length === 0) {
-      return { nodes: [], links: [] }
+  const warehouseFlowRows = useMemo(() => {
+    const flowByWarehouse = new Map<
+      string,
+      { inbound: number; outbound: number }
+    >()
+    const prefix = "Gudang: "
+    for (const link of data?.flow_sankey?.links ?? []) {
+      if (link.target.startsWith(prefix)) {
+        const label = link.target.slice(prefix.length)
+        const entry = flowByWarehouse.get(label) ?? { inbound: 0, outbound: 0 }
+        entry.inbound += link.value
+        flowByWarehouse.set(label, entry)
+      }
+      if (link.source.startsWith(prefix) && link.target !== "Saldo Tersedia") {
+        const label = link.source.slice(prefix.length)
+        const entry = flowByWarehouse.get(label) ?? { inbound: 0, outbound: 0 }
+        entry.outbound += link.value
+        flowByWarehouse.set(label, entry)
+      }
     }
-    return raw
-  }, [data?.flow_sankey])
+
+    const balanceByWarehouse = new Map(
+      (data?.stock_by_warehouse ?? []).map((wh) => [wh.label, wh])
+    )
+    const labels = new Set<string>([
+      ...balanceByWarehouse.keys(),
+      ...flowByWarehouse.keys(),
+    ])
+
+    return Array.from(labels)
+      .map((label) => {
+        const flow = flowByWarehouse.get(label) ?? { inbound: 0, outbound: 0 }
+        const wh = balanceByWarehouse.get(label)
+        return {
+          label,
+          inbound: flow.inbound,
+          outbound: flow.outbound,
+          net: flow.inbound - flow.outbound,
+          balance: wh?.total_balance ?? null,
+          itemCount: wh?.item_count ?? 0,
+          negativeRows: wh?.negative_rows ?? 0,
+        }
+      })
+      .filter(
+        (row) =>
+          row.inbound > 0 ||
+          row.outbound > 0 ||
+          (row.balance !== null && row.balance !== 0)
+      )
+      .sort(
+        (a, b) =>
+          b.inbound + b.outbound - (a.inbound + a.outbound) ||
+          Math.abs(b.balance ?? 0) - Math.abs(a.balance ?? 0)
+      )
+  }, [data?.flow_sankey, data?.stock_by_warehouse])
 
   const formatQtyWithUnit = (val: number) => `${formatQty(val)}${activeUomSuffix}`
 
@@ -617,41 +667,103 @@ export function InventoryCharts({
         </Card>
       </div>
 
-      {/* 4. SankeyChart: Alur Pergerakan Stok (Sumber -> Gudang -> Tujuan/Saldo) */}
+      {/* 4. Ringkasan arus masuk, keluar & saldo per gudang */}
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Alur pergerakan stok gudang</CardTitle>
+            <CardTitle>Ringkasan arus per gudang</CardTitle>
             <CardDescription>
-              Memetakan arus dari sumber penerimaan ke masing-masing gudang
-              hingga pengiriman, transfer keluar, dan saldo tersisa.
+              Perbandingan volume masuk, keluar, selisih periode, dan saldo saat
+              ini pada setiap lokasi gudang.
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent flush={warehouseFlowRows.length > 0 && !query.isPending}>
           {query.isPending ? (
-            <Skeleton className="h-72 w-full rounded-lg" />
-          ) : sankeyData.links.length === 0 ? (
+            <div className="flex flex-col gap-3">
+              {[0, 1, 2].map((idx) => (
+                <Skeleton key={idx} className="h-10 w-full rounded-lg" />
+              ))}
+            </div>
+          ) : warehouseFlowRows.length === 0 ? (
             <EmptyState
               icon={Warehouse}
-              title="Belum ada alur pergerakan stok"
-              description="Diagram alur otomatis muncul setelah terdapat penerimaan, transfer, atau pengiriman stok pada periode ini."
+              title="Belum ada ringkasan arus gudang"
+              description="Ringkasan per gudang otomatis muncul setelah terdapat penerimaan, transfer, atau pengiriman stok pada periode ini."
             />
           ) : (
-            <SankeyChart
-              data={sankeyData}
-              height={300}
-              nodeWidth={14}
-              nodePadding={20}
-              locale="id-ID"
-              formatValue={formatQtyWithUnit}
-              messages={{ sankeyFlow: "Alur stok" }}
-              summary="Diagram Sankey arus sumber stok ke gudang dan tujuan keluar"
-            >
-              <SankeyLink />
-              <SankeyNode />
-              <SankeyTooltip formatValue={formatQtyWithUnit} />
-            </SankeyChart>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Lokasi Gudang</TableHead>
+                    <TableHead className="text-right">Stok Masuk</TableHead>
+                    <TableHead className="text-right">Stok Keluar</TableHead>
+                    <TableHead className="text-right">Selisih Periode</TableHead>
+                    <TableHead className="text-right">Saldo Saat Ini</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {warehouseFlowRows.map((row) => (
+                    <TableRow key={row.label}>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-ink-strong">
+                            {row.label}
+                          </span>
+                          {row.itemCount > 0 && (
+                            <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+                              {row.itemCount} item
+                            </span>
+                          )}
+                          {row.negativeRows > 0 && (
+                            <Badge variant="destructive" appearance="dot">
+                              {row.negativeRows} minus
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-success-foreground tabular-nums">
+                        {row.inbound > 0
+                          ? `+${formatQtyWithUnit(row.inbound)}`
+                          : "—"}
+                      </TableCell>
+                      <TableCell className="text-right text-foreground tabular-nums">
+                        {row.outbound > 0
+                          ? `-${formatQtyWithUnit(row.outbound)}`
+                          : "—"}
+                      </TableCell>
+                      <TableCell
+                        className={cn(
+                          "text-right font-medium tabular-nums",
+                          row.net < 0
+                            ? "text-destructive-ink"
+                            : row.net > 0
+                              ? "text-success-foreground"
+                              : "text-muted-foreground"
+                        )}
+                      >
+                        {row.inbound > 0 || row.outbound > 0
+                          ? `${formatSignedQty(row.net)}${activeUomSuffix}`
+                          : "—"}
+                      </TableCell>
+                      <TableCell
+                        className={cn(
+                          "text-right font-semibold tabular-nums",
+                          row.balance !== null && row.balance < 0
+                            ? "text-destructive-ink"
+                            : "text-ink-strong"
+                        )}
+                      >
+                        {row.balance !== null
+                          ? formatQtyWithUnit(row.balance)
+                          : "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>
