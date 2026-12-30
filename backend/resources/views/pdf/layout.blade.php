@@ -4,12 +4,23 @@
 <meta charset="utf-8">
 <title>{{ $number }}</title>
 <style>
-@page { size: A4; margin: 14mm 0; }
+@page {
+  size: A4;
+  margin: 14mm 0 18mm 0;
+  @bottom-right {
+    content: "Halaman " counter(page) " / " counter(pages);
+    font: 8pt/1 Arial, sans-serif;
+    color: #5b6574;
+    padding-right: 14mm;
+  }
+}
 @page :first { margin-top: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 h1 { font-weight: inherit; }
 table { text-indent: 0; border-color: inherit; }
-tr, header, .document-totals, section, footer { break-inside: avoid; }
+thead { display: table-header-group; }
+tfoot { display: table-footer-group; }
+tr, header, .document-totals, section, footer { break-inside: avoid; page-break-inside: avoid; }
 .erp-document {
   margin: 0;
   padding: 0;

@@ -119,27 +119,41 @@ class DocumentPdf
 
     public static function configureBrowsershot(Browsershot $browser): void
     {
-        $tempPath = config('laravel-pdf.browsershot.temp_path') ?: storage_path('framework/cache');
+        $tempPath = config('laravel-pdf.browsershot.temp_path') ?: storage_path('framework/cache/pdf');
         if (! is_dir($tempPath)) {
             @mkdir($tempPath, 0775, true);
         }
         $browser->setCustomTempPath($tempPath);
+        $browser->timeout(60);
 
         if (! config('laravel-pdf.browsershot.node_modules_path') && is_dir(base_path('node_modules'))) {
             $browser->setNodeModulePath(base_path('node_modules'));
         }
 
-        if (PHP_OS_FAMILY === 'Linux') {
+        $configuredChrome = config('laravel-pdf.browsershot.chrome_path') ?: (getenv('LARAVEL_PDF_CHROME_PATH') ?: getenv('PUPPETEER_EXECUTABLE_PATH') ?: null);
+        if ($configuredChrome) {
+            $browser->setChromePath($configuredChrome);
+        } elseif (PHP_OS_FAMILY === 'Linux') {
             if (! config('laravel-pdf.browsershot.node_binary') && is_executable('/usr/local/bin/node')) {
                 $browser->setNodeBinary('/usr/local/bin/node');
             }
 
-            if (! config('laravel-pdf.browsershot.chrome_path')) {
-                foreach (['/usr/bin/chromium-headless-shell', '/usr/bin/chromium', '/usr/bin/google-chrome'] as $candidate) {
-                    if (is_executable($candidate)) {
-                        $browser->setChromePath($candidate);
-                        break;
-                    }
+            foreach (['/usr/bin/chromium-headless-shell', '/usr/bin/chromium', '/usr/bin/google-chrome'] as $candidate) {
+                if (is_executable($candidate)) {
+                    $browser->setChromePath($candidate);
+                    break;
+                }
+            }
+        } elseif (PHP_OS_FAMILY === 'Windows') {
+            foreach ([
+                'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+                'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+                'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+                'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+            ] as $candidate) {
+                if (is_file($candidate)) {
+                    $browser->setChromePath($candidate);
+                    break;
                 }
             }
         }
