@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ItemClassification;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -190,6 +191,8 @@ class InventoryController extends Controller
 
                 return response()->json($this->findAdjustment((int) $unit->id, (int) $existing->id), 200);
             }
+
+            $this->ensurePhysicalItem((int) $data['item_id']);
 
             $beforeBalance = self::decimalString(
                 DB::table('stock_movements')
@@ -638,6 +641,8 @@ class InventoryController extends Controller
 
                 return response()->json(['id' => $existing->id]);
             }
+            $this->ensurePhysicalItem((int) $data['item_id']);
+
             abort_unless(DB::table('business_units')->where('is_active', true)->where('id', $data['destination_unit_id'])->exists(), 422);
             $available = DB::table('stock_movements')->where(['business_unit_id' => $unit, 'site' => $data['from_site'], 'warehouse' => $data['from_warehouse'], 'item_id' => $data['item_id'], 'uom' => $data['uom']])->sum('qty');
             abort_if($available < $data['qty'], 422, 'Insufficient stock.');
@@ -686,6 +691,14 @@ class InventoryController extends Controller
             'totals' => $totals,
             'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString(),
         ];
+    }
+
+    private function ensurePhysicalItem(int $itemId): void
+    {
+        $item = DB::table('items')->where('id', $itemId)->sharedLock()->first(['item_type']);
+        if (! $item || $item->item_type === ItemClassification::SERVICE) {
+            throw ValidationException::withMessages(['item_id' => 'Pilih barang fisik untuk transaksi stok.']);
+        }
     }
 
     private function adjustmentsBaseQuery(int $unitId)

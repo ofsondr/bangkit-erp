@@ -13,6 +13,28 @@ class StockAdjustmentTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_service_items_cannot_be_posted_through_manual_inventory_routes(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $unit = DB::table('business_units')->orderBy('id')->firstOrFail();
+        $item = DB::table('items')->where('is_active', true)->firstOrFail();
+        DB::table('items')->where('id', $item->id)->update(['item_type' => 'SERVICE']);
+        $this->actingAs(User::where('role', 'OWNER')->firstOrFail())
+            ->withHeader('X-Business-Unit-Id', (string) $unit->id);
+        $payload = ['reference' => (string) Str::uuid(), 'item_id' => $item->id, 'uom' => $item->default_uom, 'qty' => '1.00'];
+        foreach (['OPENING_BALANCE', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT'] as $type) {
+            $this->postJson('/api/v1/inventory/adjustments', [
+                ...$payload, 'site' => 'FARM01', 'warehouse' => 'A', 'type' => $type, 'reason' => 'Uji jasa',
+            ])->assertUnprocessable()->assertJsonValidationErrors('item_id');
+        }
+        $this->postJson('/api/v1/inventory/transfers', [
+            ...$payload, 'from_site' => 'FARM01', 'from_warehouse' => 'A',
+            'to_site' => 'FARM01', 'to_warehouse' => 'B', 'destination_unit_id' => $unit->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('item_id');
+        $this->assertDatabaseMissing('stock_adjustments', ['reference' => $payload['reference']]);
+        $this->assertDatabaseMissing('stock_transfers', ['reference' => $payload['reference']]);
+    }
+
     public function test_opening_balance_and_adjustments_update_balances_movements_and_audit_trail(): void
     {
         $this->seed(DemoSeeder::class);
@@ -126,8 +148,7 @@ class StockAdjustmentTest extends TestCase
             ->getJson('/api/v1/inventory/balances')
             ->assertOk();
 
-        $matchingBalance = collect($balanceRes->json('data'))->first(fn (array $row) =>
-            $row['site'] === 'FARM01'
+        $matchingBalance = collect($balanceRes->json('data'))->first(fn (array $row) => $row['site'] === 'FARM01'
             && $row['warehouse'] === 'WH_UTAMA'
             && (int) $row['item_id'] === (int) $item->id
             && $row['uom'] === $item->default_uom
@@ -142,18 +163,15 @@ class StockAdjustmentTest extends TestCase
             ->assertOk();
 
         $movements = collect($movementsRes->json('data'));
-        $this->assertTrue($movements->contains(fn (array $m) =>
-            $m['kind'] === 'OPENING_BALANCE'
+        $this->assertTrue($movements->contains(fn (array $m) => $m['kind'] === 'OPENING_BALANCE'
             && (int) $m['document_id'] === $openingId
             && $m['reason'] === 'Saldo awal stok hasil opname awal go-live'
             && $m['created_by_name'] === $owner->name
         ));
-        $this->assertTrue($movements->contains(fn (array $m) =>
-            $m['kind'] === 'ADJUSTMENT_IN'
+        $this->assertTrue($movements->contains(fn (array $m) => $m['kind'] === 'ADJUSTMENT_IN'
             && (int) $m['document_id'] === (int) $inRes->json('id')
         ));
-        $this->assertTrue($movements->contains(fn (array $m) =>
-            $m['kind'] === 'ADJUSTMENT_OUT'
+        $this->assertTrue($movements->contains(fn (array $m) => $m['kind'] === 'ADJUSTMENT_OUT'
             && (int) $m['document_id'] === (int) $outRes->json('id')
             && (float) $m['qty'] === -20.75
         ));
