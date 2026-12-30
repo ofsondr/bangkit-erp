@@ -206,6 +206,13 @@ class StockAdjustmentTest extends TestCase
         $this->assertContains('OPENING_BALANCE', $kinds);
         $this->assertContains('ADJUSTMENT_IN', $kinds);
         $this->assertContains('ADJUSTMENT_OUT', $kinds);
+
+        DB::table('stock_adjustments')->where('id', $openingId)->update(['uom' => 'PALLET']);
+        $summary = $this->getJson('/api/v1/inventory/adjustments')->assertOk()->json('summary');
+        $this->assertNull($summary['total_in_qty']);
+        $this->assertNull($summary['total_out_qty']);
+        $this->assertCount(2, $summary['by_uom']);
+        $this->assertSame('0.00', collect($summary['by_uom'])->keyBy('uom')['PALLET']['total_out_qty']);
     }
 
     public function test_stock_adjustment_validates_required_reason_and_enforces_unit_and_role_permissions(): void

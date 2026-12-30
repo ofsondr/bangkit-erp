@@ -364,7 +364,7 @@ export function StockAdjustmentPage({
           label="Penyesuaian tambah (+)"
           loading={adjustmentsQuery.isPending}
           value={(summary?.adjustment_in_count ?? 0).toLocaleString("id-ID")}
-          hint={`Total masuk: +${formatQty(summary?.total_in_qty ?? 0)}`}
+          hint={summary?.by_uom.map((row) => `${formatQty(row.total_in_qty)} ${unitLabel(row.uom)}`).join(", ") || "0"}
           active={typeFilter === "ADJUSTMENT_IN"}
           onClick={() => {
             setTypeFilter((prev) =>
@@ -377,7 +377,7 @@ export function StockAdjustmentPage({
           label="Penyesuaian kurang (-)"
           loading={adjustmentsQuery.isPending}
           value={(summary?.adjustment_out_count ?? 0).toLocaleString("id-ID")}
-          hint={`Total keluar: -${formatQty(summary?.total_out_qty ?? 0)}`}
+          hint={summary?.by_uom.map((row) => `${formatQty(row.total_out_qty)} ${unitLabel(row.uom)}`).join(", ") || "0"}
           tone={
             (summary?.adjustment_out_count ?? 0) > 0 ? "destructive" : "default"
           }

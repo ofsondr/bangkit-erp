@@ -112,6 +112,10 @@ class InventoryClosingTest extends TestCase
         $this->assertNotEmpty($data['flow_sankey']['nodes']);
         $this->assertNotEmpty($data['flow_sankey']['links']);
 
+        $activeUom = $data['summary']['active_uom'];
+        $this->assertNotNull($activeUom);
+        $this->assertSame([$activeUom], array_values(array_unique(array_column($data['stock_by_item'], 'uom'))));
+
         // UoM filter scopes results cleanly
         $kgRes = $this->actingAs($owner)
             ->withHeader('X-Business-Unit-Id', (string) $bmu->id)

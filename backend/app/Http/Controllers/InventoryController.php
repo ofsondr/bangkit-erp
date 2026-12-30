@@ -100,7 +100,7 @@ class InventoryController extends Controller
 
         $allForUnit = DB::table('stock_adjustments')
             ->where('business_unit_id', $unit->id)
-            ->select('type', 'qty')
+            ->select('type', 'qty', 'uom')
             ->get();
 
         $summary = [
@@ -112,7 +112,9 @@ class InventoryController extends Controller
             'total_out_qty' => '0.00',
         ];
 
+        $byUom = [];
         foreach ($allForUnit as $row) {
+            $byUom[$row->uom] ??= ['uom' => $row->uom, 'total_in_qty' => '0.00', 'total_out_qty' => '0.00'];
             $qty = self::decimalString($row->qty);
             if ($row->type === 'OPENING_BALANCE') {
                 $summary['opening_balance_count']++;
@@ -122,11 +124,14 @@ class InventoryController extends Controller
                 $summary['adjustment_out_count']++;
             }
 
-            if (bccomp($qty, '0.00', 2) >= 0) {
-                $summary['total_in_qty'] = bcadd($summary['total_in_qty'], $qty, 2);
-            } else {
-                $summary['total_out_qty'] = bcadd($summary['total_out_qty'], bcsub('0.00', $qty, 2), 2);
-            }
+            $direction = bccomp($qty, '0.00', 2) >= 0 ? 'total_in_qty' : 'total_out_qty';
+            $byUom[$row->uom][$direction] = bcadd($byUom[$row->uom][$direction], ltrim($qty, '-'), 2);
+        }
+
+        ksort($byUom);
+        $summary['by_uom'] = array_values($byUom);
+        foreach (['total_in_qty', 'total_out_qty'] as $direction) {
+            $summary[$direction] = count($byUom) > 1 ? null : ($summary['by_uom'][0][$direction] ?? '0.00');
         }
 
         return response()->json([
@@ -316,6 +321,7 @@ class InventoryController extends Controller
         }
         usort($uomBuckets, fn (array $a, array $b) => $b['balance_rows'] <=> $a['balance_rows'] ?: strcmp($a['uom'], $b['uom']));
 
+        $requestedUom ??= $uomBuckets[0]['uom'] ?? null;
         $filteredBalances = $requestedUom !== null
             ? $allBalances->filter(fn (object $r) => (string) $r->uom === $requestedUom)->values()
             : $allBalances;

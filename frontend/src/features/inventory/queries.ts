@@ -94,8 +94,9 @@ export type StockAdjustmentSummary = {
   opening_balance_count: number
   adjustment_in_count: number
   adjustment_out_count: number
-  total_in_qty: string
-  total_out_qty: string
+  total_in_qty: string | null
+  total_out_qty: string | null
+  by_uom: { uom: string; total_in_qty: string; total_out_qty: string }[]
 }
 
 export type StockAdjustmentListResponse = Paginated<StockAdjustment> & {
