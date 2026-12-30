@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\MasterDataRequest;
 use App\Models\User;
+use App\Services\ItemClassification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -294,6 +295,8 @@ class MasterDataController extends Controller
     {
         $this->authorizeMasterRead($request);
         $search = trim((string) $request->query('search', ''));
+        $itemType = trim((string) $request->query('item_type', ''));
+        $category = trim((string) $request->query('category', ''));
 
         $rows = DB::table('items')
             ->when($search !== '', function ($query) use ($search): void {
@@ -302,9 +305,13 @@ class MasterDataController extends Controller
                         ->orWhereLike('name', "%{$search}%");
                 });
             })
+            ->when(in_array($itemType, ItemClassification::TYPES, true), fn ($query) => $query->where('item_type', $itemType))
+            ->when($category !== '', fn ($query) => $query->where('category', $category))
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'tax_code', 'default_uom', 'is_active'])
+            ->get(['id', 'sku', 'name', 'category', 'item_type', 'is_sellable', 'is_purchasable', 'tax_code', 'default_uom', 'is_active'])
             ->map(function (object $row): object {
+                $row->is_sellable = (bool) $row->is_sellable;
+                $row->is_purchasable = (bool) $row->is_purchasable;
                 $row->is_active = (bool) $row->is_active;
 
                 return $row;
@@ -317,11 +324,19 @@ class MasterDataController extends Controller
     {
         $this->authorizeMasterWrite($request);
         $data = $request->validated();
+        $classification = ItemClassification::resolve(
+            $data['item_type'] ?? null,
+            $data['category'],
+            array_key_exists('is_purchasable', $data) ? (bool) $data['is_purchasable'] : null,
+        );
         $now = now();
         $id = DB::table('items')->insertGetId([
             'sku' => strtoupper(trim($data['sku'])),
             'name' => trim($data['name']),
             'category' => $data['category'],
+            'item_type' => $classification['item_type'],
+            'is_sellable' => $classification['is_sellable'],
+            'is_purchasable' => $classification['is_purchasable'],
             'tax_code' => $data['tax_code'] ?? null,
             'default_uom' => $data['default_uom'],
             'is_active' => $data['is_active'] ?? true,
@@ -335,13 +350,22 @@ class MasterDataController extends Controller
     public function updateItem(MasterDataRequest $request, int $item): JsonResponse
     {
         $this->authorizeMasterWrite($request);
-        abort_unless(DB::table('items')->where('id', $item)->exists(), 404);
+        $existing = DB::table('items')->find($item);
+        abort_unless($existing, 404);
         $data = $request->validated();
+        $classification = ItemClassification::resolve(
+            $data['item_type'] ?? $existing->item_type,
+            $data['category'],
+            array_key_exists('is_purchasable', $data) ? (bool) $data['is_purchasable'] : (bool) $existing->is_purchasable,
+        );
 
         DB::table('items')->where('id', $item)->update([
             'sku' => strtoupper(trim($data['sku'])),
             'name' => trim($data['name']),
             'category' => $data['category'],
+            'item_type' => $classification['item_type'],
+            'is_sellable' => $classification['is_sellable'],
+            'is_purchasable' => $classification['is_purchasable'],
             'tax_code' => $data['tax_code'] ?? null,
             'default_uom' => $data['default_uom'],
             'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,

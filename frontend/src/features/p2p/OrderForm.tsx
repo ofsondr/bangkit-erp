@@ -31,6 +31,11 @@ import { Button } from "@/components/ui/button"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { rupiah, today, unitLabel } from "@/utils/format"
 import {
+  isPurchasableItem,
+  itemTypeShortLabel,
+  resolveItemType,
+} from "@/utils/itemClassification"
+import {
   centsToDecimalString,
   computeVatCents,
   defaultItemTaxCode,
@@ -127,10 +132,13 @@ export function OrderForm({
   const seed = reviseOrder ?? duplicateFrom ?? null
   const isRevising = Boolean(reviseOrder)
 
-  const itemById = new Map(master.items.map((item) => [item.id, item]))
-  const itemOptions = master.items.map((item) => ({
+  const purchasableItems = master.items.filter((item) =>
+    isPurchasableItem(item)
+  )
+  const itemById = new Map(purchasableItems.map((item) => [item.id, item]))
+  const itemOptions = purchasableItems.map((item) => ({
     value: String(item.id),
-    label: item.name,
+    label: `${item.sku} - ${item.name} (${itemTypeShortLabel(resolveItemType(item))})`,
   }))
 
   const {
@@ -479,7 +487,8 @@ export function OrderForm({
                   )}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {fields.length} item dalam draf ini
+                  {fields.length} item dalam draf ini · Menampilkan Material,
+                  Jasa, Perlengkapan, dan Barang pembelian aktif
                 </p>
               </div>
               <Button
@@ -584,7 +593,7 @@ export function OrderForm({
                           searchPlaceholder="Cari item atau SKU…"
                           options={itemOptions}
                           afterChange={(value) => {
-                            const picked = master.items.find(
+                            const picked = purchasableItems.find(
                               (item) => item.id === Number(value)
                             )
                             const known = units.find(
@@ -745,7 +754,7 @@ export function OrderForm({
               type="submit"
               variant={isRevising ? "outline" : "default"}
               loading={save.isPending}
-              disabled={!master.items.length}
+              disabled={!purchasableItems.length}
             >
               <Save aria-hidden data-icon="inline-start" />
               {isRevising ? "Simpan sebagai Draf" : "Simpan Draf"}
@@ -754,7 +763,7 @@ export function OrderForm({
               <Button
                 type="button"
                 loading={save.isPending}
-                disabled={!master.items.length}
+                disabled={!purchasableItems.length}
                 onClick={handleSubmit((values) => submitOrder(values, true))}
               >
                 <Send aria-hidden data-icon="inline-start" />

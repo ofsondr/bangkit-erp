@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\IndonesianVat;
+use App\Services\ItemClassification;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -45,7 +46,7 @@ class SalesRequest extends FormRequest
             ] : []) + ['date' => $date, 'customer_id' => 'required|integer', 'items' => 'required|array|min:1|max:200',
                 'items.*' => 'array:item_id,qty,uom,unit_price,tax_code,tax_reason', 'items.*.tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
                 'items.*.tax_reason' => 'nullable|string|max:255',
-                'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
+                'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)->where('item_type', ItemClassification::SALES_GOODS)->where('is_sellable', true)],
                 'items.*.qty' => 'required|numeric|decimal:0,2|gt:0|max:9999999999.99', 'items.*.uom' => 'required|string|max:20', 'items.*.unit_price' => $money],
             'ship' => ['site' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'warehouse' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'date' => $date],
             'sale-return' => ['date' => $date, 'reason' => 'required|string|max:255'],
@@ -59,5 +60,12 @@ class SalesRequest extends FormRequest
             'receipt' => ['date' => $date, 'amount' => $money],
             default => ['date' => $date],
         };
+    }
+
+    public function messages(): array
+    {
+        return [
+            'items.*.item_id.exists' => 'Item harus aktif dan berklasifikasi Barang Jualan untuk SO atau PO pelanggan.',
+        ];
     }
 }

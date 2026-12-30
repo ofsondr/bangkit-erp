@@ -24,6 +24,7 @@ class Procurement
     {
         return DB::transaction(function () use ($unit, $user, $data): int {
             $items = $data['items'];
+            $this->assertPurchasableItems($items);
             unset($data['items']);
 
             $id = $this->insert('purchase_requests', [
@@ -78,6 +79,7 @@ class Procurement
                 ]);
             }
 
+            $this->assertPurchasableItems($data['items']);
             [$items, $subtotal, $tax, $total] = $this->calculateLines($data['items']);
             unset($data['items']);
 
@@ -115,6 +117,7 @@ class Procurement
 
             $vendor = $this->resolveVendor($unit, (int) $data['vendor_id']);
             $this->assertPaymentTerm((int) $data['payment_term_id']);
+            $this->assertPurchasableItems($data['items']);
 
             [$items, $subtotal, $tax, $total] = $this->calculateLines($data['items']);
             unset($data['items'], $data['resubmit']);
@@ -426,6 +429,20 @@ class Procurement
     {
         if (! DB::table('payment_terms')->find($paymentTermId)) {
             $this->invalid('payment_term_id', 'The selected payment terms were not found.');
+        }
+    }
+
+    private function assertPurchasableItems(array $items): void
+    {
+        $itemIds = collect($items)->pluck('item_id')->unique()->values();
+        $purchasableCount = DB::table('items')
+            ->whereIn('id', $itemIds)
+            ->where('is_active', true)
+            ->where('is_purchasable', true)
+            ->count();
+
+        if ($purchasableCount !== $itemIds->count()) {
+            $this->invalid('items', 'Item harus aktif dan tersedia untuk pembelian (PO/PR vendor).');
         }
     }
 

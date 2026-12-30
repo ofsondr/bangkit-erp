@@ -95,7 +95,7 @@ export function CustomerPurchaseOrdersPage({
     selected,
     selected !== null
   )
-  const master = useMasterData(unit, creating)
+  const master = useMasterData(unit, creating, "sales")
   const convertAction = useCustomerPurchaseOrderAction(unit)
   const canCreate = canOperateSales(role)
 

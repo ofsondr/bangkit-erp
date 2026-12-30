@@ -1,4 +1,5 @@
 import type { Role } from "@/lib/session"
+import type { ItemType } from "@/utils/itemClassification"
 import type { VatCode } from "@/utils/vat"
 
 export type CustomerMasterRow = {
@@ -43,6 +44,9 @@ export type ItemRow = {
   sku: string
   name: string
   category: string
+  item_type: ItemType
+  is_sellable: boolean
+  is_purchasable: boolean
   tax_code?: VatCode | null
   default_uom: string
   is_active: boolean

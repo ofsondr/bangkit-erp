@@ -5,6 +5,7 @@ namespace App\Services;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class Sales
 {
@@ -79,6 +80,18 @@ class Sales
                 } else {
                     $customer = $data['customer_id'];
                     abort_unless($scoped('customers')->where('is_internal', false)->whereNull('linked_business_unit_id')->where('is_active', true)->find($customer), 404);
+                    $itemIds = collect($data['items'])->pluck('item_id')->unique()->values();
+                    $sellableCount = DB::table('items')
+                        ->whereIn('id', $itemIds)
+                        ->where('is_active', true)
+                        ->where('item_type', ItemClassification::SALES_GOODS)
+                        ->where('is_sellable', true)
+                        ->count();
+                    if ($sellableCount !== $itemIds->count()) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Hanya item berklasifikasi Barang Jualan yang aktif yang dapat dipilih pada Sales Order pelanggan.',
+                        ]);
+                    }
                     $lines = collect($data['items'])->map(function ($line) {
                         $line['subtotal'] = (string) BigDecimal::of((string) $line['qty'])->multipliedBy((string) $line['unit_price'])->toScale(2, RoundingMode::HalfUp);
 

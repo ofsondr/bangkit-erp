@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\ItemClassification;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -190,20 +191,23 @@ class DemoSeeder extends Seeder
             }
 
             foreach ([
-                ['FEED-BR1', 'Pakan Broiler Starter BR-1 (50 kg)', 'FEED', 'Sak'],
-                ['FEED-BR2', 'Pakan Broiler Finisher BR-2 (50 kg)', 'FEED', 'Sak'],
-                ['DOC-FS', 'DOC Broiler Final Stock Grade A (100 ekor)', 'DOC', 'Box'],
-                ['OVK-NDIB', 'Vaksin ND-IB & Multivitamin Broiler', 'OVK', 'Pcs'],
-                ['LIVE-BIRD', 'Ayam Hidup (Live Bird 1.4-1.6 kg)', 'LIVE_BIRD', 'Ekor'],
-                ['SBB', 'Karkas SBB (Sudah Bersih Bulu)', 'SBB_SBL', 'Kg'],
-                ['SBL', 'Karkas SBL (Sudah Bersih Lengkap)', 'SBB_SBL', 'Kg'],
-                ['PACK-VAC', 'Plastik Vacuum & Karton Cold Storage', 'PACKAGING', 'Box'],
-                ['LOG-COLD', 'Jasa Angkutan Truk Berpendingin Jabodetabek', 'LOGISTICS', 'Trip'],
-            ] as [$sku, $name, $category, $uom]) {
+                ['FEED-BR1', 'Pakan Broiler Starter BR-1 (50 kg)', 'FEED', ItemClassification::RAW_MATERIAL, true, 'Sak'],
+                ['FEED-BR2', 'Pakan Broiler Finisher BR-2 (50 kg)', 'FEED', ItemClassification::RAW_MATERIAL, true, 'Sak'],
+                ['DOC-FS', 'DOC Broiler Final Stock Grade A (100 ekor)', 'DOC', ItemClassification::RAW_MATERIAL, true, 'Box'],
+                ['OVK-NDIB', 'Vaksin ND-IB & Multivitamin Broiler', 'OVK', ItemClassification::RAW_MATERIAL, true, 'Pcs'],
+                ['LIVE-BIRD', 'Ayam Hidup (Live Bird 1.4-1.6 kg)', 'LIVE_BIRD', ItemClassification::SALES_GOODS, true, 'Ekor'],
+                ['SBB', 'Karkas SBB (Sudah Bersih Bulu)', 'SBB_SBL', ItemClassification::SALES_GOODS, true, 'Kg'],
+                ['SBL', 'Karkas SBL (Sudah Bersih Lengkap)', 'SBB_SBL', ItemClassification::SALES_GOODS, true, 'Kg'],
+                ['PACK-VAC', 'Plastik Vacuum & Karton Cold Storage', 'PACKAGING', ItemClassification::RAW_MATERIAL, true, 'Box'],
+                ['LOG-COLD', 'Jasa Angkutan Truk Berpendingin Jabodetabek', 'LOGISTICS', ItemClassification::SERVICE, true, 'Trip'],
+            ] as [$sku, $name, $category, $itemType, $isPurchasable, $uom]) {
                 DB::table('items')->insert([
                     'sku' => $sku,
                     'name' => $name,
                     'category' => $category,
+                    'item_type' => $itemType,
+                    'is_sellable' => ItemClassification::isSellableType($itemType),
+                    'is_purchasable' => $isPurchasable,
                     'tax_code' => in_array($category, ['FEED', 'DOC', 'LIVE_BIRD', 'SBB_SBL'], true) ? 'EXEMPT' : 'STANDARD',
                     'default_uom' => $uom,
                     'created_at' => $now,

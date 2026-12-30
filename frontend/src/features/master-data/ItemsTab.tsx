@@ -38,6 +38,13 @@ import { errorMessage, getData, postData, putData } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { formatCodeLabel, itemCategoryLabels } from "@/utils/format"
 import {
+  defaultItemTypeForCategory,
+  ITEM_TYPE_META,
+  ITEM_TYPE_OPTIONS,
+  resolveItemType,
+  type ItemType,
+} from "@/utils/itemClassification"
+import {
   defaultItemTaxCode,
   needsSkuVerificationNote,
   POULTRY_EXEMPT_SKU_NOTE,
@@ -61,14 +68,27 @@ const uoms = ["Sak", "Kg", "Box", "Ekor", "Pcs", "Trip"] as const
 export function ItemsTab() {
   const client = useQueryClient()
   const [search, setSearch] = useState("")
+  const [itemTypeFilter, setItemTypeFilter] = useState("all")
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [vatFilter, setVatFilter] = useState("all")
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<ItemRow | null>(null)
-  const [form, setForm] = useState({
+  const [typeTouched, setTypeTouched] = useState(false)
+  const [form, setForm] = useState<{
+    sku: string
+    name: string
+    category: string
+    item_type: ItemType
+    is_purchasable: boolean
+    tax_code: string
+    default_uom: string
+    is_active: boolean
+  }>({
     sku: "",
     name: "",
     category: "FEED",
+    item_type: "RAW_MATERIAL",
+    is_purchasable: true,
     tax_code: "AUTO",
     default_uom: "Sak",
     is_active: true,
@@ -107,22 +127,32 @@ export function ItemsTab() {
   const allRows = useMemo(() => query.data?.data ?? [], [query.data])
 
   const summary = useMemo(() => {
-    let taxable = 0
-    let exempt = 0
+    let salesGoods = 0
+    let nonSales = 0
     let active = 0
     for (const row of allRows) {
-      const code = defaultItemTaxCode(row)
-      if (code === "STANDARD" || code === "LUXURY") taxable += 1
-      if (code === "EXEMPT") exempt += 1
+      if (resolveItemType(row) === "SALES_GOODS") salesGoods += 1
+      else nonSales += 1
       if (row.is_active) active += 1
     }
-    return { total: allRows.length, taxable, exempt, active }
+    return { total: allRows.length, salesGoods, nonSales, active }
   }, [allRows])
 
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase()
     return allRows.filter((row) => {
       const effectiveCode = defaultItemTaxCode(row)
+      const effectiveType = resolveItemType(row)
+      if (itemTypeFilter === "NON_SALES" && effectiveType === "SALES_GOODS") {
+        return false
+      }
+      if (
+        itemTypeFilter !== "all" &&
+        itemTypeFilter !== "NON_SALES" &&
+        effectiveType !== itemTypeFilter
+      ) {
+        return false
+      }
       if (categoryFilter !== "all" && row.category !== categoryFilter) {
         return false
       }
@@ -138,10 +168,13 @@ export function ItemsTab() {
         row.name.toLowerCase().includes(term)
       )
     })
-  }, [allRows, search, categoryFilter, vatFilter])
+  }, [allRows, search, itemTypeFilter, categoryFilter, vatFilter])
 
   const hasFilters =
-    Boolean(search.trim()) || categoryFilter !== "all" || vatFilter !== "all"
+    Boolean(search.trim()) ||
+    itemTypeFilter !== "all" ||
+    categoryFilter !== "all" ||
+    vatFilter !== "all"
 
   const columns: ColumnDef<ItemRow>[] = [
     {
@@ -157,6 +190,29 @@ export function ItemsTab() {
       accessorKey: "name",
       header: "Nama Item",
       cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+    },
+    {
+      id: "item_type",
+      header: "Klasifikasi",
+      cell: ({ row }) => {
+        const type = resolveItemType(row.original)
+        const meta = ITEM_TYPE_META[type]
+        const canSell = type === "SALES_GOODS" && row.original.is_sellable !== false
+        const canBuy = row.original.is_purchasable !== false
+        const scopeText = canSell
+          ? canBuy
+            ? "SO/PO Pelanggan · PO Vendor"
+            : "Khusus SO/PO Pelanggan"
+          : canBuy
+            ? "PO/PR Vendor saja"
+            : "Internal saja"
+        return (
+          <div className="flex flex-col gap-1">
+            <Badge variant={meta.badgeVariant}>{meta.label}</Badge>
+            <span className="text-xs text-muted-foreground">{scopeText}</span>
+          </div>
+        )
+      },
     },
     {
       accessorKey: "category",
@@ -209,10 +265,13 @@ export function ItemsTab() {
             variant="outline"
             onClick={() => {
               setEditing(row.original)
+              setTypeTouched(true)
               setForm({
                 sku: row.original.sku,
                 name: row.original.name,
                 category: row.original.category,
+                item_type: resolveItemType(row.original),
+                is_purchasable: row.original.is_purchasable !== false,
                 tax_code: row.original.tax_code ?? "AUTO",
                 default_uom: row.original.default_uom,
                 is_active: Boolean(row.original.is_active),
@@ -246,27 +305,31 @@ export function ItemsTab() {
           loading={query.isPending}
           label="Total item"
           value={summary.total.toLocaleString("id-ID")}
-          active={vatFilter === "all"}
-          onClick={() => setVatFilter("all")}
+          active={itemTypeFilter === "all"}
+          onClick={() => setItemTypeFilter("all")}
         />
         <MetricCard
           loading={query.isPending}
-          label="Kena PPN (11% / 12%)"
-          value={summary.taxable.toLocaleString("id-ID")}
-          tone="primary"
-          active={vatFilter === "TAXABLE"}
+          label="Barang Jualan"
+          value={summary.salesGoods.toLocaleString("id-ID")}
+          tone="success"
+          active={itemTypeFilter === "SALES_GOODS"}
           onClick={() =>
-            setVatFilter((prev) => (prev === "TAXABLE" ? "all" : "TAXABLE"))
+            setItemTypeFilter((prev) =>
+              prev === "SALES_GOODS" ? "all" : "SALES_GOODS"
+            )
           }
         />
         <MetricCard
           loading={query.isPending}
-          label="PPN Dibebaskan (0%)"
-          value={summary.exempt.toLocaleString("id-ID")}
-          tone="success"
-          active={vatFilter === "EXEMPT"}
+          label="Material, Jasa & Lainnya"
+          value={summary.nonSales.toLocaleString("id-ID")}
+          tone="primary"
+          active={itemTypeFilter === "NON_SALES"}
           onClick={() =>
-            setVatFilter((prev) => (prev === "EXEMPT" ? "all" : "EXEMPT"))
+            setItemTypeFilter((prev) =>
+              prev === "NON_SALES" ? "all" : "NON_SALES"
+            )
           }
         />
         <MetricCard
@@ -279,15 +342,15 @@ export function ItemsTab() {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
-            <CardTitle>Katalog item &amp; klasifikasi PPN</CardTitle>
+            <CardTitle>Katalog item, klasifikasi &amp; PPN</CardTitle>
             <CardDescription>
-              Daftar SKU operasional unggas bersama, satuan default, dan
-              perlakuan PPN (DPP 11/12, 12%, dibebaskan, atau non-objek).
+              Pisahkan Barang Jualan (untuk SO/PO pelanggan) dari Material/Bahan
+              Baku, Jasa, dan Perlengkapan pembelian beserta perlakuan PPN-nya.
             </CardDescription>
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-60">
+              <InputGroup className="w-56">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari SKU atau nama item"
@@ -299,6 +362,17 @@ export function ItemsTab() {
                   <Search aria-hidden className="size-4 text-muted-foreground" />
                 </InputGroupAddon>
               </InputGroup>
+              <OptionSelect
+                label="Filter klasifikasi"
+                className="w-44"
+                value={itemTypeFilter}
+                options={[
+                  { value: "all", label: "Semua klasifikasi" },
+                  ...ITEM_TYPE_OPTIONS,
+                  { value: "NON_SALES", label: "Non-Jualan (Material/Jasa)" },
+                ]}
+                onChange={(v) => setItemTypeFilter(v || "all")}
+              />
               <OptionSelect
                 label="Filter kategori"
                 className="w-36"
@@ -330,6 +404,7 @@ export function ItemsTab() {
                   size="sm"
                   onClick={() => {
                     setSearch("")
+                    setItemTypeFilter("all")
                     setCategoryFilter("all")
                     setVatFilter("all")
                   }}
@@ -353,12 +428,15 @@ export function ItemsTab() {
               <Button
                 onClick={() => {
                   setEditing(null)
+                  setTypeTouched(false)
                   setForm({
                     sku: "",
                     name: "",
-                    category: "FEED",
+                    category: "SBB_SBL",
+                    item_type: "SALES_GOODS",
+                    is_purchasable: true,
                     tax_code: "AUTO",
-                    default_uom: "Sak",
+                    default_uom: "Kg",
                     is_active: true,
                   })
                   save.reset()
@@ -396,6 +474,7 @@ export function ItemsTab() {
                     variant="outline"
                     onClick={() => {
                       setSearch("")
+                      setItemTypeFilter("all")
                       setCategoryFilter("all")
                       setVatFilter("all")
                     }}
@@ -420,8 +499,8 @@ export function ItemsTab() {
           <DialogHeader>
             <DialogTitle>{editing ? "Ubah item" : "Tambah item baru"}</DialogTitle>
             <DialogDescription>
-              Atur kode SKU, kategori unggas, satuan default, dan klasifikasi
-              PPN item.
+              Atur SKU, klasifikasi item (Barang Jualan, Material/Bahan Baku,
+              Jasa, dll.), kategori, satuan default, dan perlakuan PPN.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -466,18 +545,66 @@ export function ItemsTab() {
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </Field>
-              <Field>
-                <FieldLabel>Kategori</FieldLabel>
-                <OptionSelect
-                  label="Kategori item"
-                  value={form.category}
-                  options={categories.map((cat) => ({
-                    value: cat,
-                    label: itemCategoryLabels[cat] ?? formatCodeLabel(cat),
-                  }))}
-                  onChange={(value) => setForm({ ...form, category: value })}
-                />
-              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel>Klasifikasi item</FieldLabel>
+                  <OptionSelect
+                    label="Klasifikasi item"
+                    value={form.item_type}
+                    options={ITEM_TYPE_OPTIONS}
+                    onChange={(value) => {
+                      setTypeTouched(true)
+                      setForm({ ...form, item_type: value as ItemType })
+                    }}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>Kategori</FieldLabel>
+                  <OptionSelect
+                    label="Kategori item"
+                    value={form.category}
+                    options={categories.map((cat) => ({
+                      value: cat,
+                      label: itemCategoryLabels[cat] ?? formatCodeLabel(cat),
+                    }))}
+                    onChange={(value) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        category: value,
+                        item_type:
+                          !editing && !typeTouched
+                            ? defaultItemTypeForCategory(value)
+                            : prev.item_type,
+                      }))
+                    }
+                  />
+                </Field>
+              </div>
+              <div className="surface-inset flex flex-col gap-2.5 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Akses Transaksi Item
+                  </span>
+                  <Badge variant={ITEM_TYPE_META[form.item_type].badgeVariant}>
+                    {ITEM_TYPE_META[form.item_type].label}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {ITEM_TYPE_META[form.item_type].description}
+                </p>
+                <Field orientation="horizontal">
+                  <Switch
+                    id="item-purchasable"
+                    checked={form.is_purchasable}
+                    onCheckedChange={(checked) =>
+                      setForm({ ...form, is_purchasable: checked })
+                    }
+                  />
+                  <FieldLabel htmlFor="item-purchasable">
+                    Tersedia untuk Pembelian (PO / PR Vendor)
+                  </FieldLabel>
+                </Field>
+              </div>
               <div className="surface-inset flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">

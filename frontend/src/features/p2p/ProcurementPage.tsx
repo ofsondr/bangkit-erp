@@ -160,7 +160,7 @@ export function ProcurementPage({
     selected !== null && mode === "requests"
   )
   const formActive = creating || Boolean(duplicateFrom) || Boolean(reviseOrder)
-  const master = useMasterData(unit, formActive)
+  const master = useMasterData(unit, formActive, "purchasing")
   const requests = useUnitData<List<PurchaseRequest>>(
     unit,
     "/purchase-requests",

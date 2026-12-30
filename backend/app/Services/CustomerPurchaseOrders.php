@@ -15,6 +15,18 @@ class CustomerPurchaseOrders
         try {
             return DB::transaction(function () use ($unit, $actor, $data) {
                 $this->customer($unit, $data['customer_id']);
+                $itemIds = collect($data['items'])->pluck('item_id')->unique()->values();
+                $sellableCount = DB::table('items')
+                    ->whereIn('id', $itemIds)
+                    ->where('is_active', true)
+                    ->where('item_type', ItemClassification::SALES_GOODS)
+                    ->where('is_sellable', true)
+                    ->count();
+                if ($sellableCount !== $itemIds->count()) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Hanya item berklasifikasi Barang Jualan yang aktif yang dapat dipilih pada PO pelanggan.',
+                    ]);
+                }
                 $total = $tax = BigDecimal::zero();
                 $items = [];
                 foreach ($data['items'] as $line) {
@@ -99,7 +111,16 @@ class CustomerPurchaseOrders
         abort_if($overdue, 422, 'Pelanggan memiliki tagihan jatuh tempo.');
         $requested = [];
         foreach ($items as $line) {
-            abort_unless(DB::table('items')->where('is_active', true)->where('id', $line['item_id'])->exists() && BigDecimal::of((string) $line['unit_price'])->isPositive(), 422, 'Item atau harga tidak valid.');
+            abort_unless(
+                DB::table('items')
+                    ->where('is_active', true)
+                    ->where('item_type', ItemClassification::SALES_GOODS)
+                    ->where('is_sellable', true)
+                    ->where('id', $line['item_id'])
+                    ->exists() && BigDecimal::of((string) $line['unit_price'])->isPositive(),
+                422,
+                'Item bukan Barang Jualan yang aktif atau harga tidak valid.'
+            );
             $key = $line['item_id'].'/'.strtolower($line['uom']);
             $requested[$key] = ($requested[$key] ?? BigDecimal::zero())->plus((string) $line['qty']);
             $stock = DB::table('stock_movements')->where('business_unit_id', $po->business_unit_id)

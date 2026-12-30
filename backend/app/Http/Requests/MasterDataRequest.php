@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\IndonesianVat;
+use App\Services\ItemClassification;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -57,6 +58,8 @@ class MasterDataRequest extends FormRequest
                 'name' => ['required', 'string', 'max:150'],
                 'tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
                 'category' => ['required', Rule::in(['FEED', 'DOC', 'OVK', 'LIVE_BIRD', 'SBB_SBL', 'PACKAGING', 'LOGISTICS', 'OTHER'])],
+                'item_type' => ['sometimes', 'required', Rule::in(ItemClassification::TYPES)],
+                'is_purchasable' => ['sometimes', 'boolean'],
                 'default_uom' => ['required', Rule::in(['Sak', 'Kg', 'Box', 'Ekor', 'Pcs', 'Trip'])],
                 'is_active' => ['sometimes', 'boolean'],
             ],
@@ -65,6 +68,8 @@ class MasterDataRequest extends FormRequest
                 'name' => ['required', 'string', 'max:150'],
                 'tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
                 'category' => ['required', Rule::in(['FEED', 'DOC', 'OVK', 'LIVE_BIRD', 'SBB_SBL', 'PACKAGING', 'LOGISTICS', 'OTHER'])],
+                'item_type' => ['sometimes', 'required', Rule::in(ItemClassification::TYPES)],
+                'is_purchasable' => ['sometimes', 'boolean'],
                 'default_uom' => ['required', Rule::in(['Sak', 'Kg', 'Box', 'Ekor', 'Pcs', 'Trip'])],
                 'is_active' => ['sometimes', 'boolean'],
             ],

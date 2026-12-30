@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Services\CustomerPurchaseOrders;
+use App\Services\ItemClassification;
 use App\Services\Procurement;
 use App\Services\Sales;
 use Carbon\CarbonImmutable;
@@ -184,17 +185,20 @@ class RichDemoSeeder extends Seeder
         }
 
         foreach ([
-            ['BONELESS-DADA', 'Fillet Dada Ayam Boneless Skinless (1 kg)', 'SBB_SBL', 'EXEMPT', 'Kg'],
-            ['MAR-SPICY', 'Ayam Marinasi Bumbu Rempah Siap Masak', 'OTHER', 'STANDARD', 'Kg'],
-            ['NUGGET-PRO', 'Olahan Ayam Crispy Foodservice Pack', 'OTHER', 'STANDARD', 'Kg'],
-            ['EQ-NIPPLE', 'Nipple Drinker & Regulator Kandang Close House', 'OTHER', 'STANDARD', 'Pcs'],
-            ['PACK-THERMO', 'Styrofoam Box Cold Chain 20 kg', 'PACKAGING', 'STANDARD', 'Box'],
-        ] as [$sku, $name, $category, $taxCode, $uom]) {
+            ['BONELESS-DADA', 'Fillet Dada Ayam Boneless Skinless (1 kg)', 'SBB_SBL', ItemClassification::SALES_GOODS, true, 'EXEMPT', 'Kg'],
+            ['MAR-SPICY', 'Ayam Marinasi Bumbu Rempah Siap Masak', 'OTHER', ItemClassification::SALES_GOODS, true, 'STANDARD', 'Kg'],
+            ['NUGGET-PRO', 'Olahan Ayam Crispy Foodservice Pack', 'OTHER', ItemClassification::SALES_GOODS, true, 'STANDARD', 'Kg'],
+            ['EQ-NIPPLE', 'Nipple Drinker & Regulator Kandang Close House', 'OTHER', ItemClassification::CONSUMABLE, true, 'STANDARD', 'Pcs'],
+            ['PACK-THERMO', 'Styrofoam Box Cold Chain 20 kg', 'PACKAGING', ItemClassification::RAW_MATERIAL, true, 'STANDARD', 'Box'],
+        ] as [$sku, $name, $category, $itemType, $isPurchasable, $taxCode, $uom]) {
             if (! DB::table('items')->where('sku', $sku)->exists()) {
                 DB::table('items')->insert([
                     'sku' => $sku,
                     'name' => $name,
                     'category' => $category,
+                    'item_type' => $itemType,
+                    'is_sellable' => ItemClassification::isSellableType($itemType),
+                    'is_purchasable' => $isPurchasable,
                     'tax_code' => $taxCode,
                     'default_uom' => $uom,
                     'is_active' => true,
@@ -1007,7 +1011,7 @@ class RichDemoSeeder extends Seeder
                 'receipt_ratio' => null,
                 'items' => [
                     ['MAR-SPICY', '260', 'Kg', '55500'],
-                    ['PACK-THERMO', '40', 'Box', '76000'],
+                    ['BONELESS-DADA', '80', 'Kg', '54500'],
                 ],
             ],
             [
@@ -1047,7 +1051,7 @@ class RichDemoSeeder extends Seeder
                 'receipt_ratio' => '1.00',
                 'items' => [
                     ['MAR-SPICY', '300', 'Kg', '57000'],
-                    ['PACK-THERMO', '55', 'Box', '75000'],
+                    ['BONELESS-DADA', '100', 'Kg', '55000'],
                 ],
             ],
             [
@@ -1273,7 +1277,7 @@ class RichDemoSeeder extends Seeder
                 'items' => [
                     ['SBL', '200', 'Kg', '41500'],
                     ['MAR-SPICY', '140', 'Kg', '56000'],
-                    ['PACK-THERMO', '25', 'Box', '75000'],
+                    ['BONELESS-DADA', '60', 'Kg', '55000'],
                 ],
             ],
             [
@@ -1316,7 +1320,7 @@ class RichDemoSeeder extends Seeder
                 'receipt_ratio' => '1.00',
                 'items' => [
                     ['NUGGET-PRO', '130', 'Kg', '65000'],
-                    ['PACK-THERMO', '20', 'Box', '75000'],
+                    ['BONELESS-DADA', '70', 'Kg', '55000'],
                 ],
             ],
             [

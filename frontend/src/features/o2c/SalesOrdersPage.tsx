@@ -95,7 +95,7 @@ export function SalesOrdersPage({
   const query = useO2cList<SalesOrder>(unit, "/sales-orders", page)
   const lookups = useO2cLookups(unit)
   const detail = useSalesOrderDetail(unit, selected, selected !== null)
-  const master = useMasterData(unit, creating)
+  const master = useMasterData(unit, creating, "sales")
   const canCreate = canOperateSales(role)
 
   const convertedPoIds = useMemo(() => {

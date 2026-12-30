@@ -30,6 +30,7 @@ import { InfoTooltip } from "@/components/layout/PageGuide"
 import { VatBadge } from "@/components/layout/VatBadge"
 import type { MasterData } from "@/features/master-data/queries"
 import { rupiah, today, unitLabel } from "@/utils/format"
+import { isSellableItem } from "@/utils/itemClassification"
 import {
   centsToDecimalString,
   computeVatCents,
@@ -151,7 +152,8 @@ export function CustomerPurchaseOrderForm({
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const itemById = new Map(master.items.map((item) => [item.id, item]))
+  const sellableItems = master.items.filter((item) => isSellableItem(item))
+  const itemById = new Map(sellableItems.map((item) => [item.id, item]))
   const externalCustomers = customers.filter(
     (c) =>
       !c.is_internal &&
@@ -159,7 +161,7 @@ export function CustomerPurchaseOrderForm({
       c.is_active !== false &&
       c.is_active !== 0
   )
-  const itemOptions = master.items.map((item) => ({
+  const itemOptions = sellableItems.map((item) => ({
     value: String(item.id),
     label: `${item.sku} - ${item.name}`,
   }))
@@ -544,7 +546,8 @@ export function CustomerPurchaseOrderForm({
                     />
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {fields.length} item dalam PO pelanggan ini
+                    {fields.length} item dalam PO pelanggan ini · Hanya
+                    menampilkan Barang Jualan aktif
                   </p>
                 </div>
                 <Button
@@ -641,7 +644,7 @@ export function CustomerPurchaseOrderForm({
                             searchPlaceholder="Cari item atau SKU…"
                             options={itemOptions}
                             afterChange={(value) => {
-                              const picked = master.items.find(
+                              const picked = sellableItems.find(
                                 (item) => item.id === Number(value)
                               )
                               const known = units.find(
@@ -778,7 +781,7 @@ export function CustomerPurchaseOrderForm({
             <Button
               type="submit"
               loading={save.isPending}
-              disabled={!master.items.length || !externalCustomers.length}
+              disabled={!sellableItems.length || !externalCustomers.length}
             >
               <Save aria-hidden data-icon="inline-start" />
               Simpan PO Pelanggan

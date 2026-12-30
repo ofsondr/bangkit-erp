@@ -25,7 +25,7 @@ class ProcurementRequest extends FormRequest
             'items.*' => ['required', 'array:item_id,qty,uom,unit_price,tax_code,tax_reason,description'],
             'items.*.tax_code' => ['nullable', Rule::in(IndonesianVat::CODES)],
             'items.*.tax_reason' => 'nullable|string|max:255',
-            'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
+            'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)->where('is_purchasable', true)],
             'items.*.qty' => ['required', ...$quantity],
             'items.*.uom' => ['required', $uom],
             'items.*.unit_price' => ['required', ...$money],
@@ -53,7 +53,7 @@ class ProcurementRequest extends FormRequest
                 'notes' => ['nullable', 'string', 'max:4000'],
                 'items' => ['required', 'list', 'min:1', 'max:100'],
                 'items.*' => ['required', 'array:item_id,qty,uom,notes'],
-                'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
+                'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)->where('is_purchasable', true)],
                 'items.*.qty' => ['required', ...$quantity],
                 'items.*.uom' => ['required', $uom],
                 'items.*.notes' => ['nullable', 'string', 'max:255'],
@@ -91,5 +91,12 @@ class ProcurementRequest extends FormRequest
                 'proof' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             ],
         };
+    }
+
+    public function messages(): array
+    {
+        return [
+            'items.*.item_id.exists' => 'Item harus aktif dan tersedia untuk pembelian (PO/PR vendor).',
+        ];
     }
 }

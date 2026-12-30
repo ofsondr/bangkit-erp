@@ -60,6 +60,7 @@ import {
 import type { MasterData } from "@/features/master-data/queries"
 import { cn } from "@/lib/utils"
 import { rupiah, tanggal, today, unitLabel } from "@/utils/format"
+import { isSellableItem } from "@/utils/itemClassification"
 import {
   centsToDecimalString,
   computeVatCents,
@@ -217,6 +218,10 @@ export function SalesOrderForm({
   const [selectedPoId, setSelectedPoId] = useState<string>("")
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false)
 
+  const sellableItems = useMemo(
+    () => master.items.filter((item) => isSellableItem(item)),
+    [master.items]
+  )
   const itemById = useMemo(
     () => new Map(master.items.map((item) => [item.id, item])),
     [master.items]
@@ -238,11 +243,11 @@ export function SalesOrderForm({
   )
   const itemOptions = useMemo(
     () =>
-      master.items.map((item) => ({
+      sellableItems.map((item) => ({
         value: String(item.id),
         label: `${item.sku} - ${item.name}`,
       })),
-    [master.items]
+    [sellableItems]
   )
 
   const convertiblePos = useMemo(
@@ -1099,7 +1104,8 @@ export function SalesOrderForm({
                         />
                       </h3>
                       <p className="text-xs text-muted-foreground">
-                        {fields.length} item dalam pesanan manual ini
+                        {fields.length} item dalam pesanan manual ini · Hanya
+                        menampilkan Barang Jualan aktif
                       </p>
                     </div>
                     <Button
@@ -1206,7 +1212,7 @@ export function SalesOrderForm({
                                 searchPlaceholder="Cari item atau SKU…"
                                 options={itemOptions}
                                 afterChange={(value) => {
-                                  const picked = master.items.find(
+                                  const picked = sellableItems.find(
                                     (item) => item.id === Number(value)
                                   )
                                   const known = units.find(
@@ -1350,7 +1356,7 @@ export function SalesOrderForm({
                 <Button
                   type="submit"
                   loading={save.isPending}
-                  disabled={!master.items.length || !externalCustomers.length}
+                  disabled={!sellableItems.length || !externalCustomers.length}
                 >
                   <Save aria-hidden data-icon="inline-start" />
                   Buat SO Manual (Tanpa PO)

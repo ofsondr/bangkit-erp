@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProcurementRequest;
 use App\Http\Resources\ProcurementResource;
+use App\Services\ItemClassification;
 use App\Services\Procurement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,9 +30,30 @@ class ProcurementController extends Controller
                 }
             });
 
+        $scope = strtolower(trim((string) $request->query('scope', '')));
+        $itemsQuery = DB::table('items')->where('is_active', true);
+
+        if ($scope === 'sales') {
+            $itemsQuery
+                ->where('item_type', ItemClassification::SALES_GOODS)
+                ->where('is_sellable', true);
+        } elseif ($scope === 'purchasing') {
+            $itemsQuery->where('is_purchasable', true);
+        }
+
+        $items = $itemsQuery
+            ->orderBy('name')
+            ->get(['id', 'sku', 'name', 'category', 'item_type', 'is_sellable', 'is_purchasable', 'tax_code', 'default_uom'])
+            ->map(function (object $row): object {
+                $row->is_sellable = (bool) $row->is_sellable;
+                $row->is_purchasable = (bool) $row->is_purchasable;
+
+                return $row;
+            });
+
         return response()->json([
             'vendors' => $vendors->orderBy('name')->get(['id', 'code', 'name', 'npwp', 'is_pkp', 'default_tax_code', 'is_internal']),
-            'items' => DB::table('items')->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'category', 'tax_code', 'default_uom']),
+            'items' => $items,
             'payment_terms' => DB::table('payment_terms')->orderBy('days')->get(['id', 'name', 'days']),
         ]);
     }
