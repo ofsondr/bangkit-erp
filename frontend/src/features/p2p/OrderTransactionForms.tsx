@@ -55,6 +55,7 @@ const invoiceSchema = z.object({
   tax_invoice_number: z.string().trim().max(60, "Maksimal 60 karakter."),
   tax_invoice_date: z.string(),
   input_tax_creditable: z.boolean(),
+  is_advance: z.boolean(),
   attachment: upload,
 })
 const paymentSchema = z.object({
@@ -116,6 +117,7 @@ export function InvoiceForm({
   const hasVatLines =
     order.items.length > 0 && order.items.every((line) => Boolean(line.tax_code))
 
+  const isPreReceiptOrder = order.status === "APPROVED"
   const { remainingPoCents, remainingByLine, billedTotalCents } = useMemo(() => {
     const billed = (order.invoices ?? []).reduce(
       (sum, inv) => sum + parseDecimalToCents(inv.total_amount),
@@ -169,6 +171,7 @@ export function InvoiceForm({
       tax_invoice_number: "",
       tax_invoice_date: "",
       input_tax_creditable: defaultTaxable,
+      is_advance: isPreReceiptOrder,
     },
   })
 
@@ -265,6 +268,7 @@ export function InvoiceForm({
         ({
           attachment,
           input_tax_creditable,
+          is_advance,
           tax_invoice_number,
           tax_invoice_date,
           ...values
@@ -273,6 +277,7 @@ export function InvoiceForm({
           for (const [key, value] of Object.entries(values))
             body.set(key, value)
           body.set("input_tax_creditable", input_tax_creditable ? "1" : "0")
+          body.set("is_advance", is_advance ? "1" : "0")
           if (tax_invoice_number.trim()) {
             body.set("tax_invoice_number", tax_invoice_number.trim())
           }
@@ -469,6 +474,29 @@ export function InvoiceForm({
             placeholder="Sama dengan tanggal invoice jika kosong"
             clearable
           />
+        </Field>
+
+        <Field orientation="horizontal" className="sm:col-span-full">
+          <Controller
+            control={control}
+            name="is_advance"
+            render={({ field }) => (
+              <Checkbox
+                id={`advance-inv-${path}`}
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+              />
+            )}
+          />
+          <div className="flex flex-col gap-0.5">
+            <FieldLabel htmlFor={`advance-inv-${path}`} className="font-medium">
+              Invoice Uang Muka / DP (sebelum penerimaan barang)
+            </FieldLabel>
+            <FieldDescription>
+              Invoice reguler wajib sesuai nilai penerimaan barang/jasa (3-way
+              matching). Centang opsi ini hanya untuk tagihan uang muka (DP).
+            </FieldDescription>
+          </div>
         </Field>
 
         <Field orientation="horizontal" className="sm:col-span-full">

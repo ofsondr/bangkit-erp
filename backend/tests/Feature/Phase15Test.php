@@ -190,6 +190,7 @@ class Phase15Test extends TestCase
             'invoice_number' => 'INV-DP-1',
             'invoice_date' => '2026-12-20',
             'total_amount' => '1000.00',
+            'is_advance' => true,
         ], $bssp)->assertCreated()->json('data.id');
 
         $this->postJson("/api/v1/invoices/{$invoiceId}/payments", [

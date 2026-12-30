@@ -250,89 +250,188 @@ class Procurement
                 $this->updateStatus($unit, $user, $order, $status, $status);
             }
 
+            $this->audit($unit, $user, $orderId, 'GOODS_RECEIVED', null, [
+                'goods_receipt_id' => $receiptId,
+                'received_date' => $data['received_date'],
+                'lines_count' => count($lines),
+            ]);
+
             return $receiptId;
         }, 3);
     }
 
-    public function invoice(object $unit, int $orderId, array $data): int
+    public function invoice(object $unit, int $orderId, array $data, bool $enforceReceiptMatch = false, ?User $actor = null): int
     {
-        return DB::transaction(function () use ($unit, $orderId, $data): int {
+        return DB::transaction(function () use ($unit, $orderId, $data, $enforceReceiptMatch, $actor): int {
             $order = $this->lockedOrder($unit, $orderId);
             if (! in_array($order->status, ['APPROVED', 'PARTIAL_RECEIVED', 'RECEIVED'], true)) {
-                $this->invalid('purchase_order', 'The purchase order must be approved before an invoice can be recorded.');
+                $this->invalid('purchase_order', 'Purchase Order harus disetujui terlebih dahulu sebelum mencatat invoice.');
+            }
+
+            $days = (int) DB::table('payment_terms')->where('id', $order->payment_term_id)->value('days');
+            $isAdvance = (bool) ($data['is_advance'] ?? false);
+            $requiresReceiptCap = $enforceReceiptMatch && ! $isAdvance && $days > 0;
+
+            if ($requiresReceiptCap && ! in_array($order->status, ['PARTIAL_RECEIVED', 'RECEIVED'], true)) {
+                $this->invalid(
+                    'purchase_order',
+                    'Penerimaan barang/jasa (GR) wajib dicatat sebelum mencatat invoice reguler (3-way matching). Untuk uang muka (DP), tandai sebagai Invoice Uang Muka.'
+                );
             }
 
             $invoices = DB::table('vendor_invoices')->where('business_unit_id', $unit->id);
             if ((clone $invoices)->where('vendor_id', $order->vendor_id)->where('invoice_number', $data['invoice_number'])->exists()) {
-                $this->invalid('invoice_number', 'This invoice number has already been recorded for the vendor.');
+                $this->invalid('invoice_number', 'Nomor invoice ini sudah pernah dicatat untuk vendor tersebut.');
             }
-            $billed = (clone $invoices)->where('purchase_order_id', $orderId)->sum('total_amount');
-            if (bccomp(bcadd((string) $billed, (string) $data['total_amount'], 2), (string) $order->total_amount, 2) > 0) {
-                $this->invalid('total_amount', 'The invoice amount exceeds the remaining purchase order amount.');
+
+            $billed = bcadd((string) ((clone $invoices)->where('purchase_order_id', $orderId)->sum('total_amount') ?? '0'), '0', 2);
+            $incomingTotal = bcadd((string) $data['total_amount'], '0', 2);
+            if (bccomp(bcadd($billed, $incomingTotal, 2), (string) $order->total_amount, 2) > 0) {
+                $this->invalid('total_amount', 'Nominal invoice melebihi sisa nilai Purchase Order yang disetujui.');
             }
 
             $lines = DB::table('purchase_order_items')->where('purchase_order_id', $orderId)->orderBy('id')->get();
+            $receivedByLine = DB::table('goods_receipt_items')
+                ->whereIn('purchase_order_item_id', $lines->pluck('id'))
+                ->selectRaw('purchase_order_item_id, COALESCE(SUM(qty_received), 0) AS qty_received')
+                ->groupBy('purchase_order_item_id')
+                ->pluck('qty_received', 'purchase_order_item_id');
+
+            $receivedGrossByLine = [];
+            $totalReceivedGross = '0.00';
+            foreach ($lines as $line) {
+                $lineGross = bcadd((string) $line->subtotal, (string) ($line->tax_amount ?? '0'), 2);
+                $qtyReceived = bcadd((string) ($receivedByLine[$line->id] ?? '0'), '0', 2);
+                $receivedGross = self::proportionalAmount($lineGross, $qtyReceived, (string) $line->qty);
+                $receivedGrossByLine[$line->id] = $receivedGross;
+                $totalReceivedGross = bcadd($totalReceivedGross, $receivedGross, 2);
+            }
+
+            if ($requiresReceiptCap && bccomp(bcadd($billed, $incomingTotal, 2), $totalReceivedGross, 2) > 0) {
+                $remainingReceived = bcsub($totalReceivedGross, $billed, 2);
+                if (bccomp($remainingReceived, '0.00', 2) < 0) {
+                    $remainingReceived = '0.00';
+                }
+                $this->invalid(
+                    'total_amount',
+                    "Nominal invoice melebihi nilai penerimaan barang/jasa (GR) yang belum ditagihkan. Maksimal tagihan sesuai GR: Rp {$remainingReceived}."
+                );
+            }
+
             $allocations = collect($data['allocations'] ?? [])->keyBy('purchase_order_item_id');
             unset($data['allocations']);
+
             if ($lines->isNotEmpty() && $lines->every(fn ($line) => $line->tax_code !== null)) {
-                $prior = [];
+                $priorGross = [];
+                $priorQty = [];
                 foreach ((clone $invoices)->where('purchase_order_id', $orderId)->pluck('tax_lines') as $snapshot) {
                     foreach (json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR) as $part) {
                         $key = $part['purchase_order_item_id'];
-                        $prior[$key] = bcadd($prior[$key] ?? '0', (string) $part['gross'], 2);
+                        $priorGross[$key] = bcadd($priorGross[$key] ?? '0.00', (string) $part['gross'], 2);
+                        if (isset($part['qty_billed'])) {
+                            $priorQty[$key] = bcadd($priorQty[$key] ?? '0.00', (string) $part['qty_billed'], 2);
+                        }
                     }
                 }
-                $full = bccomp(bcadd((string) $billed, (string) $data['total_amount'], 2), (string) $order->total_amount, 2) === 0;
-                if (! $full && $lines->count() > 1 && $allocations->isEmpty()) {
-                    $this->invalid('allocations', 'Specify billed gross amounts per PO line for a partial mixed invoice.');
+
+                $capTotal = $requiresReceiptCap ? $totalReceivedGross : bcadd((string) $order->total_amount, '0', 2);
+                $fullCapMatch = bccomp(bcadd($billed, $incomingTotal, 2), $capTotal, 2) === 0;
+                $fullPoMatch = bccomp(bcadd($billed, $incomingTotal, 2), (string) $order->total_amount, 2) === 0;
+
+                if (! $fullCapMatch && ! $fullPoMatch && $lines->count() > 1 && $allocations->isEmpty()) {
+                    $this->invalid('allocations', 'Tentukan alokasi nilai tagihan per baris PO untuk invoice parsial pada PO multi-baris.');
                 }
+
                 $parts = [];
-                $sum = '0';
+                $sum = '0.00';
                 foreach ($lines as $line) {
                     $gross = bcadd((string) $line->subtotal, (string) $line->tax_amount, 2);
-                    $before = $prior[$line->id] ?? '0';
-                    $amount = $allocations->isNotEmpty() ? ($allocations->get($line->id)['gross'] ?? '0')
-                        : ($full ? bcsub($gross, $before, 2) : $data['total_amount']);
-                    if (bccomp((string) $amount, '0', 2) === 0) {
+                    $qtyReceived = bcadd((string) ($receivedByLine[$line->id] ?? '0'), '0', 2);
+                    $lineCap = $requiresReceiptCap ? $receivedGrossByLine[$line->id] : $gross;
+                    $before = $priorGross[$line->id] ?? '0.00';
+                    $allocation = $allocations->get($line->id);
+
+                    $amount = $allocations->isNotEmpty()
+                        ? ($allocation['gross'] ?? '0.00')
+                        : ($fullCapMatch
+                            ? bcsub($lineCap, $before, 2)
+                            : ($fullPoMatch ? bcsub($gross, $before, 2) : $incomingTotal));
+
+                    if (bccomp((string) $amount, '0.00', 2) <= 0) {
                         continue;
                     }
+
                     $after = bcadd($before, (string) $amount, 2);
                     if (bccomp($after, $gross, 2) > 0) {
-                        $this->invalid('allocations', 'Billed amount exceeds the remaining PO line.');
+                        $this->invalid('allocations', 'Tagihan kumulatif baris melebihi nilai baris PO yang disetujui.');
                     }
+                    if ($requiresReceiptCap && bccomp($after, $lineCap, 2) > 0) {
+                        $this->invalid('allocations', 'Tagihan kumulatif baris melebihi nilai kuantitas yang sudah diterima (GR).');
+                    }
+
+                    if (isset($allocation['unit_price']) && bccomp((string) $allocation['unit_price'], (string) $line->unit_price, 2) > 0) {
+                        $this->invalid('allocations', 'Harga satuan pada invoice tidak boleh melebihi harga satuan PO yang disetujui.');
+                    }
+
+                    if (isset($allocation['qty_billed'])) {
+                        $qtyLimit = $requiresReceiptCap ? $qtyReceived : bcadd((string) $line->qty, '0', 2);
+                        $nextQtyBilled = bcadd($priorQty[$line->id] ?? '0.00', (string) $allocation['qty_billed'], 2);
+                        if (bccomp($nextQtyBilled, $qtyLimit, 2) > 0) {
+                            $this->invalid('allocations', 'Kuantitas ditagihkan melebihi kuantitas yang sudah diterima pada baris PO.');
+                        }
+                    }
+
                     $share = static fn ($value, $position) => bcdiv(bcadd(bcmul((string) $value, $position, 4), bcmul($gross, '0.005', 5), 5), $gross, 2);
-                    $part = ['purchase_order_item_id' => $line->id, 'item_id' => $line->item_id,
-                        'tax_code' => $line->tax_code, 'tax_reason' => $line->tax_reason, 'gross' => (string) $amount,
+                    $part = [
+                        'purchase_order_item_id' => $line->id,
+                        'item_id' => $line->item_id,
+                        'tax_code' => $line->tax_code,
+                        'tax_reason' => $line->tax_reason,
+                        'gross' => bcadd((string) $amount, '0', 2),
                         'tax_amount' => bcsub($share($line->tax_amount, $after), $share($line->tax_amount, $before), 2),
-                        'dpp' => bcsub($share($line->dpp, $after), $share($line->dpp, $before), 2)];
-                    $allocation = $allocations->get($line->id);
+                        'dpp' => bcsub($share($line->dpp, $after), $share($line->dpp, $before), 2),
+                    ];
+                    if (isset($allocation['qty_billed'])) {
+                        $part['qty_billed'] = bcadd((string) $allocation['qty_billed'], '0', 2);
+                    }
                     if (isset($allocation['tax_code'])) {
                         $part['subtotal'] = $allocation['subtotal'];
                         $part['tax_reason'] = $allocation['tax_reason'];
                         $part = IndonesianVat::amounts($part, $allocation['tax_code']);
                         if (bccomp(bcadd((string) $part['subtotal'], $part['tax_amount'], 2), (string) $amount, 2) !== 0) {
-                            $this->invalid('allocations', 'Tax override must reconcile to the billed gross amount.');
+                            $this->invalid('allocations', 'Penyesuaian PPN harus sesuai dengan nilai bruto tagihan baris.');
                         }
                     }
                     $parts[] = $part;
                     $sum = bcadd($sum, (string) $amount, 2);
                 }
-                if (bccomp($sum, (string) $data['total_amount'], 2) !== 0 || $allocations->keys()->diff($lines->pluck('id'))->isNotEmpty()) {
-                    $this->invalid('allocations', 'Allocation must match this purchase order and the invoice total.');
+
+                if (bccomp($sum, $incomingTotal, 2) !== 0 || $allocations->keys()->diff($lines->pluck('id'))->isNotEmpty()) {
+                    $this->invalid('allocations', 'Alokasi baris harus sesuai dengan PO ini dan sama dengan total nominal invoice.');
                 }
                 $data += IndonesianVat::invoiceFields($parts);
             }
 
-            $days = DB::table('payment_terms')->where('id', $order->payment_term_id)->value('days');
-
-            return $this->insert('vendor_invoices', [
+            $invoiceId = $this->insert('vendor_invoices', [
                 ...$data,
                 'business_unit_id' => $unit->id,
                 'purchase_order_id' => $orderId,
                 'vendor_id' => $order->vendor_id,
                 'is_intercompany' => (bool) $order->is_intercompany,
+                'is_advance' => $isAdvance,
                 'due_date' => CarbonImmutable::parse($data['invoice_date'])->addDays($days)->toDateString(),
             ]);
+
+            if ($actor) {
+                $this->audit($unit, $actor, $orderId, 'INVOICE_RECORDED', null, [
+                    'vendor_invoice_id' => $invoiceId,
+                    'invoice_number' => $data['invoice_number'],
+                    'total_amount' => $incomingTotal,
+                    'is_advance' => $isAdvance,
+                ]);
+            }
+
+            return $invoiceId;
         }, 3);
     }
 
@@ -393,13 +492,23 @@ class Procurement
         $received = DB::table('goods_receipt_items')->selectRaw('purchase_order_item_id, SUM(qty_received) as qty_received')
             ->groupBy('purchase_order_item_id');
 
+        $billedByLine = [];
+        foreach (DB::table('vendor_invoices')->where('purchase_order_id', $id)->whereNotNull('tax_lines')->pluck('tax_lines') as $snapshot) {
+            foreach (json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR) as $part) {
+                $key = (int) ($part['purchase_order_item_id'] ?? 0);
+                if ($key > 0) {
+                    $billedByLine[$key] = bcadd($billedByLine[$key] ?? '0.00', (string) ($part['gross'] ?? '0'), 2);
+                }
+            }
+        }
+
         return DB::table('purchase_order_items as line')
             ->join('items', 'items.id', '=', 'line.item_id')
             ->leftJoinSub($received, 'received', 'received.purchase_order_item_id', '=', 'line.id')
             ->where('line.purchase_order_id', $id)->orderBy('line.id')
             ->select('line.*', 'items.name as item_name', 'items.item_type')
             ->selectRaw('COALESCE(received.qty_received, 0) as qty_received')->get()
-            ->each(function (object $line): void {
+            ->each(function (object $line) use ($billedByLine): void {
                 $line->qty = (string) $line->qty;
                 $line->qty_received = (string) $line->qty_received;
                 $line->unit_price = (string) $line->unit_price;
@@ -410,7 +519,27 @@ class Procurement
                 if ($line->tax_amount !== null) {
                     $line->tax_amount = (string) $line->tax_amount;
                 }
+                $gross = bcadd($line->subtotal, (string) ($line->tax_amount ?? '0'), 2);
+                $receivedGross = self::proportionalAmount($gross, $line->qty_received, $line->qty);
+                $billedGross = $billedByLine[$line->id] ?? '0.00';
+                $remainingBillable = bcsub($receivedGross, $billedGross, 2);
+                $line->gross_amount = $gross;
+                $line->received_gross = $receivedGross;
+                $line->billed_gross = $billedGross;
+                $line->remaining_billable_gross = bccomp($remainingBillable, '0.00', 2) > 0 ? $remainingBillable : '0.00';
             })->all();
+    }
+
+    private static function proportionalAmount(string $totalGross, string $partQty, string $fullQty): string
+    {
+        if (bccomp($partQty, '0.00', 2) <= 0 || bccomp($fullQty, '0.00', 2) <= 0) {
+            return '0.00';
+        }
+        if (bccomp($partQty, $fullQty, 2) >= 0) {
+            return bcadd($totalGross, '0', 2);
+        }
+
+        return bcdiv(bcadd(bcmul($totalGross, $partQty, 4), bcmul($fullQty, '0.005', 5), 5), $fullQty, 2);
     }
 
     private function resolveVendor(object $unit, int $vendorId): object

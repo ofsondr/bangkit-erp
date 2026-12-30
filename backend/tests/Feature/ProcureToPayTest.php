@@ -239,8 +239,14 @@ class ProcureToPayTest extends TestCase
         $this->actingAs($approval)->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'approve'], $a)->assertOk();
         $this->actingAs($admin);
         $line = $this->getJson("/api/v1/purchase-orders/{$id}", $a)->assertOk()->json('data.items.0.id');
+
+        // Regular invoice before any receipt is blocked by 3-way matching
+        $this->postJson("/api/v1/purchase-orders/{$id}/invoices", [
+            'invoice_number' => 'IN-PRE', 'invoice_date' => '2026-12-20', 'total_amount' => '100.00',
+        ], $a)->assertUnprocessable();
+
         $invoice = $this->postJson("/api/v1/purchase-orders/{$id}/invoices", [
-            'invoice_number' => 'IN-1', 'invoice_date' => '2026-12-20', 'total_amount' => '100.00',
+            'invoice_number' => 'IN-1', 'invoice_date' => '2026-12-20', 'total_amount' => '100.00', 'is_advance' => true,
         ], $a)->assertCreated()->json('data.id');
         $payment = ['payment_date' => '2027-01-01', 'payment_method' => 'TRANSFER', 'amount' => '30.25'];
         $this->postJson("/api/v1/invoices/{$invoice}/payments", $payment, $a)->assertUnprocessable();
@@ -265,7 +271,7 @@ class ProcureToPayTest extends TestCase
         $this->getJson("/api/v1/purchase-orders/{$id}", $a)->assertOk()
             ->assertJsonPath('data.creator_name', $admin->name)
             ->assertJsonPath('data.approver_name', $approval->name)
-            ->assertJsonCount(6, 'data.audit_logs');
+            ->assertJsonCount(9, 'data.audit_logs');
     }
 
     public function test_purchase_request_detail_and_status_filter_respect_unit_scope(): void

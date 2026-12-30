@@ -142,6 +142,7 @@ class ProcurementController extends Controller
             ->each(function (object $invoice) use ($unit): void {
                 $invoice->has_attachment = $invoice->attachment_path !== null;
                 $invoice->input_tax_creditable = (bool) $invoice->input_tax_creditable;
+                $invoice->is_advance = (bool) ($invoice->is_advance ?? false);
                 $invoice->payments = ProcurementResource::collection(DB::table('payments')
                     ->where('business_unit_id', $unit->id)->where('vendor_invoice_id', $invoice->id)->orderBy('id')->get()
                     ->each(function (object $payment): void {
@@ -273,7 +274,12 @@ class ProcurementController extends Controller
     {
         $this->authorizeRole($request, ['ADMIN_UNIT', 'FINANCE_HOLDING']);
 
-        return $this->withUpload($request, 'attachment', 'attachment_path', fn (array $data) => $this->procurement->invoice($this->unit($request), $order, $data));
+        return $this->withUpload(
+            $request,
+            'attachment',
+            'attachment_path',
+            fn (array $data) => $this->procurement->invoice($this->unit($request), $order, $data, true, $request->user())
+        );
     }
 
     public function storePayment(ProcurementRequest $request, int $invoice): JsonResponse
