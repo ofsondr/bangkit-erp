@@ -137,13 +137,28 @@ class Sales
                     $required = $scoped('sales_order_items')->where('sales_order_id', $id)
                         ->groupBy('item_id', 'uom')->selectRaw('item_id, uom, SUM(qty) AS required_qty')->get();
                     foreach ($required as $line) {
-                        $balance = $scoped('stock_movements')->where([
-                            'site' => $fields['site'], 'warehouse' => $fields['warehouse'],
-                            'item_id' => $line->item_id, 'uom' => $line->uom,
-                        ])->sum('qty');
-                        if (bccomp((string) $balance, (string) $line->required_qty, 2) < 0) {
-                            throw ValidationException::withMessages(['warehouse' => 'Stok gudang pengirim tidak mencukupi.']);
-                        }
+                        InventoryGuard::assertWarehouseAvailable(
+                            (int) $unit->id,
+                            $fields['site'],
+                            $fields['warehouse'],
+                            (int) $line->item_id,
+                            (string) $line->uom,
+                            (string) $line->required_qty,
+                            (int) $id,
+                            'warehouse'
+                        );
+                    }
+                    foreach ($required as $line) {
+                        InventoryGuard::consumeSalesOrderReservations(
+                            (int) $unit->id,
+                            $actor,
+                            (int) $id,
+                            $fields['site'],
+                            $fields['warehouse'],
+                            (int) $line->item_id,
+                            (string) $line->uom,
+                            (string) $line->required_qty
+                        );
                     }
                 }
                 if (! $shipment) {

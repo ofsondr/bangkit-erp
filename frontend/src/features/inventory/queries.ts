@@ -23,6 +23,8 @@ export type StockBalance = {
   item_id: number
   uom: string
   balance: string | number
+  reserved_qty?: string | number
+  available_qty?: string | number
 }
 
 export type StockBalanceRow = StockBalance & {
@@ -63,12 +65,18 @@ export type StockMovementRow = StockMovement & {
   id: string
 }
 
+export type StockAdjustmentStatus =
+  | "PENDING_APPROVAL"
+  | "APPROVED"
+  | "REJECTED"
+
 export type StockAdjustment = {
   id: number
   business_unit_id: number
   business_unit_code: string
   business_unit_name: string
   type: StockAdjustmentType
+  status: StockAdjustmentStatus
   site: string
   warehouse: string
   item_id: number
@@ -85,12 +93,22 @@ export type StockAdjustment = {
   created_by_name: string
   created_by_email: string
   created_by_role: Role
+  approved_by?: number | null
+  approved_by_name?: string | null
+  approved_at?: string | null
+  rejected_by?: number | null
+  rejected_by_name?: string | null
+  rejected_at?: string | null
+  rejection_reason?: string | null
   created_at: string
   updated_at: string
 }
 
 export type StockAdjustmentSummary = {
   total_count: number
+  pending_count?: number
+  approved_count?: number
+  rejected_count?: number
   opening_balance_count: number
   adjustment_in_count: number
   adjustment_out_count: number
@@ -180,6 +198,10 @@ export function canTransferStock(role: Role) {
 
 export function canAdjustStock(role: Role) {
   return hasFullAccess(role) || role === "ADMIN_UNIT"
+}
+
+export function canApproveStockAdjustment(role: Role) {
+  return hasFullAccess(role) || role === "APPROVER"
 }
 
 export function canCrossUnitTransfer(role: Role) {
@@ -390,6 +412,7 @@ export function useStockAdjustments(
   params: {
     page?: number
     type?: string
+    status?: string
     site?: string
     search?: string
   } = {},
@@ -397,6 +420,7 @@ export function useStockAdjustments(
 ) {
   const page = params.page ?? 1
   const type = params.type && params.type !== "all" ? params.type : undefined
+  const status = params.status && params.status !== "all" ? params.status : undefined
   const site = params.site && params.site !== "all" ? params.site : undefined
   const search = params.search?.trim() ? params.search.trim() : undefined
 
@@ -408,6 +432,7 @@ export function useStockAdjustments(
       "adjustments",
       page,
       type ?? "all",
+      status ?? "all",
       site ?? "all",
       search ?? "",
     ],
@@ -415,10 +440,51 @@ export function useStockAdjustments(
       getData<StockAdjustmentListResponse>(
         "/inventory/adjustments",
         signal,
-        { page, type, site, search },
+        { page, type, status, site, search },
         unit
       ),
     enabled,
+  })
+}
+
+export function useTransitionStockAdjustment(unit: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      reason,
+    }: {
+      id: number
+      action: "approve" | "reject"
+      reason?: string
+    }) =>
+      postData<StockAdjustment>(
+        `/inventory/adjustments/${id}/transition`,
+        reason ? { action, reason } : { action },
+        unit
+      ),
+    onSuccess: async (result) => {
+      toast.success(
+        result.status === "APPROVED"
+          ? `Penyesuaian stok #${result.id} disetujui dan saldo gudang diperbarui`
+          : `Penyesuaian stok #${result.id} ditolak`
+      )
+      await Promise.all([
+        client.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            queryKey[0] === "unit" &&
+            queryKey[1] === unit &&
+            queryKey[2] === "inventory",
+        }),
+        client.invalidateQueries({
+          queryKey: ["dashboard-owner"],
+        }),
+      ])
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error))
+    },
   })
 }
 

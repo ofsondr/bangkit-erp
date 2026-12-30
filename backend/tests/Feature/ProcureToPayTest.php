@@ -147,7 +147,8 @@ class ProcureToPayTest extends TestCase
     public function test_sales_invoice_override_and_tax_month_are_scoped_to_the_entity(): void
     {
         $headers = $this->headers('PTA');
-        $this->actingAs($this->account('ADMIN_UNIT', 'PTA'));
+        $admin = $this->account('ADMIN_UNIT', 'PTA');
+        $this->actingAs($admin);
         $customer = $this->postJson('/api/v1/customers', ['name' => 'Customer'], $headers)->assertCreated()->json('data.id');
         $date = ['date' => '2026-11-30'];
         $order = $this->postJson('/api/v1/sales-orders', $date + ['customer_id' => $customer, 'items' => [
@@ -155,10 +156,7 @@ class ProcureToPayTest extends TestCase
         ]], $headers)->assertCreated()->json('data.id');
         $line = DB::table('sales_order_items')->where('sales_order_id', $order)->firstOrFail();
         $this->assertSame('EXEMPT', $line->tax_code);
-        $this->postJson('/api/v1/inventory/adjustments', [
-            'reference' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'OPENING_BALANCE', 'site' => 'MAIN',
-            'warehouse' => 'MAIN', 'item_id' => $this->item, 'uom' => 'Sak', 'qty' => '1.00', 'reason' => 'Fixture saldo awal', 'date' => $date['date'],
-        ], $headers)->assertCreated();
+        $this->seedApprovedOpeningBalance('PTA', $admin, $this->item, 'Sak', '1.00', $date['date']);
         $shipment = $this->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $headers)->assertCreated()->json('data.id');
         $invoice = $this->postJson("/api/v1/shipments/{$shipment}/sales-invoices", $date + [
             'due_date' => '2026-12-30', 'tax_invoice_date' => '2026-12-01', 'tax_invoice_number' => 'DEMO-1',
@@ -174,15 +172,13 @@ class ProcureToPayTest extends TestCase
     public function test_external_sale_can_be_returned_in_full_before_invoicing(): void
     {
         $a = $this->headers('PTA');
-        $this->actingAs($this->account('ADMIN_UNIT', 'PTA'));
+        $admin = $this->account('ADMIN_UNIT', 'PTA');
+        $this->actingAs($admin);
         $customer = $this->postJson('/api/v1/customers', ['name' => 'Restoran'], $a)->assertCreated()->json('data.id');
         $date = ['date' => '2026-12-29'];
         $order = $this->postJson('/api/v1/sales-orders', $date + ['customer_id' => $customer, 'items' => [['item_id' => $this->item, 'qty' => '2.50', 'unit_price' => '10.03', 'uom' => 'Kg']]], $a)->assertCreated()->json('data');
         $this->assertEquals(25.08, $order['total_amount']);
-        $this->postJson('/api/v1/inventory/adjustments', [
-            'reference' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'OPENING_BALANCE', 'site' => 'MAIN',
-            'warehouse' => 'MAIN', 'item_id' => $this->item, 'uom' => 'Kg', 'qty' => '2.50', 'reason' => 'Fixture saldo awal', 'date' => $date['date'],
-        ], $a)->assertCreated();
+        $this->seedApprovedOpeningBalance('PTA', $admin, $this->item, 'Kg', '2.50', $date['date']);
         $this->postJson("/api/v1/sales-orders/{$order['id']}/shipments", $date + ['warehouse' => 'OTHER'], $a)->assertUnprocessable()->assertJsonValidationErrors('warehouse');
         $shipment = $this->postJson("/api/v1/sales-orders/{$order['id']}/shipments", $date, $a)->assertCreated()->json('data.id');
         $return = "/api/v1/shipments/{$shipment}/returns";
@@ -208,11 +204,7 @@ class ProcureToPayTest extends TestCase
         $order = $this->actingAs($seller)->postJson($convert, $date, $b)->assertCreated()->json('data.id');
         $this->postJson($convert, $date, $b)->assertCreated()->assertJsonPath('data.id', $order);
         $this->actingAs($buyer)->getJson("/api/v1/sales-orders/{$order}", $d)->assertNotFound();
-        $this->actingAs($seller);
-        $this->postJson('/api/v1/inventory/adjustments', [
-            'reference' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'OPENING_BALANCE', 'site' => 'MAIN',
-            'warehouse' => 'MAIN', 'item_id' => $this->item, 'uom' => 'Sak', 'qty' => '2.00', 'reason' => 'Fixture saldo awal', 'date' => $date['date'],
-        ], $b)->assertCreated();
+        $this->seedApprovedOpeningBalance('PTB', $seller, $this->item, 'Sak', '2.00', $date['date']);
         $ship = $this->actingAs($seller)->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $b)->assertCreated()->json('data.id');
         $this->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $b)->assertUnprocessable();
         $invoice = $this->postJson("/api/v1/shipments/{$ship}/sales-invoices", $date + ['due_date' => '2027-01-02'], $b)->assertCreated()->json('data');
@@ -350,6 +342,28 @@ class ProcureToPayTest extends TestCase
                 $this->postJson("/api/v1/purchase-orders/{$id}/transition", ['action' => 'approve'], $headers)->assertOk();
             }
         }
+    }
+
+    private function seedApprovedOpeningBalance(string $unit, User $actor, int $itemId, string $uom, string $qty, string $date): void
+    {
+        $headers = $this->headers($unit);
+        $adjId = $this->actingAs($actor)->postJson('/api/v1/inventory/adjustments', [
+            'reference' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => 'OPENING_BALANCE',
+            'site' => 'MAIN',
+            'warehouse' => 'MAIN',
+            'item_id' => $itemId,
+            'uom' => $uom,
+            'qty' => $qty,
+            'reason' => 'Fixture saldo awal',
+            'date' => $date,
+        ], $headers)->assertCreated()->json('id');
+
+        $this->actingAs($this->account('APPROVER', $unit))
+            ->postJson("/api/v1/inventory/adjustments/{$adjId}/transition", ['action' => 'approve'], $headers)
+            ->assertOk();
+
+        $this->actingAs($actor);
     }
 
     private function account(string $role, ?string $unit = null): User

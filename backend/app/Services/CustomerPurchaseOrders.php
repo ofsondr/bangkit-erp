@@ -124,9 +124,8 @@ class CustomerPurchaseOrders
             );
             $key = $line['item_id'].'/'.strtolower($line['uom']);
             $requested[$key] = ($requested[$key] ?? BigDecimal::zero())->plus((string) $line['qty']);
-            $stock = DB::table('stock_movements')->where('business_unit_id', $po->business_unit_id)
-                ->where('item_id', $line['item_id'])->whereRaw('LOWER(uom) = ?', [strtolower($line['uom'])])->sum('qty');
-            abort_if($requested[$key]->isGreaterThan((string) $stock), 422, 'Stok tidak mencukupi.');
+            $stock = InventoryGuard::unitAvailableQty((int) $po->business_unit_id, (int) $line['item_id'], (string) $line['uom']);
+            abort_if($requested[$key]->isGreaterThan($stock), 422, 'Stok tersedia tidak mencukupi.');
         }
     }
 }

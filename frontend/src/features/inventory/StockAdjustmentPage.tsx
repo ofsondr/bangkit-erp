@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils"
 import { formatCodeLabel, unitLabel } from "@/utils/format"
 import {
   canAdjustStock,
+  canApproveStockAdjustment,
   formatAuditUser,
   formatInventoryLocation,
   formatInventoryTimestamp,
@@ -51,10 +52,12 @@ import {
   paginatedMeta,
   parseNumeric,
   type StockAdjustment,
+  type StockAdjustmentStatus,
   type StockAdjustmentType,
   useInventoryBalances,
   useInventoryItemLookup,
   useStockAdjustments,
+  useTransitionStockAdjustment,
 } from "./queries"
 
 const StockAdjustmentDialog = lazy(() =>
@@ -84,6 +87,27 @@ const adjustmentTypeConfig: Record<
   },
 }
 
+const adjustmentStatusConfig: Record<
+  StockAdjustmentStatus,
+  {
+    label: string
+    badgeVariant: "warning" | "success" | "destructive"
+  }
+> = {
+  PENDING_APPROVAL: {
+    label: "Menunggu Persetujuan",
+    badgeVariant: "warning",
+  },
+  APPROVED: {
+    label: "Disetujui",
+    badgeVariant: "success",
+  },
+  REJECTED: {
+    label: "Ditolak",
+    badgeVariant: "destructive",
+  },
+}
+
 export function StockAdjustmentPage({
   unit,
   unitInfo,
@@ -98,6 +122,7 @@ export function StockAdjustmentPage({
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState("all")
   const [siteFilter, setSiteFilter] = useState("all")
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -105,10 +130,13 @@ export function StockAdjustmentPage({
     useState<StockAdjustmentType>("OPENING_BALANCE")
 
   const canAdjust = canAdjustStock(role)
+  const canApprove = canApproveStockAdjustment(role)
+  const transition = useTransitionStockAdjustment(unit)
 
   const adjustmentsQuery = useStockAdjustments(unit, {
     page,
     type: typeFilter,
+    status: statusFilter,
     site: siteFilter,
     search,
   })
@@ -144,7 +172,10 @@ export function StockAdjustmentPage({
   }, [rows, rawBalances])
 
   const hasFilters =
-    Boolean(search.trim()) || typeFilter !== "all" || siteFilter !== "all"
+    Boolean(search.trim()) ||
+    typeFilter !== "all" ||
+    statusFilter !== "all" ||
+    siteFilter !== "all"
 
   function openAdjustmentDialog(type: StockAdjustmentType) {
     setDialogDefaultType(type)
@@ -154,6 +185,7 @@ export function StockAdjustmentPage({
   function clearFilters() {
     setSearch("")
     setTypeFilter("all")
+    setStatusFilter("all")
     setSiteFilter("all")
     setPage(1)
   }
@@ -304,6 +336,33 @@ export function StockAdjustmentPage({
         },
       },
       {
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => {
+          const cfg = adjustmentStatusConfig[row.original.status]
+          return (
+            <div className="flex flex-col gap-0.5">
+              <Badge variant={cfg?.badgeVariant ?? "outline"}>
+                {cfg?.label ?? formatCodeLabel(row.original.status)}
+              </Badge>
+              {row.original.approved_by_name && (
+                <span className="text-xs text-muted-foreground">
+                  Oleh {row.original.approved_by_name}
+                </span>
+              )}
+              {row.original.rejection_reason && (
+                <span
+                  className="max-w-40 truncate text-xs text-destructive-ink"
+                  title={row.original.rejection_reason}
+                >
+                  {row.original.rejection_reason}
+                </span>
+              )}
+            </div>
+          )
+        },
+      },
+      {
         id: "audit_user",
         header: "Dicatat Oleh",
         cell: ({ row }) => {
@@ -323,8 +382,53 @@ export function StockAdjustmentPage({
       }
     )
 
+    if (canApprove) {
+      cols.push({
+        id: "actions",
+        header: () => <div className="text-right">Persetujuan</div>,
+        cell: ({ row }) => {
+          if (row.original.status !== "PENDING_APPROVAL") {
+            return <span className="block text-right text-xs text-muted-foreground">—</span>
+          }
+          return (
+            <div className="flex items-center justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={transition.isPending}
+                onClick={() =>
+                  transition.mutate({ id: row.original.id, action: "approve" })
+                }
+              >
+                Setujui
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive-outline"
+                disabled={transition.isPending}
+                onClick={() => {
+                  const reason = window.prompt(
+                    "Masukkan alasan penolakan penyesuaian stok (minimal 3 karakter):"
+                  )
+                  if (reason && reason.trim().length >= 3) {
+                    transition.mutate({
+                      id: row.original.id,
+                      action: "reject",
+                      reason: reason.trim(),
+                    })
+                  }
+                }}
+              >
+                Tolak
+              </Button>
+            </div>
+          )
+        },
+      })
+    }
+
     return cols
-  }, [typeFilter])
+  }, [typeFilter, canApprove, transition])
 
   return (
     <>
@@ -393,9 +497,9 @@ export function StockAdjustmentPage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm leading-5 text-muted-foreground">
-          Setiap pencatatan otomatis memperbarui saldo gudang, tercatat di{" "}
-          <span className="font-medium text-foreground">Riwayat Mutasi</span>,
-          dan tersimpan di jejak audit.
+          Setiap pengajuan saldo awal atau penyesuaian menunggu persetujuan
+          Approver/Holding sebelum mengubah saldo gudang dan{" "}
+          <span className="font-medium text-foreground">Riwayat Mutasi</span>.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {canAdjust ? (
@@ -451,6 +555,21 @@ export function StockAdjustmentPage({
                 ]}
                 onChange={(value) => {
                   setTypeFilter(value || "all")
+                  setPage(1)
+                }}
+              />
+              <OptionSelect
+                label="Filter berdasarkan status"
+                className="w-44"
+                value={statusFilter}
+                options={[
+                  { value: "all", label: "Semua status" },
+                  { value: "PENDING_APPROVAL", label: "Menunggu Persetujuan" },
+                  { value: "APPROVED", label: "Disetujui" },
+                  { value: "REJECTED", label: "Ditolak" },
+                ]}
+                onChange={(value) => {
+                  setStatusFilter(value || "all")
                   setPage(1)
                 }}
               />

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\InventoryGuard;
 use App\Services\ItemClassification;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -18,12 +19,62 @@ class InventoryController extends Controller
         'ADJUSTMENT_OUT',
     ];
 
+    private const ADJUSTMENT_STATUSES = [
+        'PENDING_APPROVAL',
+        'APPROVED',
+        'REJECTED',
+    ];
+
+    private const RESERVATION_STATUSES = [
+        'ACTIVE',
+        'PARTIALLY_FULFILLED',
+        'FULFILLED',
+        'RELEASED',
+    ];
+
     public function balances(Request $request)
     {
+        $unitId = (int) $request->attributes->get('businessUnit')->id;
         $keys = ['business_unit_id', 'site', 'warehouse', 'item_id', 'uom'];
 
-        return DB::table('stock_movements')->where('business_unit_id', $request->attributes->get('businessUnit')->id)
-            ->select($keys)->selectRaw('SUM(qty) AS balance')->groupBy(...$keys)->orderBy('site')->orderBy('warehouse')->orderBy('item_id')->orderBy('uom')->paginate(100);
+        $paginator = DB::table('stock_movements')
+            ->where('business_unit_id', $unitId)
+            ->select($keys)
+            ->selectRaw('SUM(qty) AS balance')
+            ->groupBy(...$keys)
+            ->orderBy('site')
+            ->orderBy('warehouse')
+            ->orderBy('item_id')
+            ->orderBy('uom')
+            ->paginate(100);
+
+        $reservedRows = DB::table('stock_reservations')
+            ->where('business_unit_id', $unitId)
+            ->whereIn('status', InventoryGuard::ACTIVE_RESERVATION_STATUSES)
+            ->select('site', 'warehouse', 'item_id')
+            ->selectRaw('LOWER(uom) AS uom_lower, COALESCE(SUM(qty - fulfilled_qty), 0) AS reserved_qty')
+            ->groupBy('site', 'warehouse', 'item_id', DB::raw('LOWER(uom)'))
+            ->get();
+
+        $reservedMap = [];
+        foreach ($reservedRows as $r) {
+            $reservedMap["{$r->site}::{$r->warehouse}::{$r->item_id}::{$r->uom_lower}"] = self::decimalString($r->reserved_qty);
+        }
+
+        $paginator->setCollection(
+            $paginator->getCollection()->map(function (object $row) use ($reservedMap): object {
+                $balance = self::decimalString($row->balance);
+                $key = "{$row->site}::{$row->warehouse}::{$row->item_id}::".strtolower((string) $row->uom);
+                $reserved = $reservedMap[$key] ?? '0.00';
+                $row->balance = $balance;
+                $row->reserved_qty = $reserved;
+                $row->available_qty = bcsub($balance, $reserved, 2);
+
+                return $row;
+            })
+        );
+
+        return $paginator;
     }
 
     public function movements(Request $request)
@@ -56,6 +107,7 @@ class InventoryController extends Controller
         $unit = $request->attributes->get('businessUnit');
         $filters = $request->validate([
             'type' => ['nullable', Rule::in(self::ADJUSTMENT_TYPES)],
+            'status' => ['nullable', Rule::in(self::ADJUSTMENT_STATUSES)],
             'site' => ['nullable', 'string', 'max:32'],
             'warehouse' => ['nullable', 'string', 'max:32'],
             'item_id' => ['nullable', 'integer', 'min:1'],
@@ -66,6 +118,9 @@ class InventoryController extends Controller
 
         if (! empty($filters['type'])) {
             $query->where('stock_adjustments.type', $filters['type']);
+        }
+        if (! empty($filters['status'])) {
+            $query->where('stock_adjustments.status', $filters['status']);
         }
         if (! empty($filters['site'])) {
             $query->where('stock_adjustments.site', strtoupper(trim($filters['site'])));
@@ -100,11 +155,14 @@ class InventoryController extends Controller
 
         $allForUnit = DB::table('stock_adjustments')
             ->where('business_unit_id', $unit->id)
-            ->select('type', 'qty', 'uom')
+            ->select('type', 'status', 'qty', 'uom')
             ->get();
 
         $summary = [
             'total_count' => $allForUnit->count(),
+            'pending_count' => 0,
+            'approved_count' => 0,
+            'rejected_count' => 0,
             'opening_balance_count' => 0,
             'adjustment_in_count' => 0,
             'adjustment_out_count' => 0,
@@ -114,8 +172,14 @@ class InventoryController extends Controller
 
         $byUom = [];
         foreach ($allForUnit as $row) {
-            $byUom[$row->uom] ??= ['uom' => $row->uom, 'total_in_qty' => '0.00', 'total_out_qty' => '0.00'];
-            $qty = self::decimalString($row->qty);
+            if ($row->status === 'PENDING_APPROVAL') {
+                $summary['pending_count']++;
+            } elseif ($row->status === 'APPROVED') {
+                $summary['approved_count']++;
+            } elseif ($row->status === 'REJECTED') {
+                $summary['rejected_count']++;
+            }
+
             if ($row->type === 'OPENING_BALANCE') {
                 $summary['opening_balance_count']++;
             } elseif ($row->type === 'ADJUSTMENT_IN') {
@@ -124,6 +188,12 @@ class InventoryController extends Controller
                 $summary['adjustment_out_count']++;
             }
 
+            if ($row->status !== 'APPROVED') {
+                continue;
+            }
+
+            $byUom[$row->uom] ??= ['uom' => $row->uom, 'total_in_qty' => '0.00', 'total_out_qty' => '0.00'];
+            $qty = self::decimalString($row->qty);
             $direction = bccomp($qty, '0.00', 2) >= 0 ? 'total_in_qty' : 'total_out_qty';
             $byUom[$row->uom][$direction] = bcadd($byUom[$row->uom][$direction], ltrim($qty, '-'), 2);
         }
@@ -197,24 +267,21 @@ class InventoryController extends Controller
                 return response()->json($this->findAdjustment((int) $unit->id, (int) $existing->id), 200);
             }
 
-            $this->ensurePhysicalItem((int) $data['item_id']);
+            InventoryGuard::ensurePhysicalItem((int) $data['item_id']);
 
-            $beforeBalance = self::decimalString(
-                DB::table('stock_movements')
-                    ->where([
-                        'business_unit_id' => $unit->id,
-                        'site' => $data['site'],
-                        'warehouse' => $data['warehouse'],
-                        'item_id' => (int) $data['item_id'],
-                        'uom' => $uom,
-                    ])
-                    ->sum('qty')
-            );
+            $beforeBalance = InventoryGuard::onHand((int) $unit->id, $data['site'], $data['warehouse'], (int) $data['item_id'], $uom);
 
-            if ($data['type'] === 'ADJUSTMENT_OUT' && bccomp($beforeBalance, $absQty, 2) < 0) {
-                throw ValidationException::withMessages([
-                    'qty' => "Stok tidak mencukupi untuk pengurangan. Saldo tersedia di {$data['site']} / {$data['warehouse']}: {$beforeBalance} {$uom}.",
-                ]);
+            if ($data['type'] === 'ADJUSTMENT_OUT') {
+                InventoryGuard::assertWarehouseAvailable(
+                    (int) $unit->id,
+                    $data['site'],
+                    $data['warehouse'],
+                    (int) $data['item_id'],
+                    $uom,
+                    $absQty,
+                    null,
+                    'qty'
+                );
             }
 
             $afterBalance = bcadd($beforeBalance, $signedQty, 2);
@@ -233,6 +300,7 @@ class InventoryController extends Controller
                 'date' => $date,
                 'reason' => $reason,
                 'reference' => $data['reference'],
+                'status' => 'PENDING_APPROVAL',
                 'created_by' => $user->id,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -243,26 +311,421 @@ class InventoryController extends Controller
                 'business_unit_id' => $unit->id,
                 'auditable_type' => 'StockAdjustment',
                 'auditable_id' => $id,
-                'action' => $data['type'],
+                'action' => 'SUBMITTED',
                 'old_values' => json_encode([
+                    'status' => null,
                     'balance' => $beforeBalance,
-                ]),
+                ], JSON_THROW_ON_ERROR),
                 'new_values' => json_encode([
+                    'status' => 'PENDING_APPROVAL',
                     'type' => $data['type'],
                     'site' => $data['site'],
                     'warehouse' => $data['warehouse'],
                     'item_id' => (int) $data['item_id'],
                     'uom' => $uom,
                     'qty' => $signedQty,
-                    'balance' => $afterBalance,
+                    'estimated_balance' => $afterBalance,
                     'date' => $date,
                     'reason' => $reason,
                     'reference' => $data['reference'],
-                ]),
+                ], JSON_THROW_ON_ERROR),
                 'created_at' => $now,
             ]);
 
             return response()->json($this->findAdjustment((int) $unit->id, (int) $id), 201);
+        }, 3);
+    }
+
+    public function transitionAdjustment(Request $request, int $adjustment): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $user = $request->user();
+        abort_unless($user->hasFullAccess() || $user->role === 'APPROVER', 403, 'Hanya Approver atau Holding yang dapat menyetujui/menolak penyesuaian stok.');
+
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['approve', 'reject'])],
+            'reason' => ['required_if:action,reject', 'nullable', 'string', 'min:3', 'max:500'],
+        ]);
+
+        return DB::transaction(function () use ($unit, $user, $adjustment, $data) {
+            DB::table('business_units')->where('id', $unit->id)->lockForUpdate()->firstOrFail();
+            $record = DB::table('stock_adjustments')
+                ->where('business_unit_id', $unit->id)
+                ->where('id', $adjustment)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($record, 404);
+
+            if ($record->status !== 'PENDING_APPROVAL') {
+                abort(409, 'Pengajuan saldo awal / penyesuaian stok ini sudah diproses sebelumnya.');
+            }
+
+            if ($data['action'] === 'approve' && (int) $record->created_by === (int) $user->id) {
+                throw ValidationException::withMessages([
+                    'action' => 'Pembuat pengajuan stok tidak dapat menyetujui pengajuannya sendiri. Gunakan akun penyetuju lain.',
+                ]);
+            }
+
+            $now = now();
+
+            if ($data['action'] === 'reject') {
+                $reason = trim((string) ($data['reason'] ?? ''));
+                if (mb_strlen($reason) < 3) {
+                    throw ValidationException::withMessages([
+                        'reason' => 'Alasan penolakan wajib diisi minimal 3 karakter.',
+                    ]);
+                }
+
+                DB::table('stock_adjustments')->where('id', $record->id)->update([
+                    'status' => 'REJECTED',
+                    'rejected_by' => $user->id,
+                    'rejected_at' => $now,
+                    'rejection_reason' => $reason,
+                    'updated_at' => $now,
+                ]);
+
+                DB::table('audit_logs')->insert([
+                    'user_id' => $user->id,
+                    'business_unit_id' => $unit->id,
+                    'auditable_type' => 'StockAdjustment',
+                    'auditable_id' => $record->id,
+                    'action' => 'REJECTED',
+                    'old_values' => json_encode(['status' => 'PENDING_APPROVAL'], JSON_THROW_ON_ERROR),
+                    'new_values' => json_encode(['status' => 'REJECTED', 'rejection_reason' => $reason], JSON_THROW_ON_ERROR),
+                    'created_at' => $now,
+                ]);
+
+                return response()->json($this->findAdjustment((int) $unit->id, (int) $record->id));
+            }
+
+            InventoryGuard::ensurePhysicalItem((int) $record->item_id);
+
+            $signedQty = self::decimalString($record->qty);
+            $beforeBalance = InventoryGuard::onHand((int) $unit->id, $record->site, $record->warehouse, (int) $record->item_id, $record->uom);
+
+            if ($record->type === 'ADJUSTMENT_OUT') {
+                InventoryGuard::assertWarehouseAvailable(
+                    (int) $unit->id,
+                    $record->site,
+                    $record->warehouse,
+                    (int) $record->item_id,
+                    $record->uom,
+                    ltrim($signedQty, '-'),
+                    null,
+                    'qty'
+                );
+            }
+
+            $afterBalance = bcadd($beforeBalance, $signedQty, 2);
+
+            DB::table('stock_adjustments')->where('id', $record->id)->update([
+                'status' => 'APPROVED',
+                'before_balance' => $beforeBalance,
+                'after_balance' => $afterBalance,
+                'approved_by' => $user->id,
+                'approved_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $user->id,
+                'business_unit_id' => $unit->id,
+                'auditable_type' => 'StockAdjustment',
+                'auditable_id' => $record->id,
+                'action' => 'APPROVED',
+                'old_values' => json_encode([
+                    'status' => 'PENDING_APPROVAL',
+                    'balance' => $beforeBalance,
+                ], JSON_THROW_ON_ERROR),
+                'new_values' => json_encode([
+                    'status' => 'APPROVED',
+                    'type' => $record->type,
+                    'qty' => $signedQty,
+                    'balance' => $afterBalance,
+                ], JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+            ]);
+
+            return response()->json($this->findAdjustment((int) $unit->id, (int) $record->id));
+        }, 3);
+    }
+
+    public function reservations(Request $request): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(self::RESERVATION_STATUSES)],
+            'sales_order_id' => ['nullable', 'integer', 'min:1'],
+            'item_id' => ['nullable', 'integer', 'min:1'],
+            'site' => ['nullable', 'string', 'max:32'],
+            'warehouse' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $query = $this->reservationsBaseQuery((int) $unit->id);
+        if (! empty($filters['status'])) {
+            $query->where('stock_reservations.status', $filters['status']);
+        }
+        if (! empty($filters['sales_order_id'])) {
+            $query->where('stock_reservations.sales_order_id', (int) $filters['sales_order_id']);
+        }
+        if (! empty($filters['item_id'])) {
+            $query->where('stock_reservations.item_id', (int) $filters['item_id']);
+        }
+        if (! empty($filters['site'])) {
+            $query->where('stock_reservations.site', strtoupper(trim($filters['site'])));
+        }
+        if (! empty($filters['warehouse'])) {
+            $query->where('stock_reservations.warehouse', strtoupper(trim($filters['warehouse'])));
+        }
+
+        $paginator = $query
+            ->orderByDesc('stock_reservations.created_at')
+            ->orderByDesc('stock_reservations.id')
+            ->paginate(50)
+            ->withQueryString();
+
+        $paginator->setCollection(
+            $paginator->getCollection()->map(fn (object $row): object => self::formatReservationRow($row))
+        );
+
+        return response()->json($paginator->toArray());
+    }
+
+    public function storeReservation(Request $request): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $user = $request->user();
+        abort_unless($user->hasFullAccess() || $user->role === 'ADMIN_UNIT', 403);
+
+        $location = ['required', 'regex:/^[A-Z0-9_-]{1,32}$/'];
+        $data = $request->validate([
+            'reference' => ['required', 'uuid'],
+            'site' => $location,
+            'warehouse' => $location,
+            'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
+            'uom' => ['required', 'string', 'max:20'],
+            'qty' => ['required', 'numeric', 'regex:/^\d{1,10}(?:\.\d{1,2})?$/', 'min:0.01'],
+            'sales_order_id' => ['nullable', 'integer', 'min:1'],
+            'sales_order_item_id' => ['nullable', 'integer', 'min:1'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $uom = trim($data['uom']);
+        $qty = self::decimalString($data['qty']);
+        $notes = isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null;
+        $salesOrderId = isset($data['sales_order_id']) ? (int) $data['sales_order_id'] : null;
+        $salesOrderItemId = isset($data['sales_order_item_id']) ? (int) $data['sales_order_item_id'] : null;
+
+        return DB::transaction(function () use ($unit, $user, $data, $uom, $qty, $notes, $salesOrderId, $salesOrderItemId) {
+            DB::table('business_units')->where('id', $unit->id)->lockForUpdate()->firstOrFail();
+
+            $existing = DB::table('stock_reservations')
+                ->where('business_unit_id', $unit->id)
+                ->where('reference', $data['reference'])
+                ->first();
+
+            if ($existing) {
+                $matches = $existing->site === $data['site']
+                    && $existing->warehouse === $data['warehouse']
+                    && (int) $existing->item_id === (int) $data['item_id']
+                    && strtolower((string) $existing->uom) === strtolower($uom)
+                    && self::decimalString($existing->qty) === $qty
+                    && ($existing->sales_order_id !== null ? (int) $existing->sales_order_id : null) === $salesOrderId
+                    && ($existing->sales_order_item_id !== null ? (int) $existing->sales_order_item_id : null) === $salesOrderItemId;
+
+                abort_unless($matches, 409, 'Referensi sudah digunakan untuk reservasi stok lain.');
+
+                return response()->json($this->findReservation((int) $unit->id, (int) $existing->id), 200);
+            }
+
+            InventoryGuard::ensurePhysicalItem((int) $data['item_id']);
+
+            if ($salesOrderId !== null) {
+                $order = DB::table('sales_orders')
+                    ->where('business_unit_id', $unit->id)
+                    ->where('id', $salesOrderId)
+                    ->first();
+                if (! $order) {
+                    throw ValidationException::withMessages(['sales_order_id' => 'Sales Order tidak ditemukan pada PT aktif.']);
+                }
+            }
+
+            if ($salesOrderItemId !== null) {
+                $soItem = DB::table('sales_order_items')
+                    ->where('business_unit_id', $unit->id)
+                    ->where('id', $salesOrderItemId)
+                    ->first();
+                if (! $soItem || ($salesOrderId !== null && (int) $soItem->sales_order_id !== $salesOrderId)) {
+                    throw ValidationException::withMessages(['sales_order_item_id' => 'Baris Sales Order tidak sesuai dengan Sales Order aktif.']);
+                }
+                if ((int) $soItem->item_id !== (int) $data['item_id'] || strtolower((string) $soItem->uom) !== strtolower($uom)) {
+                    throw ValidationException::withMessages(['sales_order_item_id' => 'Item atau satuan reservasi harus sama dengan baris Sales Order.']);
+                }
+                $salesOrderId ??= (int) $soItem->sales_order_id;
+            }
+
+            InventoryGuard::assertWarehouseAvailable(
+                (int) $unit->id,
+                $data['site'],
+                $data['warehouse'],
+                (int) $data['item_id'],
+                $uom,
+                $qty,
+                null,
+                'qty'
+            );
+
+            $now = now();
+            $id = DB::table('stock_reservations')->insertGetId([
+                'business_unit_id' => $unit->id,
+                'site' => $data['site'],
+                'warehouse' => $data['warehouse'],
+                'item_id' => (int) $data['item_id'],
+                'uom' => $uom,
+                'qty' => $qty,
+                'fulfilled_qty' => '0.00',
+                'sales_order_id' => $salesOrderId,
+                'sales_order_item_id' => $salesOrderItemId,
+                'status' => 'ACTIVE',
+                'reference' => $data['reference'],
+                'notes' => $notes,
+                'created_by' => $user->id,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $user->id,
+                'business_unit_id' => $unit->id,
+                'auditable_type' => 'StockReservation',
+                'auditable_id' => $id,
+                'action' => 'RESERVED',
+                'old_values' => null,
+                'new_values' => json_encode([
+                    'site' => $data['site'],
+                    'warehouse' => $data['warehouse'],
+                    'item_id' => (int) $data['item_id'],
+                    'uom' => $uom,
+                    'qty' => $qty,
+                    'sales_order_id' => $salesOrderId,
+                    'reference' => $data['reference'],
+                ], JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+            ]);
+
+            return response()->json($this->findReservation((int) $unit->id, (int) $id), 201);
+        }, 3);
+    }
+
+    public function releaseReservation(Request $request, int $reservation): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $user = $request->user();
+        abort_unless($user->hasFullAccess() || in_array($user->role, ['ADMIN_UNIT', 'APPROVER'], true), 403);
+
+        return DB::transaction(function () use ($unit, $user, $reservation) {
+            DB::table('business_units')->where('id', $unit->id)->lockForUpdate()->firstOrFail();
+            $record = DB::table('stock_reservations')
+                ->where('business_unit_id', $unit->id)
+                ->where('id', $reservation)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($record, 404);
+
+            if (! in_array($record->status, InventoryGuard::ACTIVE_RESERVATION_STATUSES, true)) {
+                abort(409, $record->status === 'RELEASED'
+                    ? 'Reservasi stok sudah dilepas sebelumnya.'
+                    : 'Reservasi stok yang sudah terpenuhi tidak dapat dilepas.');
+            }
+
+            $now = now();
+            DB::table('stock_reservations')->where('id', $record->id)->update([
+                'status' => 'RELEASED',
+                'released_by' => $user->id,
+                'released_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $user->id,
+                'business_unit_id' => $unit->id,
+                'auditable_type' => 'StockReservation',
+                'auditable_id' => $record->id,
+                'action' => 'RELEASED',
+                'old_values' => json_encode(['status' => $record->status], JSON_THROW_ON_ERROR),
+                'new_values' => json_encode(['status' => 'RELEASED'], JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+            ]);
+
+            return response()->json($this->findReservation((int) $unit->id, (int) $record->id));
+        }, 3);
+    }
+
+    public function fulfillReservation(Request $request, int $reservation): JsonResponse
+    {
+        $unit = $request->attributes->get('businessUnit');
+        $user = $request->user();
+        abort_unless($user->hasFullAccess() || $user->role === 'ADMIN_UNIT', 403);
+
+        $data = $request->validate([
+            'qty' => ['nullable', 'numeric', 'regex:/^\d{1,10}(?:\.\d{1,2})?$/', 'min:0.01'],
+        ]);
+
+        return DB::transaction(function () use ($unit, $user, $reservation, $data) {
+            DB::table('business_units')->where('id', $unit->id)->lockForUpdate()->firstOrFail();
+            $record = DB::table('stock_reservations')
+                ->where('business_unit_id', $unit->id)
+                ->where('id', $reservation)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($record, 404);
+
+            if (! in_array($record->status, InventoryGuard::ACTIVE_RESERVATION_STATUSES, true)) {
+                abort(409, $record->status === 'FULFILLED'
+                    ? 'Reservasi stok sudah terpenuhi sebelumnya.'
+                    : 'Reservasi stok yang sudah dilepas tidak dapat dipenuhi.');
+            }
+
+            $remaining = bcsub(self::decimalString($record->qty), self::decimalString($record->fulfilled_qty), 2);
+            $fulfillQty = isset($data['qty']) ? self::decimalString($data['qty']) : $remaining;
+
+            if (bccomp($fulfillQty, $remaining, 2) > 0) {
+                throw ValidationException::withMessages([
+                    'qty' => "Jumlah pemenuhan melebihi sisa reservasi ({$remaining} {$record->uom}).",
+                ]);
+            }
+
+            $nextFulfilled = bcadd(self::decimalString($record->fulfilled_qty), $fulfillQty, 2);
+            $isComplete = bccomp($nextFulfilled, self::decimalString($record->qty), 2) >= 0;
+            $nextStatus = $isComplete ? 'FULFILLED' : 'PARTIALLY_FULFILLED';
+            $now = now();
+
+            DB::table('stock_reservations')->where('id', $record->id)->update([
+                'fulfilled_qty' => $nextFulfilled,
+                'status' => $nextStatus,
+                'fulfilled_by' => $user->id,
+                'fulfilled_at' => $isComplete ? $now : $record->fulfilled_at,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $user->id,
+                'business_unit_id' => $unit->id,
+                'auditable_type' => 'StockReservation',
+                'auditable_id' => $record->id,
+                'action' => $nextStatus,
+                'old_values' => json_encode([
+                    'status' => $record->status,
+                    'fulfilled_qty' => self::decimalString($record->fulfilled_qty),
+                ], JSON_THROW_ON_ERROR),
+                'new_values' => json_encode([
+                    'status' => $nextStatus,
+                    'fulfilled_qty' => $nextFulfilled,
+                ], JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+            ]);
+
+            return response()->json($this->findReservation((int) $unit->id, (int) $record->id));
         }, 3);
     }
 
@@ -647,12 +1110,32 @@ class InventoryController extends Controller
 
                 return response()->json(['id' => $existing->id]);
             }
-            $this->ensurePhysicalItem((int) $data['item_id']);
+            InventoryGuard::ensurePhysicalItem((int) $data['item_id']);
 
-            abort_unless(DB::table('business_units')->where('is_active', true)->where('id', $data['destination_unit_id'])->exists(), 422);
-            $available = DB::table('stock_movements')->where(['business_unit_id' => $unit, 'site' => $data['from_site'], 'warehouse' => $data['from_warehouse'], 'item_id' => $data['item_id'], 'uom' => $data['uom']])->sum('qty');
-            abort_if($available < $data['qty'], 422, 'Insufficient stock.');
-            $id = DB::table('stock_transfers')->insertGetId([...$data, 'business_unit_id' => $unit, 'date' => today()->toDateString(), 'created_by' => $request->user()->id]);
+            abort_unless(DB::table('business_units')->where('is_active', true)->where('id', $data['destination_unit_id'])->exists(), 422, 'Unit bisnis tujuan tidak aktif atau tidak ditemukan.');
+            InventoryGuard::assertWarehouseAvailable(
+                (int) $unit,
+                $data['from_site'],
+                $data['from_warehouse'],
+                (int) $data['item_id'],
+                $data['uom'],
+                (string) $data['qty'],
+                null,
+                'qty'
+            );
+            $transferDate = today()->toDateString();
+            $id = DB::table('stock_transfers')->insertGetId([...$data, 'business_unit_id' => $unit, 'date' => $transferDate, 'created_by' => $request->user()->id]);
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $request->user()->id,
+                'business_unit_id' => $unit,
+                'auditable_type' => 'StockTransfer',
+                'auditable_id' => $id,
+                'action' => 'CREATED',
+                'old_values' => null,
+                'new_values' => json_encode([...$data, 'date' => $transferDate], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
 
             return response()->json(['id' => $id], 201);
         }, 3);
@@ -699,19 +1182,13 @@ class InventoryController extends Controller
         ];
     }
 
-    private function ensurePhysicalItem(int $itemId): void
-    {
-        $item = DB::table('items')->where('id', $itemId)->sharedLock()->first(['item_type']);
-        if (! $item || $item->item_type === ItemClassification::SERVICE) {
-            throw ValidationException::withMessages(['item_id' => 'Pilih barang fisik untuk transaksi stok.']);
-        }
-    }
-
     private function adjustmentsBaseQuery(int $unitId)
     {
         return DB::table('stock_adjustments')
             ->join('items', 'items.id', '=', 'stock_adjustments.item_id')
             ->join('users', 'users.id', '=', 'stock_adjustments.created_by')
+            ->leftJoin('users as approvers', 'approvers.id', '=', 'stock_adjustments.approved_by')
+            ->leftJoin('users as rejectors', 'rejectors.id', '=', 'stock_adjustments.rejected_by')
             ->join('business_units', 'business_units.id', '=', 'stock_adjustments.business_unit_id')
             ->where('stock_adjustments.business_unit_id', $unitId)
             ->select(
@@ -720,6 +1197,7 @@ class InventoryController extends Controller
                 'business_units.code as business_unit_code',
                 'business_units.name as business_unit_name',
                 'stock_adjustments.type',
+                'stock_adjustments.status',
                 'stock_adjustments.site',
                 'stock_adjustments.warehouse',
                 'stock_adjustments.item_id',
@@ -736,6 +1214,13 @@ class InventoryController extends Controller
                 'users.name as created_by_name',
                 'users.email as created_by_email',
                 'users.role as created_by_role',
+                'stock_adjustments.approved_by',
+                'approvers.name as approved_by_name',
+                'stock_adjustments.approved_at',
+                'stock_adjustments.rejected_by',
+                'rejectors.name as rejected_by_name',
+                'stock_adjustments.rejected_at',
+                'stock_adjustments.rejection_reason',
                 'stock_adjustments.created_at',
                 'stock_adjustments.updated_at'
             );
@@ -750,12 +1235,81 @@ class InventoryController extends Controller
         return self::formatAdjustmentRow($row);
     }
 
+    private function reservationsBaseQuery(int $unitId)
+    {
+        return DB::table('stock_reservations')
+            ->join('items', 'items.id', '=', 'stock_reservations.item_id')
+            ->join('users as creators', 'creators.id', '=', 'stock_reservations.created_by')
+            ->leftJoin('users as releasers', 'releasers.id', '=', 'stock_reservations.released_by')
+            ->leftJoin('users as fulfillers', 'fulfillers.id', '=', 'stock_reservations.fulfilled_by')
+            ->leftJoin('sales_orders', 'sales_orders.id', '=', 'stock_reservations.sales_order_id')
+            ->where('stock_reservations.business_unit_id', $unitId)
+            ->select(
+                'stock_reservations.id',
+                'stock_reservations.business_unit_id',
+                'stock_reservations.site',
+                'stock_reservations.warehouse',
+                'stock_reservations.item_id',
+                'items.sku',
+                'items.name as item_name',
+                'stock_reservations.uom',
+                'stock_reservations.qty',
+                'stock_reservations.fulfilled_qty',
+                'stock_reservations.sales_order_id',
+                'sales_orders.number as sales_order_number',
+                'stock_reservations.sales_order_item_id',
+                'stock_reservations.status',
+                'stock_reservations.reference',
+                'stock_reservations.notes',
+                'stock_reservations.created_by',
+                'creators.name as created_by_name',
+                'stock_reservations.released_by',
+                'releasers.name as released_by_name',
+                'stock_reservations.released_at',
+                'stock_reservations.fulfilled_by',
+                'fulfillers.name as fulfilled_by_name',
+                'stock_reservations.fulfilled_at',
+                'stock_reservations.created_at',
+                'stock_reservations.updated_at'
+            );
+    }
+
+    private function findReservation(int $unitId, int $id): object
+    {
+        $row = $this->reservationsBaseQuery($unitId)
+            ->where('stock_reservations.id', $id)
+            ->firstOrFail();
+
+        return self::formatReservationRow($row);
+    }
+
+    private static function formatReservationRow(object $row): object
+    {
+        $row->id = (int) $row->id;
+        $row->business_unit_id = (int) $row->business_unit_id;
+        $row->item_id = (int) $row->item_id;
+        $row->sales_order_id = $row->sales_order_id !== null ? (int) $row->sales_order_id : null;
+        $row->sales_order_item_id = $row->sales_order_item_id !== null ? (int) $row->sales_order_item_id : null;
+        $row->created_by = (int) $row->created_by;
+        $row->released_by = $row->released_by !== null ? (int) $row->released_by : null;
+        $row->fulfilled_by = $row->fulfilled_by !== null ? (int) $row->fulfilled_by : null;
+        $row->qty = self::decimalString($row->qty);
+        $row->fulfilled_qty = self::decimalString($row->fulfilled_qty);
+        $row->remaining_qty = in_array($row->status, InventoryGuard::ACTIVE_RESERVATION_STATUSES, true)
+            ? bcsub($row->qty, $row->fulfilled_qty, 2)
+            : '0.00';
+
+        return $row;
+    }
+
     private static function formatAdjustmentRow(object $row): object
     {
         $row->id = (int) $row->id;
         $row->business_unit_id = (int) $row->business_unit_id;
         $row->item_id = (int) $row->item_id;
         $row->created_by = (int) $row->created_by;
+        $row->approved_by = $row->approved_by !== null ? (int) $row->approved_by : null;
+        $row->rejected_by = $row->rejected_by !== null ? (int) $row->rejected_by : null;
         $row->qty = self::decimalString($row->qty);
         $row->before_balance = self::decimalString($row->before_balance);
         $row->after_balance = self::decimalString($row->after_balance);

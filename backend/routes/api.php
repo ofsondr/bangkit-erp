@@ -88,6 +88,11 @@ Route::middleware('web')->group(function (): void {
             Route::post('inventory/transfers', 'transfer');
             Route::get('inventory/adjustments', 'adjustments');
             Route::post('inventory/adjustments', 'storeAdjustment');
+            Route::post('inventory/adjustments/{adjustment}/transition', 'transitionAdjustment')->whereNumber('adjustment');
+            Route::get('inventory/reservations', 'reservations');
+            Route::post('inventory/reservations', 'storeReservation');
+            Route::post('inventory/reservations/{reservation}/release', 'releaseReservation')->whereNumber('reservation');
+            Route::post('inventory/reservations/{reservation}/fulfill', 'fulfillReservation')->whereNumber('reservation');
             Route::get('closing/report', 'closing');
         });
 

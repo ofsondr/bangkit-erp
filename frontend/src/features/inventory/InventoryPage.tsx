@@ -416,26 +416,39 @@ export function InventoryPage({
       },
       {
         accessorKey: "balance",
-        header: () => <div className="text-right">Saldo</div>,
+        header: () => <div className="text-right">Saldo Fisik</div>,
         cell: ({ row }) => {
           const value = parseNumeric(row.original.balance)
+          const reserved = parseNumeric(row.original.reserved_qty)
+          const available =
+            row.original.available_qty !== undefined
+              ? parseNumeric(row.original.available_qty)
+              : value
           const isNegative = value < 0
           const isZero = value === 0
           return (
-            <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-              {isNegative && <Badge variant="destructive">Negatif</Badge>}
-              <span
-                className={cn(
-                  "tabular-nums",
-                  isNegative
-                    ? "font-semibold text-destructive-ink"
-                    : isZero
-                      ? "text-muted-foreground"
-                      : "font-semibold text-foreground"
-                )}
-              >
-                {formatQty(row.original.balance)} {unitLabel(row.original.uom)}
-              </span>
+            <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
+              <div className="flex items-center justify-end gap-2">
+                {isNegative && <Badge variant="destructive">Negatif</Badge>}
+                <span
+                  className={cn(
+                    "tabular-nums",
+                    isNegative
+                      ? "font-semibold text-destructive-ink"
+                      : isZero
+                        ? "text-muted-foreground"
+                        : "font-semibold text-foreground"
+                  )}
+                >
+                  {formatQty(row.original.balance)} {unitLabel(row.original.uom)}
+                </span>
+              </div>
+              {reserved > 0 && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  Reservasi {formatQty(reserved)} · Tersedia{" "}
+                  {formatQty(available)} {unitLabel(row.original.uom)}
+                </span>
+              )}
             </div>
           )
         },
