@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\RichDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class OwnerDashboardTest extends TestCase
@@ -55,6 +56,16 @@ class OwnerDashboardTest extends TestCase
         $this->assertNotEmpty($data['monthly_trend']);
         $this->assertNotEmpty($data['stock']['by_category']);
         $this->assertNotEmpty($data['stock']['top_value_items']);
+
+        // An unrelated price per pallet cannot change the valuation of existing stock.
+        $line = (array) DB::table('purchase_order_items')->firstOrFail();
+        unset($line['id']);
+        $line['uom'] = 'TEST-PALLET';
+        $line['unit_price'] = '999999.00';
+        DB::table('purchase_order_items')->insert($line);
+        $this->getJson('/api/v1/dashboard/owner?period=2026-12')
+            ->assertOk()
+            ->assertJsonPath('kpis.stock_estimated_value', $data['kpis']['stock_estimated_value']);
 
         // Sum of unit AR open must equal KPI AR open total
         $sumUnitAr = array_reduce(
