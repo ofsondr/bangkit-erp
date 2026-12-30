@@ -95,5 +95,10 @@ class DocumentPdfTest extends TestCase
             ->withHeader('X-Business-Unit-Id', (string) $otherUnitId)
             ->get("/api/v1/sales-invoices/{$invoice->id}/pdf")
             ->assertNotFound();
+
+        $order = DB::table('sales_orders')->where('business_unit_id', $invoice->business_unit_id)->firstOrFail();
+        $this->get("/api/v1/sales-orders/{$order->id}/pdf")->assertNotFound();
+        $this->withHeader('X-Business-Unit-Id', (string) $order->business_unit_id)
+            ->get("/api/v1/sales-orders/{$order->id}/pdf")->assertOk();
     }
 }
