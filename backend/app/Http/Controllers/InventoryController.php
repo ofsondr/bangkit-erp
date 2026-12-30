@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\InventoryGuard;
 use App\Services\ItemClassification;
+use App\Services\PeriodClosing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -267,6 +268,7 @@ class InventoryController extends Controller
                 return response()->json($this->findAdjustment((int) $unit->id, (int) $existing->id), 200);
             }
 
+            PeriodClosing::assertOpen((int) $unit->id, $date);
             InventoryGuard::ensurePhysicalItem((int) $data['item_id']);
 
             $beforeBalance = InventoryGuard::onHand((int) $unit->id, $data['site'], $data['warehouse'], (int) $data['item_id'], $uom);
@@ -398,6 +400,7 @@ class InventoryController extends Controller
                 return response()->json($this->findAdjustment((int) $unit->id, (int) $record->id));
             }
 
+            PeriodClosing::assertOpen((int) $unit->id, $record->date);
             InventoryGuard::ensurePhysicalItem((int) $record->item_id);
 
             $signedQty = self::decimalString($record->qty);
@@ -1124,6 +1127,10 @@ class InventoryController extends Controller
                 'qty'
             );
             $transferDate = today()->toDateString();
+            PeriodClosing::assertOpen((int) $unit, $transferDate);
+            if ((int) $data['destination_unit_id'] !== (int) $unit) {
+                PeriodClosing::assertOpen((int) $data['destination_unit_id'], $transferDate);
+            }
             $id = DB::table('stock_transfers')->insertGetId([...$data, 'business_unit_id' => $unit, 'date' => $transferDate, 'created_by' => $request->user()->id]);
 
             DB::table('audit_logs')->insert([
@@ -1139,6 +1146,92 @@ class InventoryController extends Controller
 
             return response()->json(['id' => $id], 201);
         }, 3);
+    }
+
+    public function closePeriod(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->hasFullAccess(), 403, 'Hanya Owner atau Superadmin yang dapat menutup periode pembukuan.');
+        $data = $request->validate([
+            'period' => ['required', 'date_format:Y-m'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+        $period = $data['period'];
+        $unit = (int) $request->attributes->get('businessUnit')->id;
+        abort_if($period >= CarbonImmutable::today(config('app.timezone'))->format('Y-m'), 422, 'Hanya periode bulan yang sudah berakhir yang dapat ditutup.');
+
+        return DB::transaction(function () use ($request, $unit, $period, $data) {
+            DB::table('business_units')->where('id', $unit)->lockForUpdate()->firstOrFail();
+            $key = ['business_unit_id' => $unit, 'period' => $period];
+            $existing = DB::table('closed_periods')->where($key)->first();
+            if ($existing) {
+                return response()->json($existing);
+            }
+
+            $now = now();
+            $closed = [
+                ...$key,
+                'closed_by' => $request->user()->id,
+                'closed_at' => $now,
+                'notes' => isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null,
+            ];
+            DB::table('closed_periods')->insert($closed);
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $request->user()->id,
+                'business_unit_id' => $unit,
+                'auditable_type' => 'ClosedPeriod',
+                'auditable_id' => (int) str_replace('-', '', $period),
+                'action' => 'PERIOD_CLOSED',
+                'old_values' => null,
+                'new_values' => json_encode(['period' => $period, 'notes' => $closed['notes']], JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+            ]);
+
+            return response()->json($closed, 201);
+        }, 3);
+    }
+
+    public function auditLogs(Request $request): JsonResponse
+    {
+        $unitId = (int) $request->attributes->get('businessUnit')->id;
+        $filters = $request->validate([
+            'auditable_type' => ['nullable', 'string', 'max:60'],
+            'action' => ['nullable', 'string', 'max:60'],
+            'auditable_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $query = DB::table('audit_logs')
+            ->leftJoin('users', 'users.id', '=', 'audit_logs.user_id')
+            ->where('audit_logs.business_unit_id', $unitId)
+            ->when($filters['auditable_type'] ?? null, fn ($q, $v) => $q->where('audit_logs.auditable_type', $v))
+            ->when($filters['action'] ?? null, fn ($q, $v) => $q->where('audit_logs.action', $v))
+            ->when($filters['auditable_id'] ?? null, fn ($q, $v) => $q->where('audit_logs.auditable_id', (int) $v))
+            ->select(
+                'audit_logs.id',
+                'audit_logs.business_unit_id',
+                'audit_logs.user_id',
+                'users.name as actor_name',
+                'users.role as actor_role',
+                'audit_logs.auditable_type',
+                'audit_logs.auditable_id',
+                'audit_logs.action',
+                'audit_logs.old_values',
+                'audit_logs.new_values',
+                'audit_logs.created_at'
+            )
+            ->orderByDesc('audit_logs.id');
+
+        $paginator = $query->paginate(50)->withQueryString();
+        $paginator->setCollection(
+            $paginator->getCollection()->map(function (object $row): object {
+                $row->old_values = $row->old_values ? json_decode($row->old_values, true) : null;
+                $row->new_values = $row->new_values ? json_decode($row->new_values, true) : null;
+
+                return $row;
+            })
+        );
+
+        return response()->json($paginator->toArray());
     }
 
     public function closing(Request $request)
@@ -1173,6 +1266,19 @@ class InventoryController extends Controller
                 return $row;
             });
 
+        $closure = DB::table('closed_periods')
+            ->leftJoin('users', 'users.id', '=', 'closed_periods.closed_by')
+            ->where('closed_periods.business_unit_id', $request->attributes->get('businessUnit')->id)
+            ->where('closed_periods.period', $data['period'])
+            ->first([
+                'closed_periods.business_unit_id',
+                'closed_periods.period',
+                'closed_periods.closed_by',
+                'users.name as closed_by_name',
+                'closed_periods.closed_at',
+                'closed_periods.notes',
+            ]);
+
         return [
             'vat' => [
                 'output' => $output,
@@ -1182,6 +1288,7 @@ class InventoryController extends Controller
                 'unclassified_invoices' => $sales->whereNull('tax_amount')->count() + $purchases->whereNull('tax_amount')->count(),
             ],
             'period' => $data['period'],
+            'closure' => $closure,
             'totals' => $totals,
             'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString(),
         ];

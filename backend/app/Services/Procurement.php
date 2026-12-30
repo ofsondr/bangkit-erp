@@ -63,6 +63,7 @@ class Procurement
     public function createOrder(object $unit, User $user, array $data): int
     {
         return DB::transaction(function () use ($unit, $user, $data): int {
+            PeriodClosing::assertOpen((int) $unit->id, $data['order_date']);
             $vendor = $this->resolveVendor($unit, (int) $data['vendor_id']);
             $this->assertPaymentTerm((int) $data['payment_term_id']);
 
@@ -111,6 +112,7 @@ class Procurement
     {
         DB::transaction(function () use ($unit, $user, $id, $data, $resubmit): void {
             $order = $this->lockedOrder($unit, $id);
+            PeriodClosing::assertOpen((int) $unit->id, $order->order_date, $data['order_date']);
             if (! in_array($order->status, ['DRAFT', 'REJECTED'], true)) {
                 $this->invalid('purchase_order', 'Only draft or rejected purchase orders can be revised.');
             }
@@ -168,6 +170,7 @@ class Procurement
         DB::transaction(function () use ($unit, $user, $id, $action, $reason): void {
             $order = $this->lockedOrder($unit, $id);
             if ($action === 'approve' && $order->status === 'PENDING_APPROVAL') {
+                PeriodClosing::assertOpen((int) $unit->id, $order->order_date);
                 $this->approve($unit, $user, $order);
 
                 return;
@@ -205,6 +208,7 @@ class Procurement
     public function receive(object $unit, User $user, int $orderId, array $data): int
     {
         return DB::transaction(function () use ($unit, $user, $orderId, $data): int {
+            PeriodClosing::assertOpen((int) $unit->id, $data['received_date']);
             $order = $this->lockedOrder($unit, $orderId);
             if (! in_array($order->status, ['APPROVED', 'PARTIAL_RECEIVED'], true)) {
                 $this->invalid('purchase_order', 'Goods cannot be received for this purchase order yet.');
@@ -263,6 +267,7 @@ class Procurement
     public function invoice(object $unit, int $orderId, array $data, bool $enforceReceiptMatch = false, ?User $actor = null): int
     {
         return DB::transaction(function () use ($unit, $orderId, $data, $enforceReceiptMatch, $actor): int {
+            PeriodClosing::assertOpen((int) $unit->id, $data['invoice_date'], $data['tax_invoice_date'] ?? null);
             $order = $this->lockedOrder($unit, $orderId);
             if (! in_array($order->status, ['APPROVED', 'PARTIAL_RECEIVED', 'RECEIVED'], true)) {
                 $this->invalid('purchase_order', 'Purchase Order harus disetujui terlebih dahulu sebelum mencatat invoice.');
@@ -438,6 +443,7 @@ class Procurement
     public function pay(object $unit, User $user, int $invoiceId, array $data): int
     {
         return DB::transaction(function () use ($unit, $user, $invoiceId, $data): int {
+            PeriodClosing::assertOpen((int) $unit->id, $data['payment_date']);
             $query = DB::table('vendor_invoices')->where('business_unit_id', $unit->id);
             $invoice = (clone $query)->lockForUpdate()->find($invoiceId);
             abort_unless($invoice, 404);

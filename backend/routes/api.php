@@ -11,6 +11,7 @@ use App\Http\Controllers\SalesController;
 use App\Http\Controllers\SessionController;
 use App\Http\Middleware\ActiveUser;
 use App\Http\Middleware\BusinessUnitContext;
+use App\Http\Middleware\IdempotencyKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +36,7 @@ Route::middleware('web')->group(function (): void {
     Route::get('csrf', [SessionController::class, 'csrf']);
     Route::post('session', [SessionController::class, 'store'])->middleware('throttle:10,1');
 
-    Route::middleware(['auth', ActiveUser::class])->group(function (): void {
+    Route::middleware(['auth', ActiveUser::class, IdempotencyKey::class])->group(function (): void {
         Route::get('session', [SessionController::class, 'show']);
         Route::delete('session', [SessionController::class, 'destroy']);
 
@@ -94,6 +95,8 @@ Route::middleware('web')->group(function (): void {
             Route::post('inventory/reservations/{reservation}/release', 'releaseReservation')->whereNumber('reservation');
             Route::post('inventory/reservations/{reservation}/fulfill', 'fulfillReservation')->whereNumber('reservation');
             Route::get('closing/report', 'closing');
+            Route::post('closing/periods', 'closePeriod');
+            Route::get('audit-logs', 'auditLogs');
         });
 
         Route::middleware(BusinessUnitContext::class)->prefix('customer-purchase-orders')->controller(CustomerPurchaseOrderController::class)->group(function (): void {

@@ -67,6 +67,7 @@ import {
   type ClosingEntryRow,
   paginatedItems,
   paginatedMeta,
+  useClosePeriod,
   useClosingReport,
 } from "@/features/inventory/queries"
 
@@ -181,9 +182,11 @@ function formatPeriodLabel(period: string): string {
 export function ClosingPage({
   unit,
   unitInfo,
+  canClose = false,
 }: {
   unit: number
   unitInfo?: BusinessUnit
+  canClose?: boolean
 }) {
   const currentPeriod = today().slice(0, 7)
   const [period, setPeriod] = useState(currentPeriod)
@@ -192,6 +195,7 @@ export function ClosingPage({
   const [search, setSearch] = useState("")
   const [showVatGuide, setShowVatGuide] = useState(false)
 
+  const closePeriod = useClosePeriod(unit)
   const report = useClosingReport(unit, period, page)
 
   const [selectedYear, selectedMonth] = period.split("-")
@@ -442,6 +446,32 @@ export function ClosingPage({
               </TooltipTrigger>
               <TooltipContent>Bulan berikutnya</TooltipContent>
             </Tooltip>
+
+            {report.data?.closure && (
+              <Badge variant="warning">Periode ditutup</Badge>
+            )}
+
+            {canClose &&
+              report.data &&
+              !report.data.closure &&
+              period < currentPeriod && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={closePeriod.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Tutup periode ${formatPeriodLabel(period)} untuk ${unitInfo?.name ?? "PT aktif"}? Posting stok, pembelian, penjualan, dan PPN pada periode ini akan dikunci.`
+                      )
+                    ) {
+                      closePeriod.mutate(period)
+                    }
+                  }}
+                >
+                  Tutup periode
+                </Button>
+              )}
 
             {period !== currentPeriod && (
               <Button

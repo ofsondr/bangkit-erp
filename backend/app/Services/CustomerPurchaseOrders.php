@@ -86,6 +86,7 @@ class CustomerPurchaseOrders
             };
             if ($action === 'convert') {
                 $date = today()->toDateString();
+                PeriodClosing::assertOpen((int) $unit->id, $date);
                 $orderId = DB::table('sales_orders')->insertGetId([
                     'customer_purchase_order_id' => $id, 'business_unit_id' => $unit->id, 'customer_id' => $po->customer_id,
                     'created_by' => $actor, 'number' => app(DocumentNumbering::class)->next($unit, 'SO', $date), 'date' => $date,
@@ -98,6 +99,16 @@ class CustomerPurchaseOrders
             if ($po->status !== $status) {
                 $query->update(['status' => $status, 'updated_at' => now()]);
                 $this->event($id, $actor, $status, $reason);
+                DB::table('audit_logs')->insert([
+                    'user_id' => $actor,
+                    'business_unit_id' => $unit->id,
+                    'auditable_type' => 'CustomerPurchaseOrder',
+                    'auditable_id' => $id,
+                    'action' => $status,
+                    'old_values' => json_encode(['status' => $po->status], JSON_THROW_ON_ERROR),
+                    'new_values' => json_encode(['status' => $status, 'reason' => $reason], JSON_THROW_ON_ERROR),
+                    'created_at' => now(),
+                ]);
             }
 
             return $action === 'convert' ? $orders->firstOrFail() : $query->firstOrFail();

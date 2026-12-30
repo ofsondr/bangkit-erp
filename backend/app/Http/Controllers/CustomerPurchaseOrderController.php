@@ -33,7 +33,15 @@ class CustomerPurchaseOrderController extends Controller
 
     public function show(Request $request, int $id)
     {
-        return new ProcurementResource($this->documents($request)->where('id', $id)->firstOrFail());
+        $po = $this->documents($request)->where('id', $id)->firstOrFail();
+        $po->events = DB::table('customer_po_events as e')
+            ->leftJoin('users as u', 'u.id', '=', 'e.user_id')
+            ->where('e.customer_purchase_order_id', $id)
+            ->orderBy('e.id')
+            ->get(['e.id', 'e.status', 'e.reason', 'e.user_id', 'u.name as actor_name', 'e.created_at'])
+            ->all();
+
+        return new ProcurementResource($po);
     }
 
     public function store(SalesRequest $request, CustomerPurchaseOrders $service)

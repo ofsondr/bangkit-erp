@@ -25,6 +25,7 @@ class Sales
             }
 
             $date = $data['date'];
+            PeriodClosing::assertOpen((int) $unit->id, $date, $data['tax_invoice_date'] ?? null);
             $now = now();
             $header = [
                 'business_unit_id' => $unit->id,

@@ -314,6 +314,7 @@ export function Workspace({
         ) : page === "closing" ? (
           <ClosingPage
             key={`closing-${unit}`}
+            canClose={["OWNER", "SUPERADMIN", "ADMIN"].includes(user.role)}
             unit={unit}
             unitInfo={activeUnitInfo}
           />

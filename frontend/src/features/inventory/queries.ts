@@ -188,6 +188,14 @@ export type ClosingVatSummary = {
 
 export type ClosingReportResponse = {
   period: string
+  closure?: {
+    business_unit_id: number
+    period: string
+    closed_by: number
+    closed_by_name?: string | null
+    closed_at: string
+    notes?: string | null
+  } | null
   vat?: ClosingVatSummary
   totals: ClosingTotal[]
   entries: Paginated<ClosingEntry>
@@ -522,6 +530,21 @@ export function useCreateStockAdjustment(unit: number) {
           queryKey: ["dashboard-owner"],
         }),
       ])
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error))
+    },
+  })
+}
+
+export function useClosePeriod(unit: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (period: string) =>
+      postData("/closing/periods", { period }, unit),
+    onSuccess: async () => {
+      toast.success("Periode pembukuan berhasil ditutup dan dikunci")
+      await client.invalidateQueries({ queryKey: ["unit", unit, "closing"] })
     },
     onError: (error) => {
       toast.error(errorMessage(error))
