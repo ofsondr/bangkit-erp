@@ -56,6 +56,30 @@ class DocumentPdfTest extends TestCase
         });
     }
 
+    public function test_real_invoice_with_one_hundred_lines_spans_multiple_pages(): void
+    {
+        if (! getenv('RUN_REAL_PDF_TEST')) {
+            $this->markTestSkipped('Enable RUN_REAL_PDF_TEST with the Chromium PDF runtime installed.');
+        }
+        $this->seed(RichDemoSeeder::class);
+        $invoice = DB::table('sales_invoices')->firstOrFail();
+        $parts = [];
+        for ($row = 1; $row <= 100; $row++) {
+            $parts[] = ['item_id' => 900000 + $row, 'tax_code' => 'EXEMPT', 'tax_amount' => '0.00', 'dpp' => '100.00'];
+        }
+        DB::table('sales_invoices')->where('id', $invoice->id)->update([
+            'tax_lines' => json_encode($parts, JSON_THROW_ON_ERROR), 'total_amount' => '10000.00', 'paid_amount' => '0.00',
+        ]);
+        $unit = DB::table('business_units')->find($invoice->business_unit_id);
+        $bytes = base64_decode(app(DocumentPdf::class)->render($unit, 'sales-invoices', $invoice->id)->base64(), true);
+        $this->assertStringStartsWith('%PDF-', $bytes);
+        $this->assertGreaterThan(1, preg_match_all('~/Type\s*/Page\b~', $bytes));
+        $this->assertStringContainsString('%%EOF', $bytes);
+        if ($output = getenv('REAL_PDF_TEST_OUTPUT')) {
+            file_put_contents($output, $bytes);
+        }
+    }
+
     public function test_sales_invoice_pdf_rejects_mismatched_business_unit(): void
     {
         $this->seed(RichDemoSeeder::class);
