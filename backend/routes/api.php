@@ -105,11 +105,11 @@ Route::middleware('web')->group(function (): void {
 
         Route::get('{kind}/{id}/pdf', DocumentPdfController::class)
             ->middleware(BusinessUnitContext::class)
-            ->whereIn('kind', ['purchase-orders', 'sales-orders', 'invoices', 'sales-invoices'])
+            ->whereIn('kind', ['purchase-orders', 'sales-orders', 'invoices', 'sales-invoices', 'sales-credit-notes'])
             ->whereNumber('id')->name('document-pdf');
 
         Route::middleware(BusinessUnitContext::class)->controller(SalesController::class)->group(function (): void {
-            foreach (['customers', 'sales_orders', 'shipments', 'sales_returns', 'sales_invoices', 'payment_receipts'] as $table) {
+            foreach (['customers', 'sales_orders', 'shipments', 'sales_returns', 'sales_invoices', 'sales_credit_notes', 'payment_receipts'] as $table) {
                 Route::get(str_replace('_', '-', $table), 'index')->name($table);
             }
             Route::get('sales-orders/{id}', 'order')->whereNumber('id');

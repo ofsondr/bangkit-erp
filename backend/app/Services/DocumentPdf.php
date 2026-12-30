@@ -19,6 +19,7 @@ class DocumentPdf
             'sales-orders' => ['sales_orders', 'Sales Order', 'sales-order'],
             'invoices' => ['vendor_invoices', 'Ringkasan Invoice Vendor', 'invoice'],
             'sales-invoices' => ['sales_invoices', 'Invoice Penjualan', 'invoice'],
+            'sales-credit-notes' => ['sales_credit_notes', 'Credit Note Penjualan', 'invoice'],
         };
         $doc = DB::table($table)->where('business_unit_id', $unit->id)->find($id);
         abort_unless($doc, 404);
@@ -43,6 +44,14 @@ class DocumentPdf
                 ->where('s.business_unit_id', $unit->id)->where('o.business_unit_id', $unit->id)
                 ->where('s.id', $doc->shipment_id)->select('o.*')->first();
             $reference = $order?->number;
+        } elseif ($kind === 'sales-credit-notes') {
+            $inv = DB::table('sales_invoices')->where('business_unit_id', $unit->id)->find($doc->sales_invoice_id);
+            $reference = $inv?->number;
+            if ($inv) {
+                $order = DB::table('shipments as s')->join('sales_orders as o', 'o.id', '=', 's.sales_order_id')
+                    ->where('s.business_unit_id', $unit->id)->where('o.business_unit_id', $unit->id)
+                    ->where('s.id', $inv->shipment_id)->select('o.*')->first();
+            }
         } elseif ($kind === 'invoices') {
             $reference = DB::table('purchase_orders')->where('business_unit_id', $unit->id)
                 ->where('id', $doc->purchase_order_id)->value('po_number');
@@ -72,12 +81,29 @@ class DocumentPdf
         };
         $logoDataUri = $vendorInvoice ? null : $this->resolveLogoDataUri($unit);
         if ($view === 'invoice') {
-            $details = $vendorInvoice
-                ? ['Vendor' => $party, 'PO' => $reference]
-                : ['Pelanggan' => $party, 'SO' => $reference];
-            $details += ['Tanggal' => $formatDate($date), 'Jatuh tempo' => $formatDate($doc->due_date)];
-            $totals = ['Total invoice' => $doc->total_amount, 'Dibayar' => $doc->paid_amount, 'Sisa' => bcsub($doc->total_amount, $doc->paid_amount, 2)];
-            $notes = $doc->tax_invoice_number ? 'Nomor faktur pajak: '.$doc->tax_invoice_number : null;
+            if ($kind === 'sales-credit-notes') {
+                $details = ['Pelanggan' => $party, 'Invoice AR' => $reference, 'Tanggal' => $formatDate($date)];
+                $totals = [
+                    'Subtotal Retur' => $doc->subtotal,
+                    'PPN' => $doc->tax_amount ?? '0.00',
+                    'Total Credit Note' => $doc->total_amount,
+                ];
+                $notes = $doc->reason ? 'Alasan retur: '.$doc->reason : null;
+            } else {
+                $details = $vendorInvoice
+                    ? ['Vendor' => $party, 'PO' => $reference]
+                    : ['Pelanggan' => $party, 'SO' => $reference];
+                $details += ['Tanggal' => $formatDate($date), 'Jatuh tempo' => $formatDate($doc->due_date)];
+                $creditNoteAmt = $vendorInvoice ? '0.00' : (string) ($doc->credit_note_amount ?? '0.00');
+                $netTotal = bcsub((string) $doc->total_amount, $creditNoteAmt, 2);
+                $totals = ['Total invoice' => $doc->total_amount];
+                if (! $vendorInvoice && bccomp($creditNoteAmt, '0.00', 2) > 0) {
+                    $totals['Credit Note'] = bcsub('0.00', $creditNoteAmt, 2);
+                }
+                $totals['Dibayar'] = $doc->paid_amount;
+                $totals['Sisa'] = bcsub($netTotal, (string) $doc->paid_amount, 2);
+                $notes = $doc->tax_invoice_number ? 'Nomor faktur pajak: '.$doc->tax_invoice_number : null;
+            }
         } else {
             $details = ['Tanggal' => $formatDate($date), ($purchase ? 'Vendor' : 'Pelanggan') => $party,
                 'Status' => $purchase ? $doc->status : $this->salesStatus($unit->id, $id)];
@@ -129,19 +155,36 @@ class DocumentPdf
 
     private function salesStatus(int $unitId, int $orderId): string
     {
-        $shipment = DB::table('shipments')->where('business_unit_id', $unitId)->where('sales_order_id', $orderId)->value('id');
-        if (! $shipment) {
+        $shipments = DB::table('shipments')->where('business_unit_id', $unitId)->where('sales_order_id', $orderId)->pluck('id');
+        if ($shipments->isEmpty()) {
             return 'OPEN';
         }
-        if (DB::table('sales_returns')->where('business_unit_id', $unitId)->where('shipment_id', $shipment)->exists()) {
-            return 'RETURNED';
+        $invoices = DB::table('sales_invoices')->where('business_unit_id', $unitId)->whereIn('shipment_id', $shipments)->get();
+        if ($invoices->isEmpty()) {
+            $shippedQty = (string) DB::table('shipment_items')->whereIn('shipment_id', $shipments)->sum('qty');
+            $returnedQty = (string) DB::table('sales_return_items as ri')
+                ->join('sales_returns as r', 'r.id', '=', 'ri.sales_return_id')
+                ->whereIn('r.shipment_id', $shipments)
+                ->sum('qty');
+            if (bccomp($shippedQty, '0', 2) > 0 && bccomp($returnedQty, $shippedQty, 2) >= 0) {
+                return 'RETURNED';
+            }
+
+            return 'DELIVERED';
         }
-        $invoice = DB::table('sales_invoices')->where('business_unit_id', $unitId)->where('shipment_id', $shipment)->first();
+
+        $totalNet = '0.00';
+        $totalPaid = '0.00';
+        foreach ($invoices as $inv) {
+            $net = bcsub((string) $inv->total_amount, (string) ($inv->credit_note_amount ?? '0'), 2);
+            $totalNet = bcadd($totalNet, $net, 2);
+            $totalPaid = bcadd($totalPaid, (string) $inv->paid_amount, 2);
+        }
 
         return match (true) {
-            ! $invoice => 'DELIVERED',
-            bccomp($invoice->paid_amount, '0', 2) <= 0 => 'INVOICED',
-            bccomp($invoice->paid_amount, $invoice->total_amount, 2) >= 0 => 'PAID',
+            bccomp($totalNet, '0.00', 2) <= 0 => 'RETURNED',
+            bccomp($totalPaid, '0.00', 2) <= 0 => 'INVOICED',
+            bccomp($totalPaid, $totalNet, 2) >= 0 => 'PAID',
             default => 'PARTIAL',
         };
     }

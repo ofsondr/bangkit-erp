@@ -75,9 +75,84 @@ class SalesController extends Controller
             ])
             ->first();
         abort_unless($doc, 404);
-        $doc->items = ProcurementResource::collection(
-            DB::table('sales_order_items')->where('business_unit_id', $unit)->where('sales_order_id', $id)->orderBy('id')->get()
-        );
+
+        $shippedByLine = DB::table('shipment_items')
+            ->where('business_unit_id', $unit)
+            ->whereIn('sales_order_item_id', DB::table('sales_order_items')->where('sales_order_id', $id)->select('id'))
+            ->selectRaw('sales_order_item_id, COALESCE(SUM(qty), 0) AS qty')
+            ->groupBy('sales_order_item_id')
+            ->pluck('qty', 'sales_order_item_id');
+
+        $returnedByLine = DB::table('sales_return_items')
+            ->where('business_unit_id', $unit)
+            ->whereIn('sales_order_item_id', DB::table('sales_order_items')->where('sales_order_id', $id)->select('id'))
+            ->selectRaw('sales_order_item_id, COALESCE(SUM(qty), 0) AS qty')
+            ->groupBy('sales_order_item_id')
+            ->pluck('qty', 'sales_order_item_id');
+
+        $items = DB::table('sales_order_items')
+            ->where('business_unit_id', $unit)
+            ->where('sales_order_id', $id)
+            ->orderBy('id')
+            ->get()
+            ->map(function (object $line) use ($shippedByLine, $returnedByLine): object {
+                $ordered = bcadd((string) $line->qty, '0', 2);
+                $shipped = bcadd((string) ($shippedByLine[$line->id] ?? '0'), '0', 2);
+                $returned = bcadd((string) ($returnedByLine[$line->id] ?? '0'), '0', 2);
+                $remaining = bcsub($ordered, $shipped, 2);
+                $line->qty_shipped = $shipped;
+                $line->qty_returned = $returned;
+                $line->qty_remaining = bccomp($remaining, '0.00', 2) > 0 ? $remaining : '0.00';
+
+                return $line;
+            });
+
+        $doc->items = ProcurementResource::collection($items);
+
+        $shipments = DB::table('shipments')
+            ->where('business_unit_id', $unit)
+            ->where('sales_order_id', $id)
+            ->orderBy('id')
+            ->get();
+        $shipmentIds = $shipments->pluck('id');
+        $shipItemsGrouped = DB::table('shipment_items')
+            ->whereIn('shipment_id', $shipmentIds)
+            ->orderBy('id')
+            ->get()
+            ->groupBy('shipment_id');
+        foreach ($shipments as $s) {
+            $s->items = ($shipItemsGrouped->get($s->id) ?? collect())->values()->all();
+        }
+        $doc->shipments = ProcurementResource::collection($shipments);
+
+        $returns = DB::table('sales_returns')
+            ->where('business_unit_id', $unit)
+            ->whereIn('shipment_id', $shipmentIds)
+            ->orderBy('id')
+            ->get();
+        $returnItemsGrouped = DB::table('sales_return_items')
+            ->whereIn('sales_return_id', $returns->pluck('id'))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('sales_return_id');
+        foreach ($returns as $r) {
+            $r->items = ($returnItemsGrouped->get($r->id) ?? collect())->values()->all();
+        }
+        $doc->sales_returns = ProcurementResource::collection($returns);
+
+        $invoices = DB::table('sales_invoices')
+            ->where('business_unit_id', $unit)
+            ->whereIn('shipment_id', $shipmentIds)
+            ->orderBy('id')
+            ->get();
+        $doc->sales_invoices = ProcurementResource::collection($invoices);
+
+        $creditNotes = DB::table('sales_credit_notes')
+            ->where('business_unit_id', $unit)
+            ->whereIn('sales_invoice_id', $invoices->pluck('id'))
+            ->orderBy('id')
+            ->get();
+        $doc->sales_credit_notes = ProcurementResource::collection($creditNotes);
 
         return new ProcurementResource($doc);
     }
@@ -85,16 +160,23 @@ class SalesController extends Controller
     public function aging(Request $request)
     {
         $today = today();
-        $invoices = DB::table('sales_invoices')->where('business_unit_id', $request->attributes->get('businessUnit')->id)
-            ->whereColumn('paid_amount', '<', 'total_amount')->orderBy('due_date')->get();
+        $invoices = DB::table('sales_invoices')
+            ->where('business_unit_id', $request->attributes->get('businessUnit')->id)
+            ->whereRaw('(total_amount - COALESCE(credit_note_amount, 0) - paid_amount) > 0')
+            ->orderBy('due_date')
+            ->get();
         $buckets = array_fill_keys(['current', 'days_1_30', 'days_31_60', 'over_60'], '0.00');
         foreach ($invoices as $invoice) {
             $days = (int) $today->diffInDays($invoice->due_date, false);
             $bucket = match (true) {
                 $days >= 0 => 'current',$days >= -30 => 'days_1_30',$days >= -60 => 'days_31_60',default => 'over_60'
             };
-            $balance = BigDecimal::of((string) $invoice->total_amount)->minus((string) $invoice->paid_amount);
-            $buckets[$bucket] = (string) $balance->plus($buckets[$bucket])->toScale(2);
+            $balance = BigDecimal::of((string) $invoice->total_amount)
+                ->minus((string) ($invoice->credit_note_amount ?? '0'))
+                ->minus((string) $invoice->paid_amount);
+            if ($balance->isPositive()) {
+                $buckets[$bucket] = (string) $balance->plus($buckets[$bucket])->toScale(2);
+            }
         }
 
         return response()->json(['as_of' => $today->toDateString(), 'data' => $buckets]);

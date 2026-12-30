@@ -71,15 +71,16 @@ class OwnerDashboardService
         $arOpenCount = 0;
 
         $openSalesInvoices = DB::table('sales_invoices')
-            ->whereColumn('paid_amount', '<', 'total_amount')
-            ->get(['business_unit_id', 'due_date', 'total_amount', 'paid_amount']);
+            ->whereRaw('(total_amount - COALESCE(credit_note_amount, 0) - paid_amount) > 0')
+            ->get(['business_unit_id', 'due_date', 'total_amount', 'credit_note_amount', 'paid_amount']);
 
         foreach ($openSalesInvoices as $inv) {
             $unitId = (int) $inv->business_unit_id;
             if (! isset($unitMap[$unitId])) {
                 continue;
             }
-            $balance = bcsub(self::decimal($inv->total_amount), self::decimal($inv->paid_amount), 2);
+            $netInvoice = bcsub(self::decimal($inv->total_amount), self::decimal($inv->credit_note_amount ?? '0'), 2);
+            $balance = bcsub($netInvoice, self::decimal($inv->paid_amount), 2);
             if (bccomp($balance, '0.00', 2) <= 0) {
                 continue;
             }
@@ -399,6 +400,7 @@ class OwnerDashboardService
             }
             match ($kind) {
                 'AR_INVOICE' => $monthlyBuckets[$ym]['sales_gross'] = bcadd($monthlyBuckets[$ym]['sales_gross'], $amt, 2),
+                'AR_CREDIT_NOTE' => $monthlyBuckets[$ym]['sales_gross'] = bcsub($monthlyBuckets[$ym]['sales_gross'], $amt, 2),
                 'AP_INVOICE' => $monthlyBuckets[$ym]['purchases_gross'] = bcadd($monthlyBuckets[$ym]['purchases_gross'], $amt, 2),
                 'AR_RECEIPT' => $monthlyBuckets[$ym]['cash_in'] = bcadd($monthlyBuckets[$ym]['cash_in'], $amt, 2),
                 'AP_PAYMENT' => $monthlyBuckets[$ym]['cash_out'] = bcadd($monthlyBuckets[$ym]['cash_out'], $amt, 2),
@@ -410,6 +412,10 @@ class OwnerDashboardService
                     'AR_INVOICE' => [
                         $closingSalesGross = bcadd($closingSalesGross, $amt, 2),
                         $unitMap[$unitId]['closing_sales_gross'] = bcadd($unitMap[$unitId]['closing_sales_gross'], $amt, 2),
+                    ],
+                    'AR_CREDIT_NOTE' => [
+                        $closingSalesGross = bcsub($closingSalesGross, $amt, 2),
+                        $unitMap[$unitId]['closing_sales_gross'] = bcsub($unitMap[$unitId]['closing_sales_gross'], $amt, 2),
                     ],
                     'AP_INVOICE' => [
                         $closingPurchasesGross = bcadd($closingPurchasesGross, $amt, 2),
@@ -461,6 +467,28 @@ class OwnerDashboardService
             }
         }
 
+        $creditNoteVatRows = DB::table('sales_credit_notes')
+            ->whereBetween('date', [$trendWindowStartStr, $periodEndStr])
+            ->whereNotNull('tax_amount')
+            ->get(['business_unit_id', 'date', 'tax_amount']);
+
+        foreach ($creditNoteVatRows as $row) {
+            $unitId = (int) $row->business_unit_id;
+            if (! isset($unitMap[$unitId])) {
+                continue;
+            }
+            $ym = substr((string) $row->date, 0, 7);
+            if (! isset($monthlyBuckets[$ym])) {
+                $monthlyBuckets[$ym] = self::emptyMonthBucket($ym);
+            }
+            $tax = self::decimal($row->tax_amount);
+            $monthlyBuckets[$ym]['vat_output'] = bcsub($monthlyBuckets[$ym]['vat_output'], $tax, 2);
+            if ($ym === $period) {
+                $vatOutputTotal = bcsub($vatOutputTotal, $tax, 2);
+                $unitMap[$unitId]['vat_output'] = bcsub($unitMap[$unitId]['vat_output'], $tax, 2);
+            }
+        }
+
         $purchaseVatRows = DB::table('vendor_invoices')
             ->whereBetween(DB::raw('COALESCE(tax_invoice_date, invoice_date)'), [$trendWindowStartStr, $periodEndStr])
             ->get(['business_unit_id', 'invoice_date', 'tax_invoice_date', 'tax_amount', 'input_tax_creditable']);
@@ -491,6 +519,28 @@ class OwnerDashboardService
             } elseif ($ym === $period) {
                 $vatUnclassifiedTotal++;
                 $unitMap[$unitId]['vat_unclassified_invoices']++;
+            }
+        }
+
+        $creditNoteVatRows = DB::table('sales_credit_notes')
+            ->whereBetween('date', [$trendWindowStartStr, $periodEndStr])
+            ->whereNotNull('tax_amount')
+            ->get(['business_unit_id', 'date', 'tax_amount']);
+
+        foreach ($creditNoteVatRows as $row) {
+            $unitId = (int) $row->business_unit_id;
+            if (! isset($unitMap[$unitId])) {
+                continue;
+            }
+            $ym = substr((string) $row->date, 0, 7);
+            if (! isset($monthlyBuckets[$ym])) {
+                $monthlyBuckets[$ym] = self::emptyMonthBucket($ym);
+            }
+            $tax = self::decimal($row->tax_amount);
+            $monthlyBuckets[$ym]['vat_output'] = bcsub($monthlyBuckets[$ym]['vat_output'], $tax, 2);
+            if ($ym === $period) {
+                $vatOutputTotal = bcsub($vatOutputTotal, $tax, 2);
+                $unitMap[$unitId]['vat_output'] = bcsub($unitMap[$unitId]['vat_output'], $tax, 2);
             }
         }
 

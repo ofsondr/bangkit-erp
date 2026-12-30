@@ -108,7 +108,8 @@ class CustomerPurchaseOrders
     {
         $overdue = DB::table('sales_invoices as i')->join('shipments as s', 's.id', '=', 'i.shipment_id')
             ->join('sales_orders as o', 'o.id', '=', 's.sales_order_id')->where('i.business_unit_id', $po->business_unit_id)
-            ->where('o.customer_id', $po->customer_id)->where('i.due_date', '<', today()->toDateString())->whereColumn('i.paid_amount', '<', 'i.total_amount')->exists();
+            ->where('o.customer_id', $po->customer_id)->where('i.due_date', '<', today()->toDateString())
+            ->whereRaw('(i.total_amount - COALESCE(i.credit_note_amount, 0) - i.paid_amount) > 0')->exists();
         abort_if($overdue, 422, 'Pelanggan memiliki tagihan jatuh tempo.');
         $requested = [];
         foreach ($items as $line) {

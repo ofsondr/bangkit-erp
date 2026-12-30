@@ -152,6 +152,7 @@ export type StockTransferResponse = {
 
 export type ClosingEntryKind =
   | "AR_INVOICE"
+  | "AR_CREDIT_NOTE"
   | "AR_RECEIPT"
   | "AP_INVOICE"
   | "AP_PAYMENT"

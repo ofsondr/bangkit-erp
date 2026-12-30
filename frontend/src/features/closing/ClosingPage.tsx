@@ -118,6 +118,16 @@ const CLOSING_KINDS: {
     badgeVariant: "secondary",
   },
   {
+    kind: "AR_CREDIT_NOTE",
+    label: "Credit Note AR",
+    cardLabel: "Credit Note AR (Retur Penjualan)",
+    docLabel: "Credit Note",
+    defaultDebit: "SALES_GROSS",
+    defaultCredit: "AR",
+    tone: "warning",
+    badgeVariant: "warning",
+  },
+  {
     kind: "AR_RECEIPT",
     label: "Penerimaan AR",
     cardLabel: "Penerimaan AR (Kas Masuk)",

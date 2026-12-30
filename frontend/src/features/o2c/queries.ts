@@ -183,6 +183,7 @@ export type SalesInvoice = {
   tax_invoice_date?: string | null
   tax_lines?: SalesInvoiceTaxLine[] | null
   total_amount: string | number
+  credit_note_amount?: string | number | null
   paid_amount: string | number
   created_at: string
   updated_at: string
@@ -249,17 +250,21 @@ export function centsToDecimal(cents: bigint): string {
 }
 
 export function invoiceRemainingCents(invoice: SalesInvoice): bigint {
-  const diff = toCents(invoice.total_amount) - toCents(invoice.paid_amount)
+  const diff =
+    toCents(invoice.total_amount) -
+    toCents(invoice.credit_note_amount) -
+    toCents(invoice.paid_amount)
   return diff > 0n ? diff : 0n
 }
 
 export function invoicePaymentStatus(
   invoice: SalesInvoice
 ): "UNPAID" | "PARTIAL" | "PAID" {
-  const total = toCents(invoice.total_amount)
+  const netTotal =
+    toCents(invoice.total_amount) - toCents(invoice.credit_note_amount)
   const paid = toCents(invoice.paid_amount)
+  if (netTotal <= 0n || paid >= netTotal) return "PAID"
   if (paid <= 0n) return "UNPAID"
-  if (paid >= total) return "PAID"
   return "PARTIAL"
 }
 

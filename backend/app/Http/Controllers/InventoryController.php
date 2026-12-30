@@ -1152,8 +1152,13 @@ class InventoryController extends Controller
             ->where('business_unit_id', $request->attributes->get('businessUnit')->id)
             ->whereBetween(DB::raw("COALESCE(tax_invoice_date, $date)"), [$start->toDateString(), $start->endOfMonth()->toDateString()]);
         $sales = $vat('sales_invoices', 'date');
+        $creditNotes = DB::table('sales_credit_notes')
+            ->where('business_unit_id', $request->attributes->get('businessUnit')->id)
+            ->whereBetween('date', [$start->toDateString(), $start->endOfMonth()->toDateString()]);
         $purchases = $vat('vendor_invoices', 'invoice_date');
-        $output = self::decimalString((clone $sales)->sum('tax_amount'));
+        $outputGross = self::decimalString((clone $sales)->sum('tax_amount'));
+        $outputCreditNote = self::decimalString((clone $creditNotes)->sum('tax_amount'));
+        $output = bcsub($outputGross, $outputCreditNote, 2);
         $input = self::decimalString((clone $purchases)->where('input_tax_creditable', true)->sum('tax_amount'));
         $inputTotal = self::decimalString((clone $purchases)->sum('tax_amount'));
 
