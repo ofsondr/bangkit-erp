@@ -48,8 +48,17 @@ import { VatBadge } from "@/components/layout/VatBadge"
 import { useMasterData } from "@/features/master-data/queries"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { parseIsoDate, rupiah, tanggal, today, unitLabel } from "@/utils/format"
-import { POULTRY_EXEMPT_SKU_NOTE } from "@/utils/vat"
+import {
+  formatCodeLabel,
+  formatPeriod,
+  parseIsoDate,
+  rupiah,
+  statusLabels,
+  tanggal,
+  today,
+  unitLabel,
+} from "@/utils/format"
+import { POULTRY_EXEMPT_SKU_NOTE, vatShortLabel } from "@/utils/vat"
 import {
   CreateDeliveryDialog,
   CreatePaymentReceiptDialog,
@@ -225,7 +234,7 @@ export function SalesOrderDetail({
     details: [
       ["Tanggal", tanggal(order.date)],
       ["Pelanggan", customerName],
-      ["Status", status],
+      ["Status", statusLabels[status] ?? formatCodeLabel(status)],
     ],
     rows: (order.items ?? []).map((line) => [
       itemById.get(line.item_id)?.name ?? "Item #" + line.item_id,
@@ -277,18 +286,18 @@ export function SalesOrderDetail({
                 Sales Order
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="text-lg">
-                  {unitInfo ? unitInfo.name : order.number}
+                <CardTitle className="text-lg tabular-nums">
+                  {order.number}
                 </CardTitle>
                 {unitInfo && <Badge variant="secondary">{unitInfo.code}</Badge>}
+                <StatusBadge status={status} />
               </div>
               <CardDescription className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-foreground">
-                  {order.number}
+                <span className="font-medium text-foreground">
+                  {customerName}
                 </span>
                 <span>·</span>
                 <span>{tanggal(order.date)}</span>
-                <StatusBadge status={status} />
                 {order.purchase_order_id !== null && (
                   <Badge variant="intercompany">
                     Intercompany
@@ -471,7 +480,7 @@ export function SalesOrderDetail({
                         </span>
                         {line.tax_reason && (
                           <span className="text-xs text-muted-foreground">
-                            Override PPN: {line.tax_reason}
+                            Penyesuaian PPN: {line.tax_reason}
                           </span>
                         )}
                       </div>
@@ -687,57 +696,18 @@ export function SalesOrderDetail({
                   <CardHeader>
                     <div className="flex flex-col gap-1">
                       <CardTitle>{invoice.number}</CardTitle>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setInvoiceDocument({
-                            pdfPath: `/sales-invoices/${invoice.id}/pdf`,
-                            title: "Invoice Penjualan",
-                            number: invoice.number,
-                            issuer: unitInfo?.name,
-                            logo: documentLogo,
-                            details: [
-                              ["Pelanggan", customerName],
-                              ["SO", order.number],
-                              ["Tanggal", tanggal(invoice.date)],
-                              ["Jatuh tempo", tanggal(invoice.due_date)],
-                            ],
-                            columns: ["Barang", "Kode pajak", "DPP", "PPN"],
-                            rows: invoice.tax_lines?.length
-                              ? invoice.tax_lines.map((line) => [
-                                  itemById.get(line.item_id)?.name ??
-                                    "Item #" + line.item_id,
-                                  line.tax_code ?? "-",
-                                  rupiah(line.dpp),
-                                  rupiah(line.tax_amount),
-                                ])
-                              : undefined,
-                            notes: invoice.tax_invoice_number
-                              ? "Nomor faktur pajak: " +
-                                invoice.tax_invoice_number
-                              : undefined,
-                            totals: [
-                              ["Total invoice", rupiah(invoice.total_amount)],
-                              ["Dibayar", rupiah(invoice.paid_amount)],
-                              ["Sisa", rupiah(centsToDecimal(remainingCents))],
-                            ],
-                          })
-                          printDialog.current?.showModal()
-                        }}
-                      >
-                        Pratinjau invoice
-                      </Button>
                       <CardDescription className="flex flex-wrap items-center gap-2">
                         <span>Terbit {tanggal(invoice.date)}</span>
-                        <DueDateBadge
-                          bucket={
-                            invoiceStatus === "PAID"
-                              ? 2
-                              : dueBucket(invoice.due_date)
-                          }
-                          label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
-                        />
+                        {invoiceStatus === "PAID" ? (
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            · JT {tanggal(invoice.due_date)}
+                          </span>
+                        ) : (
+                          <DueDateBadge
+                            bucket={dueBucket(invoice.due_date)}
+                            label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
+                          />
+                        )}
                         {invoiceStatus && (
                           <StatusBadge status={invoiceStatus} />
                         )}
@@ -755,14 +725,58 @@ export function SalesOrderDetail({
                         </p>
                       )}
                     </div>
-                    {canReceivePayment && (
-                      <CardAction>
-                        <Button size="sm" onClick={() => setReceiptOpen(true)}>
-                          <Wallet aria-hidden data-icon="inline-start" />
-                          Catat Pembayaran
+                    <CardAction>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setInvoiceDocument({
+                              pdfPath: `/sales-invoices/${invoice.id}/pdf`,
+                              title: "Invoice Penjualan",
+                              number: invoice.number,
+                              issuer: unitInfo?.name,
+                              logo: documentLogo,
+                              details: [
+                                ["Pelanggan", customerName],
+                                ["SO", order.number],
+                                ["Tanggal", tanggal(invoice.date)],
+                                ["Jatuh tempo", tanggal(invoice.due_date)],
+                              ],
+                              columns: ["Barang", "Kode pajak", "DPP", "PPN"],
+                              rows: invoice.tax_lines?.length
+                                ? invoice.tax_lines.map((line) => [
+                                    itemById.get(line.item_id)?.name ??
+                                      "Item #" + line.item_id,
+                                    vatShortLabel(line.tax_code),
+                                    rupiah(line.dpp),
+                                    rupiah(line.tax_amount),
+                                  ])
+                                : undefined,
+                              notes: invoice.tax_invoice_number
+                                ? "Nomor faktur pajak: " +
+                                  invoice.tax_invoice_number
+                                : undefined,
+                              totals: [
+                                ["Total invoice", rupiah(invoice.total_amount)],
+                                ["Dibayar", rupiah(invoice.paid_amount)],
+                                ["Sisa", rupiah(centsToDecimal(remainingCents))],
+                              ],
+                            })
+                            printDialog.current?.showModal()
+                          }}
+                        >
+                          <Printer aria-hidden data-icon="inline-start" />
+                          Pratinjau PDF
                         </Button>
-                      </CardAction>
-                    )}
+                        {canReceivePayment && (
+                          <Button size="sm" onClick={() => setReceiptOpen(true)}>
+                            <Wallet aria-hidden data-icon="inline-start" />
+                            Catat Pembayaran
+                          </Button>
+                        )}
+                      </div>
+                    </CardAction>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
                     {(invoice.dpp !== null && invoice.dpp !== undefined) ||
@@ -786,11 +800,9 @@ export function SalesOrderDetail({
                         <div>
                           <dt className="text-muted-foreground">Masa pajak</dt>
                           <dd className="font-medium text-foreground">
-                            {(
-                              invoice.tax_invoice_date ??
-                              invoice.date ??
-                              ""
-                            ).slice(0, 7) || "-"}
+                            {formatPeriod(
+                              invoice.tax_invoice_date ?? invoice.date
+                            )}
                           </dd>
                         </div>
                       </dl>

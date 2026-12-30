@@ -464,7 +464,7 @@ export function CustomerPurchaseOrdersPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
               <Tooltip>

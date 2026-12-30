@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
-import { ArrowSwapHorizontal, Refresh } from "@/components/icons"
+import { ArrowSwapHorizontal } from "@/components/icons"
 import { z } from "zod"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -22,17 +22,13 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
 import type { BusinessUnit, Role } from "@/lib/session"
 import { formatCodeLabel, unitLabel } from "@/utils/format"
 import {
   canCrossUnitTransfer,
+  formatInventoryLocation,
   formatQty,
   generateUuid,
   parseNumeric,
@@ -219,7 +215,6 @@ export function StockTransferDialog({
     control,
     name: "destination_unit_id",
   })
-  const watchedReference = useWatch({ control, name: "reference" })
 
   const uomOptions = useMemo(() => {
     const set = new Set<string>(STANDARD_UOMS)
@@ -351,10 +346,16 @@ export function StockTransferDialog({
                   placeholder="Pilih saldo positif untuk mengisi asal & item otomatis…"
                   searchable
                     searchPlaceholder="Cari item atau gudang…"
-                  options={positiveBalances.map((b) => ({
-                    value: balanceOptionKey(b),
-                    label: `${itemName(b.item_id)} · ${formatCodeLabel(b.site)} / ${formatCodeLabel(b.warehouse)} (${formatQty(b.balance)} ${unitLabel(b.uom)})`,
-                  }))}
+                  options={positiveBalances.map((b) => {
+                    const loc = formatInventoryLocation(b.site, b.warehouse)
+                    const locText = loc.secondary
+                      ? `${loc.primary} / ${loc.secondary}`
+                      : loc.primary
+                    return {
+                      value: balanceOptionKey(b),
+                      label: `${itemName(b.item_id)} · ${locText} (${formatQty(b.balance)} ${unitLabel(b.uom)})`,
+                    }
+                  })}
                   onChange={applyBalancePreset}
                 />
                 <FieldDescription>
@@ -460,11 +461,15 @@ export function StockTransferDialog({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-muted-foreground">
                     Tersedia di{" "}
-                    {watchedFromSite ? formatCodeLabel(watchedFromSite) : "—"}{" "}
-                    /{" "}
-                    {watchedFromWarehouse
-                      ? formatCodeLabel(watchedFromWarehouse)
-                      : "—"}
+                    {(() => {
+                      const loc = formatInventoryLocation(
+                        watchedFromSite,
+                        watchedFromWarehouse
+                      )
+                      return loc.secondary
+                        ? `${loc.primary} / ${loc.secondary}`
+                        : loc.primary
+                    })()}
                     :
                   </span>
                   {availableQty !== null ? (
@@ -613,82 +618,41 @@ export function StockTransferDialog({
               </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!errors.qty}>
-                <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor="transfer-qty">Jumlah</FieldLabel>
-                  {availableQty !== null && availableQty > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setValue(
-                          "qty",
-                          availableQty.toFixed(2).replace(/\.?0+$/, ""),
-                          {
-                            shouldValidate: true,
-                          }
-                        )
-                      }
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      Isi maks. ({formatQty(availableQty)})
-                    </button>
-                  )}
-                </div>
-                <Input
-                  id="transfer-qty"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  className="tabular-nums"
-                  aria-invalid={!!errors.qty}
-                  {...register("qty")}
-                />
-                <FieldDescription>
-                  Minimal 0,01, maksimal 2 angka desimal.
-                </FieldDescription>
-                {errors.qty && <FieldError errors={[errors.qty]} />}
-              </Field>
-
-              <Field data-invalid={!!errors.reference}>
-                <FieldLabel htmlFor="transfer-reference">
-                  Referensi unik (UUID)
-                </FieldLabel>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="transfer-reference"
-                    readOnly
-                    value={watchedReference}
-                    className="bg-recessed text-xs text-muted-foreground tabular-nums"
-                    aria-invalid={!!errors.reference}
-                  />
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          aria-label="Buat referensi UUID baru"
-                          onClick={() =>
-                            setValue("reference", generateUuid(), {
-                              shouldValidate: true,
-                            })
-                          }
-                        />
-                      }
-                    >
-                      <Refresh aria-hidden />
-                    </TooltipTrigger>
-                    <TooltipContent>Buat UUID baru</TooltipContent>
-                  </Tooltip>
-                </div>
-                <FieldDescription>
-                  Mencegah duplikasi transfer jika permintaan dikirim ulang.
-                </FieldDescription>
-                {errors.reference && <FieldError errors={[errors.reference]} />}
-              </Field>
-            </div>
+            <Field data-invalid={!!errors.qty}>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="transfer-qty">Jumlah</FieldLabel>
+                {availableQty !== null && availableQty > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue(
+                        "qty",
+                        availableQty.toFixed(2).replace(/\.?0+$/, ""),
+                        {
+                          shouldValidate: true,
+                        }
+                      )
+                    }
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Isi maks. ({formatQty(availableQty)})
+                  </button>
+                )}
+              </div>
+              <Input
+                id="transfer-qty"
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                className="tabular-nums"
+                aria-invalid={!!errors.qty}
+                {...register("qty")}
+              />
+              <FieldDescription>
+                Minimal 0,01, maksimal 2 angka desimal.
+              </FieldDescription>
+              {errors.qty && <FieldError errors={[errors.qty]} />}
+            </Field>
           </FieldGroup>
 
           <ErrorMessage error={transfer.error} />

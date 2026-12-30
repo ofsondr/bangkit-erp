@@ -46,6 +46,20 @@ export function tanggalWaktu(
     : fallback
 }
 
+export function formatPeriod(
+  value: string | null | undefined,
+  short = false,
+  fallback = "-"
+) {
+  if (typeof value !== "string") return fallback
+  const trimmed = value.trim()
+  const match = /^(\d{4})-(\d{2})/.exec(trimmed)
+  if (!match) return trimmed || fallback
+  const parsed = parseISO(`${match[1]}-${match[2]}-01`)
+  if (!isValid(parsed)) return trimmed
+  return format(parsed, short ? "MMM yyyy" : "MMMM yyyy", { locale: idLocale })
+}
+
 export function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
     new Date()

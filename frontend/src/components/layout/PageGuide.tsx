@@ -78,15 +78,15 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
     title: "Panduan Closing Bulanan",
     audience: "Owner, Finance Holding & Tim Unit",
     summary:
-      "Tinjau ringkasan aktivitas debit/kredit bruto AR dan AP bulanan untuk PT aktif menggunakan pemetaan akun sementara POC.",
+      "Tinjau rekap PPN masa pajak dan ringkasan aktivitas debit/kredit AR dan AP bulanan untuk PT aktif.",
     steps: [
       "Pilih PT aktif melalui pemilih PT di kanan atas lalu pilih bulan dan tahun periode laporan.",
-      "Periksa empat kartu ringkasan KPI dan tabel total periode berdasarkan Invoice AR, Penerimaan AR, Invoice AP, dan Pembayaran AP.",
-      "Klik kartu ringkasan atau gunakan filter untuk menyaring daftar entri per dokumen di bawahnya.",
+      "Periksa rekap PPN Keluaran, PPN Masukan, serta status PPN Kurang/Lebih Bayar pada kartu bagian atas.",
+      "Tinjau empat ringkasan transaksi (Invoice AR, Penerimaan AR, Invoice AP, Pembayaran AP) lalu klik kartu untuk menyaring daftar entri di bawahnya.",
     ],
     tips: [
-      "Sales Gross dan Purchases Gross adalah pemetaan bruto sementara untuk POC yang dihitung langsung dari dokumen tersimpan.",
-      "Saldo awal, pemisahan PPN/pajak, HPP/COGS, rekonsiliasi bank, posting GL permanen, dan kunci periode belum termasuk dalam POC ini.",
+      "Rekap PPN mengikuti tanggal Faktur Pajak (atau tanggal invoice jika Faktur Pajak belum diisi).",
+      "Ringkasan closing bulanan ini menghimpun transaksi operasional AR/AP; saldo awal akuntansi, HPP, rekonsiliasi bank, dan kunci buku besar dicatat terpisah.",
     ],
   },
   inventory: {
@@ -96,30 +96,30 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
       "Pantau saldo stok real-time per site dan gudang, telusuri riwayat mutasi bertanda (+/-), dan lakukan transfer stok langsung.",
     steps: [
       "Periksa saldo real-time di tab Saldo Stok, saring menurut site, gudang, atau saldo negatif, lalu pastikan jumlah tersedia.",
-      "Buka tab Riwayat Mutasi untuk melacak penerimaan PO, pengiriman SO, retur, dan transfer stok beserta tanda masuk/keluar.",
+      "Buka tab Riwayat Mutasi untuk melacak penerimaan PO, pengiriman SO, retur, penyesuaian, dan transfer stok.",
       "Klik Transfer Stok (atau tombol Transfer pada baris stok positif) untuk memindahkan stok di dalam PT aktif atau antar-PT (khusus Owner/Admin).",
     ],
     tips: [
       "Akun Admin Unit dapat mentransfer stok antar-site/gudang dalam PT aktif; transfer lintas PT memerlukan akses Owner atau Admin.",
       "Saldo negatif ditampilkan apa adanya jika pengiriman Sales Order dicatat sebelum stok awal atau penerimaan PO masuk.",
-      "Setiap transfer membawa referensi UUID unik sehingga pengiriman ulang tidak akan menggandakan mutasi.",
+      "Setiap transfer dilengkapi pengaman otomatis agar pengiriman ulang tidak menggandakan mutasi.",
     ],
   },
   stockAdjustment: {
-    title: "Panduan Saldo Awal & Adjustment Stok",
+    title: "Panduan Saldo Awal & Penyesuaian Stok",
     audience: "Admin Unit, Owner, Admin & Akses Lihat-Saja",
     summary:
-      "Catat saldo awal gudang dan penyesuaian tambah/kurang stok per PT, site, gudang, item, dan satuan dengan alasan wajib serta jejak audit lengkap.",
+      "Catat saldo awal gudang dan penyesuaian tambah/kurang stok per lokasi, item, dan satuan lengkap dengan alasan wajib dan jejak audit.",
     steps: [
       "Pilih PT aktif di kanan atas (Owner/Admin juga dapat memilih PT langsung di dalam formulir pencatatan).",
-      "Klik Catat Saldo Awal / Adjustment, lalu pilih jenis: Saldo Awal (+), Penyesuaian Tambah (+), atau Penyesuaian Kurang (-).",
-      "Pilih item, satuan (UoM), site, gudang, tanggal efektif, jumlah, serta isi alasan wajib (minimal 3 karakter).",
+      "Klik Catat Saldo Awal / Penyesuaian, lalu pilih jenis: Saldo Awal (+), Penyesuaian Tambah (+), atau Penyesuaian Kurang (-).",
+      "Pilih item, satuan, site, gudang, tanggal efektif, jumlah, serta isi alasan wajib (minimal 3 karakter).",
       "Periksa estimasi saldo sebelum dan sesudah perubahan, lalu simpan. Mutasi otomatis tercatat di Riwayat Mutasi dan saldo stok langsung diperbarui.",
     ],
     tips: [
       "Alasan wajib diisi pada setiap pencatatan agar seluruh perubahan stok memiliki jejak audit pengguna dan waktu yang jelas.",
       "Penyesuaian kurang (-) tidak dapat melebihi saldo tersedia pada lokasi site/gudang tersebut.",
-      "Referensi UUID unik mencegah duplikasi pencatatan jika tombol simpan tertekan ulang.",
+      "Sistem otomatis mencegah pencatatan ganda bila tombol simpan tertekan ulang.",
     ],
   },
   orders: {
@@ -193,7 +193,7 @@ const guides: Record<Exclude<Page, "o2cGuide">, GuideEntry> = {
       "Klik Catat PO Pelanggan untuk menginput nomor PO pelanggan, pelanggan eksternal, tanggal PO, tanggal kirim diminta, lampiran PO (opsional), dan daftar item beserta PPN.",
       "Buka detail PO Pelanggan untuk meninjau hasil pemeriksaan harga, ketersediaan stok unit, serta status tagihan jatuh tempo pelanggan.",
       "Klik Validasi PO untuk memverifikasi kelayakan ke server, atau klik Tolak PO dengan alasan jelas bila pesanan tidak dapat diproses.",
-      "Klik Buat SO dari PO untuk mengonversi PO Pelanggan menjadi Sales Order secara otomatis dan idempotent (aman bila diklik ulang).",
+      "Klik Buat SO dari PO untuk mengonversi PO Pelanggan menjadi Sales Order secara otomatis tanpa risiko duplikasi.",
     ],
     tips: [
       "Nomor PO pelanggan bersifat unik untuk setiap pelanggan pada PT aktif.",

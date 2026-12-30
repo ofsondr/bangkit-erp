@@ -664,7 +664,7 @@ export function OrderForm({
                         className="rounded-lg border-0 bg-warning-surface/70 p-3 ring-1 ring-warning-border ring-inset"
                       >
                         <FieldLabel>
-                          Alasan perubahan pajak (override)
+                          Alasan penyesuaian pajak
                         </FieldLabel>
                         <Input
                           required

@@ -377,39 +377,42 @@ export function InventoryPage({
               <span className="font-semibold">
                 {itemLookup.itemName(row.original.item_id)}
               </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {sku ? `${sku} · ID #${row.original.item_id}` : `Item #${row.original.item_id}`}
-              </span>
+              {sku && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {sku}
+                </span>
+              )}
             </div>
           )
         },
       },
       {
-        accessorKey: "site",
-        header: "Site",
-        cell: ({ row }) => (
-          <Badge variant="outline" className="tabular-nums">
-            {formatCodeLabel(row.original.site)}
-          </Badge>
-        ),
-      },
-      {
-        accessorKey: "warehouse",
-        header: "Gudang",
-        cell: ({ row }) => (
-          <Badge variant="secondary" className="tabular-nums">
-            {formatCodeLabel(row.original.warehouse)}
-          </Badge>
-        ),
-      },
-      {
-        accessorKey: "uom",
-        header: "Satuan",
-        cell: ({ row }) => (
-          <span className="text-sm text-muted-foreground">
-            {unitLabel(row.original.uom)}
-          </span>
-        ),
+        id: "location",
+        header: "Site / Gudang",
+        cell: ({ row }) => {
+          const location = formatInventoryLocation(
+            row.original.site,
+            row.original.warehouse
+          )
+          return (
+            <div
+              className="max-w-44 truncate text-sm leading-5 tabular-nums"
+              title={location.title}
+            >
+              <span className="font-medium text-foreground">
+                {location.primary}
+              </span>
+              {location.secondary && (
+                <>
+                  <span className="px-1 text-muted-foreground">/</span>
+                  <span className="text-muted-foreground">
+                    {location.secondary}
+                  </span>
+                </>
+              )}
+            </div>
+          )
+        },
       },
       {
         accessorKey: "balance",
@@ -419,7 +422,7 @@ export function InventoryPage({
           const isNegative = value < 0
           const isZero = value === 0
           return (
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 whitespace-nowrap">
               {isNegative && <Badge variant="destructive">Negatif</Badge>}
               <span
                 className={cn(
@@ -431,7 +434,7 @@ export function InventoryPage({
                       : "font-semibold text-foreground"
                 )}
               >
-                {formatQty(row.original.balance)}
+                {formatQty(row.original.balance)} {unitLabel(row.original.uom)}
               </span>
             </div>
           )
@@ -580,22 +583,11 @@ export function InventoryPage({
         header: "Dokumen & Keterangan",
         cell: ({ row }) => {
           const meta = movementKindConfig[row.original.kind]
-          const isSingleLine =
-            row.original.kind === "TRANSFER_IN" ||
-            row.original.kind === "TRANSFER_OUT" ||
-            row.original.kind === "OPENING_BALANCE" ||
-            row.original.kind === "ADJUSTMENT_IN" ||
-            row.original.kind === "ADJUSTMENT_OUT"
           return (
             <div className="flex max-w-xs flex-col gap-0.5">
               <span className="font-medium tabular-nums">
                 {meta?.docPrefix ?? "DOC"} #{row.original.document_id}
               </span>
-              {!isSingleLine && (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  Baris #{row.original.line_id}
-                </span>
-              )}
               {row.original.reason && (
                 <span className="text-xs leading-4 whitespace-normal text-foreground">
                   {row.original.reason}
@@ -710,7 +702,7 @@ export function InventoryPage({
                 onClick={() => openAdjustment(null, "OPENING_BALANCE")}
               >
                 <ClipboardCheck aria-hidden data-icon="inline-start" />
-                Saldo Awal / Adjustment
+                Saldo Awal / Penyesuaian
               </Button>
             )}
             {canTransfer ? (
@@ -788,7 +780,7 @@ export function InventoryPage({
                       onClick={clearBalanceFilters}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Hapus
+                      Reset
                     </Button>
                   )}
                   <Tooltip>
@@ -929,7 +921,7 @@ export function InventoryPage({
                       onClick={clearMovementFilters}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Hapus
+                      Reset
                     </Button>
                   )}
                   <Tooltip>

@@ -1,6 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { setActiveUnit } from "@/lib/api"
 import {
   type BusinessUnit,
@@ -209,6 +215,12 @@ export function Workspace({
     return holding || (entry !== "archive" && entry !== "aging")
   })
 
+  const isCrossUnitPage =
+    page === "ownerDashboard" ||
+    page === "aging" ||
+    page === "archive" ||
+    page === "o2cGuide"
+
   return (
     <AppShell
       title={user.name}
@@ -217,18 +229,36 @@ export function Workspace({
       pages={visiblePages}
       select={selectPage}
       activeUnitLabel={
-        activeUnitInfo
-          ? `${activeUnitInfo.code} - ${activeUnitInfo.name}`
-          : undefined
+        isCrossUnitPage
+          ? "Lintas PT"
+          : activeUnitInfo
+            ? `${activeUnitInfo.code} - ${activeUnitInfo.name}`
+            : undefined
       }
       loggingOut={logout.isPending}
       logout={() => logout.mutate()}
       unitSwitcher={
-        <BusinessUnitSwitcher
-          units={units}
-          active={unit}
-          onChange={changeUnit}
-        />
+        isCrossUnitPage ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Badge variant="secondary" className="cursor-default">
+                  Lintas PT
+                </Badge>
+              }
+            />
+            <TooltipContent>
+              Halaman ini menampilkan data lintas seluruh PT (tidak terikat satu
+              PT).
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <BusinessUnitSwitcher
+            units={units}
+            active={unit}
+            onChange={changeUnit}
+          />
+        )
       }
       notifications={<NotificationBell onSelect={handleNotificationSelect} />}
     >

@@ -89,17 +89,13 @@ const ACCOUNT_LABELS: Record<string, string> = {
   AR: "Piutang Usaha (AR)",
   AP: "Utang Usaha (AP)",
   CASH: "Kas / Bank",
-  SALES_GROSS: "Penjualan Bruto (POC)",
-  PURCHASES_GROSS: "Pembelian Bruto (POC)",
+  SALES_GROSS: "Penjualan Bruto",
+  PURCHASES_GROSS: "Pembelian Bruto",
 }
 
-const POC_ACCOUNT_CODES = [
-  "SALES_GROSS",
-  "PURCHASES_GROSS",
-  "AR",
-  "AP",
-  "CASH",
-] as const
+function accountLabel(code: string) {
+  return ACCOUNT_LABELS[code] ?? formatCodeLabel(code)
+}
 
 const CLOSING_KINDS: {
   kind: ClosingEntryKind
@@ -184,6 +180,7 @@ export function ClosingPage({
   const [page, setPage] = useState(1)
   const [kindFilter, setKindFilter] = useState("all")
   const [search, setSearch] = useState("")
+  const [showVatGuide, setShowVatGuide] = useState(false)
 
   const report = useClosingReport(unit, period, page)
 
@@ -334,30 +331,18 @@ export function ClosingPage({
         accessorKey: "debit",
         header: "Debit",
         cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="tabular-nums">
-              {formatCodeLabel(row.original.debit)}
-            </Badge>
-            <span className="hidden text-xs text-muted-foreground lg:inline">
-              {ACCOUNT_LABELS[row.original.debit] ??
-                formatCodeLabel(row.original.debit)}
-            </span>
-          </div>
+          <span className="text-sm font-medium text-foreground">
+            {accountLabel(row.original.debit)}
+          </span>
         ),
       },
       {
         accessorKey: "credit",
         header: "Kredit",
         cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="tabular-nums">
-              {formatCodeLabel(row.original.credit)}
-            </Badge>
-            <span className="hidden text-xs text-muted-foreground lg:inline">
-              {ACCOUNT_LABELS[row.original.credit] ??
-                formatCodeLabel(row.original.credit)}
-            </span>
-          </div>
+          <span className="text-sm text-muted-foreground">
+            {accountLabel(row.original.credit)}
+          </span>
         ),
       },
       {
@@ -390,9 +375,6 @@ export function ClosingPage({
             <span className="inline-flex items-center gap-2 font-medium text-foreground">
               <CalendarCheck aria-hidden className="size-4 text-primary" />
               {formatPeriodLabel(period)}
-            </span>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              ({period})
             </span>
           </div>
 
@@ -596,83 +578,61 @@ export function ClosingPage({
             />
           </div>
 
-          <div className="surface-inset p-4">
-            <p className="text-xs font-semibold text-foreground">
-              Acuan klasifikasi PPN Indonesia aktif
-            </p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {VAT_CODES.map((code) => {
-                const meta = VAT_CODE_META[code]
-                return (
-                  <div
-                    key={code}
-                    className="surface-subcard flex flex-col gap-1 p-3 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <VatBadge code={code} compact />
-                      <span className="font-medium text-muted-foreground">
-                        {meta.rateLabel}
-                      </span>
-                    </div>
-                    <p className="text-muted-foreground">{meta.description}</p>
-                  </div>
-                )
-              })}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                Klasifikasi PPN mengikuti tarif aktif Indonesia per SKU transaksi.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowVatGuide((prev) => !prev)}
+              >
+                {showVatGuide ? "Sembunyikan acuan PPN" : "Lihat acuan tarif PPN"}
+              </Button>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Catatan verifikasi SKU:
-              </span>{" "}
-              {POULTRY_EXEMPT_SKU_NOTE}
-            </p>
+            {showVatGuide && (
+              <div className="surface-inset p-4">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {VAT_CODES.map((code) => {
+                    const meta = VAT_CODE_META[code]
+                    return (
+                      <div
+                        key={code}
+                        className="surface-subcard flex flex-col gap-1 p-3 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <VatBadge code={code} compact />
+                          <span className="font-medium text-muted-foreground">
+                            {meta.rateLabel}
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground">
+                          {meta.description}
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    Catatan verifikasi SKU:
+                  </span>{" "}
+                  {POULTRY_EXEMPT_SKU_NOTE}
+                </p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
-      <Alert
-        variant="warning"
-        className="gap-y-2 px-4 py-4 has-[>svg]:gap-x-3 sm:px-6"
-      >
+      <Alert variant="info" size="sm">
         <InfoCircle aria-hidden />
-        <AlertTitle className="line-clamp-none flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug font-semibold">
-          <span>Pemetaan Closing Bruto POC</span>
-          <Badge
-            variant="outline"
-            className="bg-card/90 text-warning-foreground ring-warning-border"
-          >
-            Bukan GL permanen
-          </Badge>
-        </AlertTitle>
-        <AlertDescription className="justify-items-stretch gap-3">
-          <p className="text-sm leading-relaxed text-warning-foreground/95">
-            Rekap PPN di atas dihitung dari klasifikasi pajak transaksi,
-            sedangkan tabel entri di bawah merangkum aktivitas dokumen bruto
-            periode {formatPeriodLabel(period)} menggunakan akun sementara.
-          </p>
-          <div
-            className="flex flex-wrap items-center gap-2"
-            aria-label="Kode akun sementara POC"
-          >
-            <span className="text-xs font-medium text-warning-foreground/80">
-              Akun sementara:
-            </span>
-            {POC_ACCOUNT_CODES.map((code) => (
-              <Badge
-                key={code}
-                variant="outline"
-                className="bg-card/90 text-warning-foreground ring-warning-border tabular-nums"
-              >
-                {formatCodeLabel(code)}
-              </Badge>
-            ))}
-          </div>
-          <p className="border-t border-warning-border/60 pt-3 text-xs leading-relaxed text-warning-foreground/80">
-            <span className="font-medium text-warning-foreground">
-              Belum termasuk:
-            </span>{" "}
-            saldo awal akuntansi, HPP/COGS, rekonsiliasi bank, posting GL
-            permanen, dan penguncian periode.
-          </p>
+        <AlertDescription>
+          Ringkasan di bawah menghimpun transaksi AR/AP operasional periode{" "}
+          {formatPeriodLabel(period)}. Saldo awal akuntansi, HPP, rekonsiliasi
+          bank, dan penguncian buku besar dicatat terpisah.
         </AlertDescription>
       </Alert>
 
@@ -691,7 +651,7 @@ export function ClosingPage({
               label={config.cardLabel}
               loading={report.isPending}
               value={amountDisplay}
-              hint={`Dr ${formatCodeLabel(total?.debit ?? config.defaultDebit)} · Cr ${formatCodeLabel(total?.credit ?? config.defaultCredit)}`}
+              hint={`Dr ${accountLabel(total?.debit ?? config.defaultDebit)} · Cr ${accountLabel(total?.credit ?? config.defaultCredit)}`}
               tone={config.tone}
               size="compact"
               active={kindFilter === config.kind}
@@ -755,27 +715,11 @@ export function ClosingPage({
                           {meta?.label ?? formatCodeLabel(row.kind)}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="tabular-nums">
-                            {formatCodeLabel(row.debit)}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {ACCOUNT_LABELS[row.debit] ??
-                              formatCodeLabel(row.debit)}
-                          </span>
-                        </div>
+                      <TableCell className="font-medium text-foreground">
+                        {accountLabel(row.debit)}
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="tabular-nums">
-                            {formatCodeLabel(row.credit)}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {ACCOUNT_LABELS[row.credit] ??
-                              formatCodeLabel(row.credit)}
-                          </span>
-                        </div>
+                      <TableCell className="text-muted-foreground">
+                        {accountLabel(row.credit)}
                       </TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">
                         {rupiah(row.amount)}
@@ -852,7 +796,7 @@ export function ClosingPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
             </div>

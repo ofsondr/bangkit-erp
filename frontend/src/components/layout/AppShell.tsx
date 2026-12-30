@@ -60,6 +60,13 @@ export function AppShell({
     .map((word) => word[0])
     .join("")
     .toUpperCase()
+  const normTitle = title.trim().toLowerCase().replace(/[\s_-]+/g, " ")
+  const normRole = roleLabel.trim().toLowerCase().replace(/[\s_-]+/g, " ")
+  const showRoleSubtitle =
+    Boolean(normRole) &&
+    normTitle !== normRole &&
+    !normTitle.includes(normRole) &&
+    !normRole.includes(normTitle)
 
   return (
     <TooltipProvider delay={180}>
@@ -126,9 +133,11 @@ export function AppShell({
                     <span className="max-w-36 truncate text-sm leading-5 font-medium text-ink-strong lg:max-w-44">
                       {title}
                     </span>
-                    <span className="max-w-36 truncate text-xs leading-4 text-muted-foreground lg:max-w-44">
-                      {roleLabel}
-                    </span>
+                    {showRoleSubtitle && (
+                      <span className="max-w-36 truncate text-xs leading-4 text-muted-foreground lg:max-w-44">
+                        {roleLabel}
+                      </span>
+                    )}
                   </div>
                   <Tooltip>
                     <TooltipTrigger

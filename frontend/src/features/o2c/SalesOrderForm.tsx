@@ -538,7 +538,7 @@ export function SalesOrderForm({
                       PO Pelanggan (Belum Terkonversi)
                       <InfoTooltip
                         label="Tentang pemilihan PO Pelanggan"
-                        text="Hanya menampilkan PO Pelanggan berstatus Diterima atau Validasi pada PT aktif. Konversi bersifat idempotent sehingga satu PO tidak akan menghasilkan SO ganda."
+                        text="Hanya menampilkan PO Pelanggan berstatus Diterima atau Tervalidasi pada PT aktif. Satu PO hanya dapat dikonversi menjadi satu Sales Order."
                       />
                     </FieldLabel>
                     <OptionSelect
@@ -737,8 +737,8 @@ export function SalesOrderForm({
                               Pemeriksaan Kelayakan Konversi
                             </h3>
                             <p className="text-xs text-muted-foreground">
-                              Server akan memeriksa ulang item aktif, kecukupan
-                              stok unit, dan tagihan jatuh tempo pelanggan saat
+                              Sistem memeriksa kembali item aktif, kecukupan stok
+                              unit, dan tagihan jatuh tempo pelanggan saat
                               konversi dijalankan.
                             </p>
                           </div>

@@ -369,7 +369,7 @@ export function CustomerPurchaseOrderDetail({
               </p>
               <p className="text-xs text-muted-foreground">
                 {linkedOrder
-                  ? `Diterbitkan pada ${tanggal(linkedOrder.date)} senilai ${rupiah(linkedOrder.total_amount)}. Konversi bersifat idempotent sehingga tidak akan membuat SO ganda.`
+                  ? `Diterbitkan pada ${tanggal(linkedOrder.date)} senilai ${rupiah(linkedOrder.total_amount)}. Satu PO Pelanggan hanya menghasilkan satu Sales Order.`
                   : "PO Pelanggan ini sudah memiliki Sales Order aktif pada unit terkait."}
               </p>
             </div>
@@ -450,16 +450,7 @@ export function CustomerPurchaseOrderDetail({
                 Buat SO dari PO
               </Button>
             )}
-            {po.status === "TERKONVERSI" && linkedOrder && onOpenSalesOrder && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onOpenSalesOrder(linkedOrder.id)}
-              >
-                Buka {linkedOrder.number}
-                <ArrowUpRight aria-hidden data-icon="inline-end" />
-              </Button>
-            )}
+
           </CardAction>
         </CardHeader>
 
@@ -552,13 +543,12 @@ export function CustomerPurchaseOrderDetail({
                     Tempo)
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Pratinjau real-time sebelum validasi server. Tombol Validasi
-                    PO maupun Buat SO dari PO akan memeriksa ulang aturan ini di
-                    server.
+                    Pemeriksaan otomatis harga, ketersediaan stok, dan status
+                    tagihan jatuh tempo pelanggan sebelum konversi ke Sales Order.
                   </p>
                 </div>
                 {po.status === "VALIDASI" && (
-                  <Badge variant="secondary">Lolos validasi server</Badge>
+                  <Badge variant="secondary">Lolos validasi</Badge>
                 )}
               </div>
 
@@ -634,7 +624,7 @@ export function CustomerPurchaseOrderDetail({
                         </span>
                         {line.tax_reason && (
                           <span className="text-xs text-muted-foreground">
-                            Override PPN: {line.tax_reason}
+                            Penyesuaian PPN: {line.tax_reason}
                           </span>
                         )}
                       </div>

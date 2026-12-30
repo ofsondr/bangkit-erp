@@ -38,7 +38,7 @@ type SummaryResponse = {
 
 const unitSpendConfig = {
   external: {
-    label: "Real Cash Out",
+    label: "Eksternal (Real Cash Out)",
     color: "var(--color-primary)",
   },
   intercompany: {

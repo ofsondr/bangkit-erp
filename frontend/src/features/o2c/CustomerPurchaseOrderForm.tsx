@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useFieldArray, useForm, useWatch } from "react-hook-form"
 import { FileText, Paperclip, Plus, Save, Trash2, Upload, X } from "@/components/icons"
 import { z } from "zod"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -421,9 +422,7 @@ export function CustomerPurchaseOrderForm({
                   <span className="text-sm font-semibold text-foreground">
                     Lampiran PO
                   </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    Opsional
-                  </span>
+                  <Badge variant="secondary">Opsional</Badge>
                 </div>
               </div>
 
@@ -439,7 +438,7 @@ export function CustomerPurchaseOrderForm({
               />
 
               {attachmentName.trim() ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-3.5 ring-1 ring-primary/25 ring-inset">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-4 ring-1 ring-primary/25 ring-inset">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <FileText aria-hidden className="size-5" />
@@ -494,13 +493,13 @@ export function CustomerPurchaseOrderForm({
                     handleFilePicked(event.dataTransfer.files?.[0] ?? null)
                   }}
                   className={cn(
-                    "flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed p-4 transition-colors sm:flex-row sm:items-center sm:p-5",
+                    "flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed p-4 transition-colors sm:flex-row sm:items-center",
                     isDragging
                       ? "border-primary bg-primary/10 ring-2 ring-primary/20"
                       : "border-primary/35 bg-secondary/45 hover:border-primary/60 hover:bg-secondary/70"
                   )}
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset">
                       <FileText aria-hidden className="size-5" />
                     </div>
@@ -523,7 +522,7 @@ export function CustomerPurchaseOrderForm({
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload aria-hidden data-icon="inline-start" />
-                    Upload File PDF
+                    Unggah Berkas PO
                   </Button>
                 </div>
               )}
@@ -711,7 +710,7 @@ export function CustomerPurchaseOrderForm({
                           className="rounded-lg border-0 bg-warning-surface/70 p-3 ring-1 ring-warning-border ring-inset"
                         >
                           <FieldLabel>
-                            Alasan perubahan pajak (override)
+                            Alasan penyesuaian pajak
                           </FieldLabel>
                           <Input
                             required

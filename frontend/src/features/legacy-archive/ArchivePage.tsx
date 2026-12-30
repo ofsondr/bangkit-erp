@@ -200,7 +200,7 @@ export function ArchivePage() {
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
             </form>

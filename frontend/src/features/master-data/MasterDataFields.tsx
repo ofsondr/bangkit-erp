@@ -23,15 +23,15 @@ export function TaxInfoSummary({
         <Badge variant={isPkp ? "success" : "outline"}>
           {isPkp ? "PKP" : "Non-PKP"}
         </Badge>
-        {isVatCode(defaultTaxCode) ? (
+        {isVatCode(defaultTaxCode) && (
           <VatBadge code={defaultTaxCode} compact />
-        ) : (
-          <span className="text-xs text-muted-foreground">PPN ikuti item</span>
         )}
       </div>
-      <span className="tabular-nums text-xs text-muted-foreground">
-        {npwp ? `NPWP ${npwp}` : "Belum ada NPWP"}
-      </span>
+      {npwp && (
+        <span className="tabular-nums text-xs text-muted-foreground">
+          NPWP {npwp}
+        </span>
+      )}
     </div>
   )
 }
@@ -151,7 +151,7 @@ export function TaxFieldsSection({
         </Field>
       </div>
 
-      <div className="flex items-start gap-2.5 pt-0.5">
+      <div className="flex items-start gap-3 pt-1">
         <Checkbox
           id={`${idPrefix}-pkp`}
           className="mt-0.5"

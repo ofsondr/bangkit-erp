@@ -500,12 +500,12 @@ export function InvoiceForm({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs font-semibold text-foreground">
-                Alokasi &amp; override PPN per baris PO
+                Rincian &amp; penyesuaian PPN per baris PO
               </span>
               <span className="text-xs text-muted-foreground">
                 {requiresAllocation
                   ? "Wajib diisi karena ini invoice sebagian pada PO dengan lebih dari satu baris item."
-                  : "Opsional untuk invoice penuh. Buka jika perlu mengubah kode PPN atau mengisi alasan override pada invoice vendor."}
+                  : "Opsional untuk invoice penuh. Buka jika perlu mengubah kode PPN pada invoice vendor."}
               </span>
             </div>
             {!requiresAllocation && (
@@ -515,7 +515,7 @@ export function InvoiceForm({
                 size="sm"
                 onClick={() => setShowAllocations((prev) => !prev)}
               >
-                {showAllocations ? "Sembunyikan" : "Atur / Override PPN"}
+                {showAllocations ? "Sembunyikan" : "Sesuaikan PPN"}
               </Button>
             )}
           </div>
@@ -590,7 +590,7 @@ export function InvoiceForm({
                           htmlFor={`override-line-${line.id}`}
                           className="text-xs font-normal"
                         >
-                          Override kode PPN di invoice ini
+                          Ubah kode PPN di invoice ini
                         </FieldLabel>
                       </Field>
                       {draft.override && (
@@ -630,7 +630,7 @@ export function InvoiceForm({
                           </FieldDescription>
                         </Field>
                         <Field className="sm:col-span-2">
-                          <FieldLabel>Alasan override PPN</FieldLabel>
+                          <FieldLabel>Alasan penyesuaian PPN</FieldLabel>
                           <Input
                             required
                             maxLength={255}

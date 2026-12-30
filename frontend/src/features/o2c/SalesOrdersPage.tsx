@@ -125,7 +125,11 @@ export function SalesOrdersPage({
     const term = search.trim().toLowerCase()
     return paginatedItems(query.data).filter((order) => {
       const status = lookups.orderStatus(order.id)
-      if (statusFilter !== "all" && status !== statusFilter) return false
+      if (statusFilter === "COLLECTING") {
+        if (status !== "INVOICED" && status !== "PARTIAL") return false
+      } else if (statusFilter !== "all" && status !== statusFilter) {
+        return false
+      }
       if (!term) return true
       const customerPo = order.customer_purchase_order_id
         ? lookups.customerPoById.get(order.customer_purchase_order_id)
@@ -382,12 +386,12 @@ export function SalesOrdersPage({
         />
         <MetricCard
           loading={query.isPending}
-          label="Ditagih / dalam penagihan"
+          label="Dalam penagihan"
           value={pipeline.collecting.toLocaleString("id-ID")}
-          active={statusFilter === "INVOICED"}
+          active={statusFilter === "COLLECTING"}
           onClick={() =>
             setStatusFilter((prev) =>
-              prev === "INVOICED" ? "all" : "INVOICED"
+              prev === "COLLECTING" ? "all" : "COLLECTING"
             )
           }
         />
@@ -432,6 +436,7 @@ export function SalesOrdersPage({
                   { value: "all", label: "Semua status" },
                   { value: "OPEN", label: "Terbuka" },
                   { value: "DELIVERED", label: "Terkirim" },
+                  { value: "COLLECTING", label: "Dalam Penagihan" },
                   { value: "INVOICED", label: "Sudah Ditagih" },
                   { value: "PARTIAL", label: "Dibayar Sebagian" },
                   { value: "PAID", label: "Lunas" },
@@ -450,7 +455,7 @@ export function SalesOrdersPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
               <Tooltip>

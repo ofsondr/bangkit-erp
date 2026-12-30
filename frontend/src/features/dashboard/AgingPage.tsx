@@ -192,15 +192,19 @@ export function AgingPage({
         </span>
       ),
     },
-    {
-      accessorKey: "business_unit_name",
-      header: "PT",
-      cell: ({ row }) => (
-        <span className="block max-w-44 whitespace-normal">
-          {row.original.business_unit_name}
-        </span>
-      ),
-    },
+    ...(!unit
+      ? [
+          {
+            accessorKey: "business_unit_name" as const,
+            header: "PT",
+            cell: ({ row }: { row: { original: AgingInvoice } }) => (
+              <span className="block max-w-44 whitespace-normal">
+                {row.original.business_unit_name}
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       id: "date",
       header: "Jatuh tempo",

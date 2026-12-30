@@ -63,6 +63,7 @@ import type { BusinessUnit } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { formatCodeLabel, tanggal, unitLabel } from "@/utils/format"
 import {
+  formatInventoryLocation,
   formatQty,
   formatSignedQty,
   type StockMovementKind,
@@ -203,11 +204,17 @@ export function InventoryCharts({
     if (pieMode === "warehouse") {
       return (data?.stock_by_warehouse ?? [])
         .filter((wh) => wh.positive_balance > 0)
-        .map((wh, index) => ({
-          label: wh.label,
-          value: wh.positive_balance,
-          color: warehouseColors[index % warehouseColors.length],
-        }))
+        .map((wh, index) => {
+          const loc = formatInventoryLocation(wh.site, wh.warehouse)
+          const cleanLabel = loc.secondary
+            ? `${loc.primary} / ${loc.secondary}`
+            : loc.primary
+          return {
+            label: cleanLabel,
+            value: wh.positive_balance,
+            color: warehouseColors[index % warehouseColors.length],
+          }
+        })
     }
     return (data?.movement_by_kind ?? [])
       .filter((entry) => entry.total_qty > 0)
@@ -261,8 +268,25 @@ export function InventoryCharts({
       .map((label) => {
         const flow = flowByWarehouse.get(label) ?? { inbound: 0, outbound: 0 }
         const wh = balanceByWarehouse.get(label)
+        const displayLabel = wh
+          ? (() => {
+              const loc = formatInventoryLocation(wh.site, wh.warehouse)
+              return loc.secondary
+                ? `${loc.primary} / ${loc.secondary}`
+                : loc.primary
+            })()
+          : (() => {
+              const parts = label.split("/").map((p) => p.trim())
+              if (parts.length === 2) {
+                const loc = formatInventoryLocation(parts[0], parts[1])
+                return loc.secondary
+                  ? `${loc.primary} / ${loc.secondary}`
+                  : loc.primary
+              }
+              return label
+            })()
         return {
-          label,
+          label: displayLabel,
           inbound: flow.inbound,
           outbound: flow.outbound,
           net: flow.inbound - flow.outbound,
@@ -405,10 +429,13 @@ export function InventoryCharts({
             Item berikut perlu rekonsiliasi penerimaan PO atau stok awal:{" "}
             {data?.negative_items
               .slice(0, 3)
-              .map(
-                (item) =>
-                  `${item.item_name} (${formatCodeLabel(item.site)}/${formatCodeLabel(item.warehouse)}: ${formatQty(item.balance)} ${unitLabel(item.uom)})`
-              )
+              .map((item) => {
+                const loc = formatInventoryLocation(item.site, item.warehouse)
+                const locText = loc.secondary
+                  ? `${loc.primary}/${loc.secondary}`
+                  : loc.primary
+                return `${item.item_name} (${locText}: ${formatQty(item.balance)} ${unitLabel(item.uom)})`
+              })
               .join(", ")}
             {(data?.negative_items.length ?? 0) > 3 ? ", dan lainnya." : "."}
           </AlertDescription>

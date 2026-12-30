@@ -226,26 +226,20 @@ export function ItemsTab() {
     },
     {
       id: "tax_code",
-      header: "Klasifikasi & Info PPN",
+      header: "PPN",
       cell: ({ row }) => {
         const effectiveCode = defaultItemTaxCode(row.original)
-        const meta = VAT_CODE_META[effectiveCode]
         return (
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <VatBadge code={effectiveCode} compact />
-              <span className="text-xs text-muted-foreground">
-                {row.original.tax_code ? "Khusus SKU" : "Default kategori"}
-              </span>
-            </div>
-            <span className="text-xs text-muted-foreground">
-              {meta.rateLabel}
-            </span>
+          <div className="flex flex-col items-start gap-1">
+            <VatBadge code={effectiveCode} compact />
+            {row.original.tax_code && (
+              <span className="text-xs text-muted-foreground">Khusus SKU</span>
+            )}
           </div>
         )
       },
     },
-    { accessorKey: "default_uom", header: "Satuan Default" },
+    { accessorKey: "default_uom", header: "Satuan" },
     {
       id: "status",
       header: "Status",
@@ -580,7 +574,7 @@ export function ItemsTab() {
                   />
                 </Field>
               </div>
-              <div className="surface-inset flex flex-col gap-2.5 p-3.5">
+              <div className="surface-inset flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Akses Transaksi Item

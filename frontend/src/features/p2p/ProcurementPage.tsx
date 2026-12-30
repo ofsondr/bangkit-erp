@@ -203,7 +203,7 @@ export function ProcurementPage({
         "po_number" in original && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">
             <span>{original.vendor_name ?? original.buyer_name}</span>
-            {(original.is_intercompany || mode === "inbox") && (
+            {mode !== "inbox" && original.is_intercompany && (
               <Badge variant="intercompany">Intercompany</Badge>
             )}
           </div>
@@ -562,7 +562,7 @@ export function ProcurementPage({
                     }}
                   >
                     <X aria-hidden data-icon="inline-start" />
-                    Hapus
+                    Reset
                   </Button>
                 )}
               </form>

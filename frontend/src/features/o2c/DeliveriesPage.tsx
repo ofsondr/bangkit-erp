@@ -415,7 +415,7 @@ export function DeliveriesPage({
                       }}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Hapus
+                      Reset
                     </Button>
                   )}
                   <Tooltip>
@@ -529,7 +529,7 @@ export function DeliveriesPage({
                       onClick={() => setSearch("")}
                     >
                       <X aria-hidden data-icon="inline-start" />
-                      Hapus
+                      Reset
                     </Button>
                   )}
                   <Tooltip>

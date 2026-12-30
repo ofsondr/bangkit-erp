@@ -277,7 +277,7 @@ export function CustomersTab({
               </Badge>
             )}
           </div>
-          {holding && (
+          {holding && unitFilter === "all" && (
             <span className="text-xs text-muted-foreground">
               Unit: {row.original.business_unit_code} -{" "}
               {row.original.business_unit_name}

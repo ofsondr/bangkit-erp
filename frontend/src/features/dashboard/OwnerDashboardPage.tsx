@@ -67,8 +67,17 @@ import {
 } from "@/components/smoothui/pie-chart"
 import { getData } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { formatCodeLabel, rupiah, tanggal, unitLabel } from "@/utils/format"
-import { formatQty } from "@/features/inventory/queries"
+import {
+  formatCodeLabel,
+  itemCategoryLabels,
+  rupiah,
+  tanggal,
+  unitLabel,
+} from "@/utils/format"
+import {
+  formatInventoryLocation,
+  formatQty,
+} from "@/features/inventory/queries"
 
 const PendingApprovalsWidget = lazy(() =>
   import("./PendingApprovalsWidget").then((module) => ({
@@ -368,7 +377,9 @@ export function OwnerDashboardPage({
     }
     return data.stock.by_category
       .map((cat, idx) => ({
-        label: formatCodeLabel(cat.category || "LAINNYA"),
+        label:
+          itemCategoryLabels[cat.category] ??
+          formatCodeLabel(cat.category || "LAINNYA"),
         value: Number(cat.estimated_value),
         color: categoryColors[idx % categoryColors.length],
       }))
@@ -534,7 +545,7 @@ export function OwnerDashboardPage({
           value={kpis ? rupiah(kpis.ar_open_total) : "-"}
           hint={
             kpis
-              ? `${kpis.ar_open_count} invoice · Overdue ${rupiah(kpis.ar_overdue_total)}`
+              ? `${kpis.ar_open_count} invoice · Lewat JT ${rupiah(kpis.ar_overdue_total)}`
               : "Tagihan pelanggan terbuka"
           }
           tone="primary"
@@ -547,7 +558,7 @@ export function OwnerDashboardPage({
           value={kpis ? rupiah(kpis.ap_external_open_total) : "-"}
           hint={
             kpis
-              ? `Overdue ${rupiah(kpis.ap_external_overdue_total)} · Interco ${rupiah(kpis.ap_intercompany_open_total)}`
+              ? `Lewat JT ${rupiah(kpis.ap_external_overdue_total)} · Intercompany ${rupiah(kpis.ap_intercompany_open_total)}`
               : "Tagihan vendor eksternal"
           }
           tone={
@@ -595,7 +606,7 @@ export function OwnerDashboardPage({
                 Selisih AR vs AP Eksternal
               </span>
               <Badge variant="intercompany">
-                Interco AP: {kpis ? shortRupiah(Number(kpis.ap_intercompany_open_total)) : "-"}
+                Intercompany: {kpis ? `Rp ${shortRupiah(Number(kpis.ap_intercompany_open_total))}` : "-"}
               </Badge>
             </div>
             {query.isPending ? (
@@ -622,15 +633,27 @@ export function OwnerDashboardPage({
               <span className="text-xs leading-4 font-medium text-muted-foreground">
                 Posisi PPN bulanan (Keluaran − Masukan)
               </span>
-              <Badge variant={vatNetNum > 0 ? "warning" : "success"}>
-                {vatNetNum > 0 ? "Kurang Bayar" : "Lebih Bayar / Nihil"}
+              <Badge
+                variant={
+                  vatNetNum > 0
+                    ? "warning"
+                    : vatNetNum < 0
+                      ? "success"
+                      : "secondary"
+                }
+              >
+                {vatNetNum > 0
+                  ? "Kurang Bayar"
+                  : vatNetNum < 0
+                    ? "Lebih Bayar"
+                    : "Nihil"}
               </Badge>
             </div>
             {query.isPending ? (
               <Skeleton className="h-6 w-36" />
             ) : (
               <span className="text-lg leading-6 font-semibold tracking-tight text-ink-strong tabular-nums">
-                {kpis ? rupiah(kpis.vat_net) : "-"}
+                {kpis ? rupiah(Math.abs(vatNetNum)) : "-"}
               </span>
             )}
             <span className="text-xs leading-4 text-muted-foreground tabular-nums">
@@ -1035,7 +1058,7 @@ export function OwnerDashboardPage({
                       className="text-base leading-snug font-semibold text-ink-strong tabular-nums"
                       title={rupiah(hubSpokeSummary.externalBuyTotal)}
                     >
-                      {shortRupiah(hubSpokeSummary.externalBuyTotal)}
+                      Rp {shortRupiah(hubSpokeSummary.externalBuyTotal)}
                     </span>
                   </div>
                   <div className="surface-inset flex flex-col gap-1 px-3 py-3">
@@ -1046,7 +1069,7 @@ export function OwnerDashboardPage({
                       className="text-base leading-snug font-semibold text-intercompany-ink tabular-nums"
                       title={rupiah(hubSpokeSummary.intercompanyTotal)}
                     >
-                      {shortRupiah(hubSpokeSummary.intercompanyTotal)}
+                      Rp {shortRupiah(hubSpokeSummary.intercompanyTotal)}
                     </span>
                   </div>
                   <div className="surface-inset flex flex-col gap-1 px-3 py-3">
@@ -1057,7 +1080,7 @@ export function OwnerDashboardPage({
                       className="text-base leading-snug font-semibold text-success-foreground tabular-nums"
                       title={rupiah(hubSpokeSummary.externalSellTotal)}
                     >
-                      {shortRupiah(hubSpokeSummary.externalSellTotal)}
+                      Rp {shortRupiah(hubSpokeSummary.externalSellTotal)}
                     </span>
                   </div>
                 </div>
@@ -1146,8 +1169,8 @@ export function OwnerDashboardPage({
           <div className="flex flex-col gap-1">
             <CardTitle>Ringkasan per PT</CardTitle>
             <CardDescription>
-              Klik aksi pada tiap baris untuk langsung membuka stok gudang atau
-              closing bulanan PT terkait.
+              Klik aksi pada tiap baris untuk langsung membuka AR Aging, stok
+              gudang, atau closing bulanan PT terkait.
             </CardDescription>
           </div>
         </CardHeader>
@@ -1242,10 +1265,16 @@ export function OwnerDashboardPage({
                             <Button
                               size="sm"
                               variant="ghost"
+                              onClick={() => onNavigate("arAging", u.id)}
+                            >
+                              AR
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
                               onClick={() => onNavigate("inventory", u.id)}
                             >
                               Stok
-                              <ArrowUpRight aria-hidden data-icon="inline-end" />
                             </Button>
                             <Button
                               size="sm"
@@ -1253,6 +1282,7 @@ export function OwnerDashboardPage({
                               onClick={() => onNavigate("closing", u.id)}
                             >
                               Closing
+                              <ArrowUpRight aria-hidden data-icon="inline-end" />
                             </Button>
                           </div>
                         </TableCell>
@@ -1290,7 +1320,12 @@ export function OwnerDashboardPage({
                 description="Tidak ada lokasi gudang dengan saldo menipis saat ini."
               />
             ) : (
-              (data?.stock.low_stock_positions ?? []).map((item) => (
+              (data?.stock.low_stock_positions ?? []).map((item) => {
+                const loc = formatInventoryLocation(item.site, item.warehouse)
+                const locText = loc.secondary
+                  ? `${loc.primary} / ${loc.secondary}`
+                  : loc.primary
+                return (
                 <div
                   key={`${item.business_unit_id}-${item.site}-${item.warehouse}-${item.item_id}-${item.uom}`}
                   className="surface-inset flex flex-wrap items-center justify-between gap-3 px-4 py-3"
@@ -1310,9 +1345,8 @@ export function OwnerDashboardPage({
                         {item.severity === "critical" ? "Kritis" : "Rendah"}
                       </Badge>
                     </div>
-                    <span className="text-xs text-muted-foreground">
-                      {item.sku} · {formatCodeLabel(item.site)} /{" "}
-                      {formatCodeLabel(item.warehouse)}
+                    <span className="text-xs text-muted-foreground" title={loc.title}>
+                      {item.sku} · {locText}
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -1330,7 +1364,7 @@ export function OwnerDashboardPage({
                     </Button>
                   </div>
                 </div>
-              ))
+              )})
             )}
           </CardContent>
         </Card>

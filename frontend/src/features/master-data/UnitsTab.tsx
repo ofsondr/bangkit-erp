@@ -126,10 +126,7 @@ export function UnitsTab({ canWrite }: { canWrite: boolean }) {
       header: "Entitas PT",
       cell: ({ row }) => (
         <div className="flex flex-col gap-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{row.original.name}</span>
-            <Badge variant="intercompany">Internal Grup</Badge>
-          </div>
+          <span className="font-medium">{row.original.name}</span>
           {row.original.address && (
             <span className="max-w-72 truncate text-xs text-muted-foreground">
               {row.original.address.replace(/\n/g, ", ")}

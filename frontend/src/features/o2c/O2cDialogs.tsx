@@ -1076,7 +1076,7 @@ export function CreateSalesInvoiceDialog({
                 if (!override.tax_reason.trim()) {
                   const info = itemById.get(line.item_id)
                   setOverrideError(
-                    `Alasan override PPN wajib diisi untuk ${info?.name ?? `Item #${line.item_id}`}.`
+                    `Alasan penyesuaian PPN wajib diisi untuk ${info?.name ?? `Item #${line.item_id}`}.`
                   )
                   return
                 }
@@ -1210,7 +1210,7 @@ export function CreateSalesInvoiceDialog({
               <div className="surface-inset flex flex-col gap-3 p-4">
                 <div className="flex flex-col gap-0.5">
                   <p className="text-xs font-semibold text-foreground">
-                    Klasifikasi PPN per baris (opsional override)
+                    Penyesuaian PPN per baris (opsional)
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Mengikuti kode pajak Sales Order. Ubah hanya jika diperlukan

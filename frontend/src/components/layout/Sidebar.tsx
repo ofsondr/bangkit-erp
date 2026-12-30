@@ -63,7 +63,7 @@ export const navigation = {
     title: "Laporan Closing Bulanan",
     group: "Keuangan",
     description:
-      "Ringkasan closing bruto AR/AP bulanan untuk PT aktif (pemetaan POC).",
+      "Ringkasan closing bulanan AR/AP dan rekap PPN masa pajak untuk PT aktif.",
     icon: CalendarCheck,
   },
   inventory: {
@@ -75,11 +75,11 @@ export const navigation = {
     icon: Warehouse,
   },
   stockAdjustment: {
-    label: "Saldo Awal & Adjustment",
-    title: "Saldo Awal & Adjustment Stok",
+    label: "Saldo Awal & Penyesuaian",
+    title: "Saldo Awal & Penyesuaian Stok",
     group: "Operasional",
     description:
-      "Catat saldo awal gudang dan penyesuaian tambah/kurang stok per PT, site, gudang, item, dan satuan dengan alasan wajib serta jejak audit.",
+      "Catat saldo awal gudang dan penyesuaian tambah/kurang stok beserta alasan audit.",
     icon: ClipboardCheck,
   },
   orders: {
@@ -103,27 +103,12 @@ export const navigation = {
     description: "PO intercompany masuk yang siap dikonversi menjadi Sales Order.",
     icon: Inbox,
   },
-  o2cGuide: {
-    label: "Panduan O2C",
-    title: "Panduan Order to Cash",
-    group: "Order to Cash",
-    description: "Panduan singkat alur penjualan dari pesanan hingga pelunasan.",
-    icon: BookOpen,
-  },
-  customers: {
-    label: "Pelanggan",
-    title: "Daftar Pelanggan",
-    group: "Order to Cash",
-    description:
-      "Pembeli eksternal dan internal antar-PT beserta profil PPN untuk PT aktif.",
-    icon: Users,
-  },
   customerPurchaseOrders: {
     label: "PO Pelanggan",
     title: "PO Pelanggan",
     group: "Order to Cash",
     description:
-      "Catat PO masuk dari pelanggan, validasi harga, stok, dan tagihan jatuh tempo, lalu konversi ke Sales Order sekali klik.",
+      "PO masuk dari pelanggan, validasi kelayakan, dan konversi ke Sales Order.",
     icon: FileVerified,
   },
   salesOrders: {
@@ -153,6 +138,21 @@ export const navigation = {
     group: "Order to Cash",
     description: "Pembayaran masuk dari pelanggan untuk invoice AR.",
     icon: Wallet,
+  },
+  customers: {
+    label: "Pelanggan",
+    title: "Daftar Pelanggan",
+    group: "Order to Cash",
+    description:
+      "Pembeli eksternal dan internal antar-PT beserta profil PPN untuk PT aktif.",
+    icon: Users,
+  },
+  o2cGuide: {
+    label: "Panduan O2C",
+    title: "Panduan Order to Cash",
+    group: "Referensi",
+    description: "Panduan singkat alur penjualan dari pesanan hingga pelunasan.",
+    icon: BookOpen,
   },
   archive: {
     label: "Arsip PO Lama",
@@ -241,7 +241,11 @@ function SidebarInner({
                     <ChevronLeft aria-hidden="true" />
                   )
                 }
-                tooltip="Perluas navigasi (Ctrl+B)"
+                tooltip={
+                  collapsed
+                    ? "Perluas navigasi (Ctrl+B)"
+                    : "Ciutkan navigasi (Ctrl+B)"
+                }
                 onClick={toggle}
                 className="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground"
               >

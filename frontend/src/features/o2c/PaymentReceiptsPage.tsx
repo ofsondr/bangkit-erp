@@ -240,7 +240,7 @@ export function PaymentReceiptsPage({
                   onClick={() => setSearch("")}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
               <Tooltip>

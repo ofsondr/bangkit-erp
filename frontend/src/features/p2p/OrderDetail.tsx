@@ -64,15 +64,17 @@ import { cn } from "@/lib/utils"
 import {
   auditActionLabels,
   formatCodeLabel,
+  formatPeriod,
   parseIsoDate,
   paymentMethodLabels,
   rupiah,
+  statusLabels,
   tanggal,
   tanggalWaktu,
   today,
   unitLabel,
 } from "@/utils/format"
-import { POULTRY_EXEMPT_SKU_NOTE } from "@/utils/vat"
+import { POULTRY_EXEMPT_SKU_NOTE, vatShortLabel } from "@/utils/vat"
 import { ConvertIntercompanyPoDialog } from "@/features/o2c/O2cDialogs"
 import { canOperateSales, type SalesOrder } from "@/features/o2c/queries"
 import { InvoiceForm, PaymentForm, ReceiptForm } from "./OrderTransactionForms"
@@ -231,7 +233,7 @@ export function OrderDetail({
     details: [
       ["Tanggal", tanggal(order.order_date)],
       ["Vendor", order.vendor?.name ?? order.vendor_name ?? "-"],
-      ["Status", order.status],
+      ["Status", statusLabels[order.status] ?? formatCodeLabel(order.status)],
     ],
     rows: order.items.map((item) => [
       item.item_name,
@@ -495,7 +497,7 @@ export function OrderDetail({
                       <span className="font-medium">{item.item_name}</span>
                       {item.tax_reason && (
                         <span className="text-xs text-muted-foreground">
-                          Override PPN: {item.tax_reason}
+                          Penyesuaian PPN: {item.tax_reason}
                         </span>
                       )}
                     </div>
@@ -807,81 +809,17 @@ export function OrderDetail({
                             <CardHeader>
                               <div className="flex flex-col gap-1">
                                 <CardTitle>{invoice.invoice_number}</CardTitle>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    setInvoiceDocument({
-                            pdfPath: `/invoices/${invoice.id}/pdf`,
-                                      title: "Ringkasan Invoice Vendor",
-                                      number: invoice.invoice_number,
-                                      issuer: printOrder.issuer,
-                                      address: printOrder.address,
-                                      npwp: printOrder.npwp,
-                                      details: [
-                                        ["Vendor", order.vendor?.name ?? order.vendor_name ?? "-"],
-                                        ["PO", order.po_number],
-                                        [
-                                          "Tanggal",
-                                          invoice.invoice_date
-                                            ? tanggal(invoice.invoice_date)
-                                            : "-",
-                                        ],
-                                        [
-                                          "Jatuh tempo",
-                                          tanggal(invoice.due_date),
-                                        ],
-                                      ],
-                                      columns: [
-                                        "Barang",
-                                        "Kode pajak",
-                                        "DPP",
-                                        "PPN",
-                                      ],
-                                      rows: invoice.tax_lines?.length
-                                        ? invoice.tax_lines.map((line) => [
-                                            itemNameById.get(line.item_id) ??
-                                              "Item #" + line.item_id,
-                                            line.tax_code ?? "-",
-                                            rupiah(line.dpp),
-                                            rupiah(line.tax_amount),
-                                          ])
-                                        : undefined,
-                                      notes: invoice.tax_invoice_number
-                                        ? "Nomor faktur pajak: " +
-                                          invoice.tax_invoice_number
-                                        : undefined,
-                                      totals: [
-                                        [
-                                          "Total invoice",
-                                          rupiah(invoice.total_amount),
-                                        ],
-                                        [
-                                          "Dibayar",
-                                          rupiah(invoice.paid_amount),
-                                        ],
-                                        [
-                                          "Sisa",
-                                          rupiah(
-                                            centsToDecimal(remainingCents)
-                                          ),
-                                        ],
-                                      ],
-                                    })
-                                    printDialog.current?.showModal()
-                                  }}
-                                >
-                                  Pratinjau invoice
-                                </Button>
                                 <CardDescription className="flex flex-wrap items-center gap-2">
-                                  <DueDateBadge
-                                    bucket={
-                                      invoice.payment_status === "PAID"
-                                        ? 2
-                                        : invoiceDueBucket(invoice.due_date)
-                                    }
-                                    label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
-                                  />
+                                  {invoice.payment_status === "PAID" ? (
+                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                      JT {tanggal(invoice.due_date)}
+                                    </span>
+                                  ) : (
+                                    <DueDateBadge
+                                      bucket={invoiceDueBucket(invoice.due_date)}
+                                      label={`Jatuh tempo ${tanggal(invoice.due_date)}`}
+                                    />
+                                  )}
                                   <StatusBadge
                                     status={invoice.payment_status}
                                   />
@@ -916,22 +854,99 @@ export function OrderDetail({
                                   </p>
                                 )}
                               </div>
-                              {invoice.has_attachment && (
-                                <CardAction>
+                              <CardAction>
+                                <div className="flex flex-wrap items-center gap-2">
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() =>
-                                      download.mutate({
-                                        path: `/invoices/${invoice.id}/attachment`,
-                                        name: "invoice",
+                                    onClick={() => {
+                                      setInvoiceDocument({
+                                        pdfPath: `/invoices/${invoice.id}/pdf`,
+                                        title: "Ringkasan Invoice Vendor",
+                                        number: invoice.invoice_number,
+                                        issuer: printOrder.issuer,
+                                        address: printOrder.address,
+                                        npwp: printOrder.npwp,
+                                        details: [
+                                          [
+                                            "Vendor",
+                                            order.vendor?.name ??
+                                              order.vendor_name ??
+                                              "-",
+                                          ],
+                                          ["PO", order.po_number],
+                                          [
+                                            "Tanggal",
+                                            invoice.invoice_date
+                                              ? tanggal(invoice.invoice_date)
+                                              : "-",
+                                          ],
+                                          [
+                                            "Jatuh tempo",
+                                            tanggal(invoice.due_date),
+                                          ],
+                                        ],
+                                        columns: [
+                                          "Barang",
+                                          "Kode pajak",
+                                          "DPP",
+                                          "PPN",
+                                        ],
+                                        rows: invoice.tax_lines?.length
+                                          ? invoice.tax_lines.map((line) => [
+                                              itemNameById.get(line.item_id) ??
+                                                "Item #" + line.item_id,
+                                              vatShortLabel(line.tax_code),
+                                              rupiah(line.dpp),
+                                              rupiah(line.tax_amount),
+                                            ])
+                                          : undefined,
+                                        notes: invoice.tax_invoice_number
+                                          ? "Nomor faktur pajak: " +
+                                            invoice.tax_invoice_number
+                                          : undefined,
+                                        totals: [
+                                          [
+                                            "Total invoice",
+                                            rupiah(invoice.total_amount),
+                                          ],
+                                          [
+                                            "Dibayar",
+                                            rupiah(invoice.paid_amount),
+                                          ],
+                                          [
+                                            "Sisa",
+                                            rupiah(
+                                              centsToDecimal(remainingCents)
+                                            ),
+                                          ],
+                                        ],
                                       })
-                                    }
+                                      printDialog.current?.showModal()
+                                    }}
                                   >
-                                    Unduh lampiran
+                                    <Printer
+                                      aria-hidden
+                                      data-icon="inline-start"
+                                    />
+                                    Pratinjau PDF
                                   </Button>
-                                </CardAction>
-                              )}
+                                  {invoice.has_attachment && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() =>
+                                        download.mutate({
+                                          path: `/invoices/${invoice.id}/attachment`,
+                                          name: "invoice",
+                                        })
+                                      }
+                                    >
+                                      Unduh lampiran
+                                    </Button>
+                                  )}
+                                </div>
+                              </CardAction>
                             </CardHeader>
                             <CardContent className="flex flex-col gap-4">
                               {(invoice.dpp !== null &&
@@ -960,11 +975,10 @@ export function OrderDetail({
                                       Masa pajak
                                     </dt>
                                     <dd className="font-medium text-foreground">
-                                      {(
+                                      {formatPeriod(
                                         invoice.tax_invoice_date ??
-                                        invoice.invoice_date ??
-                                        ""
-                                      ).slice(0, 7) || "-"}
+                                          invoice.invoice_date
+                                      )}
                                     </dd>
                                   </div>
                                 </dl>

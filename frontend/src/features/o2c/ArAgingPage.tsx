@@ -232,18 +232,15 @@ export function ArAgingPage({
       cell: ({ row }) => {
         const bucket = arBucketForDueDate(row.original.due_date, asOf)
         return (
-          <Badge variant={bucket.badgeVariant}>
-            {tanggal(row.original.due_date)}
-          </Badge>
+          <div className="flex flex-col items-start gap-1">
+            <Badge variant={bucket.badgeVariant}>
+              {tanggal(row.original.due_date)}
+            </Badge>
+            <span className="text-xs leading-4 text-muted-foreground">
+              {bucket.label}
+            </span>
+          </div>
         )
-      },
-    },
-    {
-      id: "bucket",
-      header: "Kelompok Umur",
-      cell: ({ row }) => {
-        const bucket = arBucketForDueDate(row.original.due_date, asOf)
-        return <span className="text-xs text-muted-foreground">{bucket.label}</span>
       },
     },
     {
@@ -365,15 +362,9 @@ export function ArAgingPage({
         <Card>
           <CardHeader>
             <CardTitle>Total sisa piutang (AR)</CardTitle>
-            <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="inline-flex items-center gap-2">
-                <DollarCircle aria-hidden className="size-4" />
-                {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "PT Aktif"}
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <CalendarDays aria-hidden className="size-4" />
-                {tanggal(asOf)}
-              </span>
+            <CardDescription className="inline-flex items-center gap-2">
+              <DollarCircle aria-hidden className="size-4" />
+              Tagihan pelanggan yang belum lunas
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
@@ -467,8 +458,7 @@ export function ArAgingPage({
         <CardHeader>
           <CardTitle>Piutang berdasarkan kelompok umur</CardTitle>
           <CardDescription>
-            {unitInfo ? `${unitInfo.code} - ${unitInfo.name}` : "PT Aktif"} ·
-            Per {tanggal(asOf)}
+            Distribusi sisa piutang berdasarkan status jatuh tempo
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -451,7 +451,7 @@ export function useCreateStockAdjustment(unit: number) {
             queryKey[2] === "inventory",
         }),
         client.invalidateQueries({
-          queryKey: ["owner-dashboard"],
+          queryKey: ["dashboard-owner"],
         }),
       ])
     },

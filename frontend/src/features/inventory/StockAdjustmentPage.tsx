@@ -337,8 +337,8 @@ export function StockAdjustmentPage({
           value={(summary?.total_count ?? meta.total).toLocaleString("id-ID")}
           hint={
             unitInfo
-              ? `Riwayat saldo awal & adjustment di ${unitInfo.code}`
-              : "Riwayat saldo awal & adjustment"
+              ? `Riwayat saldo awal & penyesuaian di ${unitInfo.code}`
+              : "Riwayat saldo awal & penyesuaian"
           }
           active={typeFilter === "all"}
           onClick={() => {
@@ -399,24 +399,10 @@ export function StockAdjustmentPage({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {canAdjust ? (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => openAdjustmentDialog("ADJUSTMENT_OUT")}
-              >
-                Kurangi Stok (-)
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => openAdjustmentDialog("ADJUSTMENT_IN")}
-              >
-                Tambah Stok (+)
-              </Button>
-              <Button onClick={() => openAdjustmentDialog("OPENING_BALANCE")}>
-                <Plus aria-hidden data-icon="inline-start" />
-                Catat Saldo Awal / Adjustment
-              </Button>
-            </>
+            <Button onClick={() => openAdjustmentDialog("OPENING_BALANCE")}>
+              <Plus aria-hidden data-icon="inline-start" />
+              Catat Saldo Awal / Penyesuaian
+            </Button>
           ) : (
             <Badge variant="outline">Akses lihat saja</Badge>
           )}
@@ -486,7 +472,7 @@ export function StockAdjustmentPage({
                   onClick={clearFilters}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
               <Tooltip>

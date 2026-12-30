@@ -139,21 +139,22 @@ export function SalesInvoicesPage({
   const columns: ColumnDef<SalesInvoice>[] = [
     {
       accessorKey: "number",
-      header: "Invoice AR / DO",
+      header: "Invoice AR",
       cell: ({ row }) => {
         const shipment = lookups.shipmentById.get(row.original.shipment_id)
         const order = lookups.orderForInvoice(row.original)
+        const refParts = [
+          order?.number,
+          shipment?.number ?? `DO #${row.original.shipment_id}`,
+        ].filter(Boolean)
         return (
           <div className="flex flex-col gap-0.5">
-            <span className="font-semibold tabular-nums">{row.original.number}</span>
-            <span className="text-xs leading-4 text-muted-foreground tabular-nums">
-              {shipment?.number ?? `DO #${row.original.shipment_id}`}
+            <span className="font-semibold tabular-nums">
+              {row.original.number}
             </span>
-            {order && (
-              <span className="text-xs leading-4 text-muted-foreground tabular-nums">
-                {order.number}
-              </span>
-            )}
+            <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+              {refParts.join(" · ")}
+            </span>
           </div>
         )
       },
@@ -177,22 +178,20 @@ export function SalesInvoicesPage({
         const inv = row.original
         const hasTax = inv.tax_amount !== null && inv.tax_amount !== undefined
         return (
-          <div className="flex flex-col gap-0.5 text-xs leading-4 tabular-nums">
+          <div
+            className="flex flex-col gap-0.5 text-xs leading-4 tabular-nums"
+            title={
+              hasTax
+                ? `DPP ${rupiah(inv.dpp)} · PPN ${rupiah(inv.tax_amount)}`
+                : undefined
+            }
+          >
             <span className="font-medium text-foreground">
-              {inv.tax_invoice_number ?? "Belum ada Faktur Pajak"}
+              {inv.tax_invoice_number || "—"}
             </span>
-            {hasTax ? (
-              <>
-                <span className="text-muted-foreground">
-                  DPP {rupiah(inv.dpp)}
-                </span>
-                <span className="text-muted-foreground">
-                  PPN {rupiah(inv.tax_amount)}
-                </span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">Tanpa klasifikasi PPN</span>
-            )}
+            <span className="text-muted-foreground">
+              {hasTax ? `PPN ${rupiah(inv.tax_amount)}` : "Belum diklasifikasi"}
+            </span>
           </div>
         )
       },
@@ -202,9 +201,16 @@ export function SalesInvoicesPage({
       header: "Jatuh Tempo",
       cell: ({ row }) => {
         const status = invoicePaymentStatus(row.original)
+        if (status === "PAID") {
+          return (
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {tanggal(row.original.due_date)}
+            </span>
+          )
+        }
         return (
           <DueDateBadge
-            bucket={status === "PAID" ? 2 : dueBucket(row.original.due_date)}
+            bucket={dueBucket(row.original.due_date)}
             label={tanggal(row.original.due_date)}
           />
         )
@@ -346,7 +352,7 @@ export function SalesInvoicesPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
               <Tooltip>

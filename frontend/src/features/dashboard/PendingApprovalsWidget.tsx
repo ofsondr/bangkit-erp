@@ -124,8 +124,8 @@ export function PendingApprovalsWidget({
               </div>
               <p className="text-xs text-muted-foreground">
                 {row.vendor_name} · {tanggal(row.order_date)} · oleh{" "}
-                {row.creator_name} ({row.approval_count}/
-                {row.required_approvals})
+                {row.creator_name} · Tahap {row.approval_count}/
+                {row.required_approvals}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

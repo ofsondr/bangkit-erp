@@ -168,11 +168,13 @@ export function CustomersPage({
                 <Badge variant="outline">Eksternal</Badge>
               )}
             </div>
-            {linked && (
-              <span className="text-xs text-muted-foreground">
-                PT Terkait: {linked.code} - {linked.name}
-              </span>
-            )}
+            {linked &&
+              linked.name.trim().toLowerCase() !==
+                row.original.name.trim().toLowerCase() && (
+                <span className="text-xs text-muted-foreground">
+                  PT Terkait: {linked.code} - {linked.name}
+                </span>
+              )}
           </div>
         )
       },
@@ -370,7 +372,7 @@ export function CustomersPage({
                   }}
                 >
                   <X aria-hidden data-icon="inline-start" />
-                  Hapus
+                  Reset
                 </Button>
               )}
               <Tooltip>

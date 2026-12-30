@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
-import { ClipboardCheck, Refresh } from "@/components/icons"
+import { ClipboardCheck } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,11 +23,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { FormDatePicker } from "@/components/layout/DatePicker"
 import { ErrorMessage } from "@/components/layout/feedback"
 import { FormSelect, OptionSelect } from "@/components/layout/OptionSelect"
@@ -35,6 +30,7 @@ import { hasFullAccess, type BusinessUnit, type Role } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { formatCodeLabel, today, unitLabel } from "@/utils/format"
 import {
+  formatInventoryLocation,
   formatQty,
   formatSignedQty,
   generateUuid,
@@ -219,7 +215,6 @@ export function StockAdjustmentDialog({
   const watchedSite = useWatch({ control, name: "site" })
   const watchedWarehouse = useWatch({ control, name: "warehouse" })
   const watchedQty = useWatch({ control, name: "qty" })
-  const watchedReference = useWatch({ control, name: "reference" })
 
   const selectedUnitId = canPickUnit
     ? Number(watchedTargetUnitId) || unit
@@ -379,7 +374,7 @@ export function StockAdjustmentDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2 pr-6">
-            <DialogTitle>Catat Saldo Awal / Adjustment Stok</DialogTitle>
+            <DialogTitle>Catat Saldo Awal / Penyesuaian Stok</DialogTitle>
             <Badge variant={typeMeta.badgeVariant}>{typeMeta.shortLabel}</Badge>
           </div>
           <DialogDescription>
@@ -482,10 +477,16 @@ export function StockAdjustmentDialog({
                   placeholder="Isi item, satuan, site & gudang otomatis dari saldo…"
                   searchable
                   searchPlaceholder="Cari item, site, atau gudang…"
-                  options={activeBalances.map((b) => ({
-                    value: balanceOptionKey(b),
-                    label: `${itemName(b.item_id)} · ${formatCodeLabel(b.site)} / ${formatCodeLabel(b.warehouse)} (${formatQty(b.balance)} ${unitLabel(b.uom)})`,
-                  }))}
+                  options={activeBalances.map((b) => {
+                    const loc = formatInventoryLocation(b.site, b.warehouse)
+                    const locText = loc.secondary
+                      ? `${loc.primary} / ${loc.secondary}`
+                      : loc.primary
+                    return {
+                      value: balanceOptionKey(b),
+                      label: `${itemName(b.item_id)} · ${locText} (${formatQty(b.balance)} ${unitLabel(b.uom)})`,
+                    }
+                  })}
                   onChange={applyBalancePreset}
                 />
               </Field>
@@ -610,84 +611,43 @@ export function StockAdjustmentDialog({
               </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!errors.qty}>
-                <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor="adjustment-qty">
-                    {watchedType === "ADJUSTMENT_OUT"
-                      ? "Jumlah pengurangan"
-                      : "Jumlah penambahan"}
-                  </FieldLabel>
-                  {watchedType === "ADJUSTMENT_OUT" && currentBalance > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setValue(
-                          "qty",
-                          currentBalance.toFixed(2).replace(/\.?0+$/, ""),
-                          { shouldValidate: true }
-                        )
-                      }
-                      className="text-xs leading-4 font-medium text-primary hover:underline"
-                    >
-                      Isi maks. ({formatQty(currentBalance)})
-                    </button>
-                  )}
-                </div>
-                <Input
-                  id="adjustment-qty"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  className="tabular-nums"
-                  aria-invalid={!!errors.qty}
-                  {...register("qty")}
-                />
-                <FieldDescription>
-                  Minimal 0,01, maksimal 2 angka desimal.
-                </FieldDescription>
-                {errors.qty && <FieldError errors={[errors.qty]} />}
-              </Field>
-
-              <Field data-invalid={!!errors.reference}>
-                <FieldLabel htmlFor="adjustment-reference">
-                  Referensi unik (UUID)
+            <Field data-invalid={!!errors.qty}>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="adjustment-qty">
+                  {watchedType === "ADJUSTMENT_OUT"
+                    ? "Jumlah pengurangan"
+                    : "Jumlah penambahan"}
                 </FieldLabel>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="adjustment-reference"
-                    readOnly
-                    value={watchedReference}
-                    className="bg-recessed text-xs text-muted-foreground tabular-nums"
-                    aria-invalid={!!errors.reference}
-                  />
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          aria-label="Buat referensi UUID baru"
-                          onClick={() =>
-                            setValue("reference", generateUuid(), {
-                              shouldValidate: true,
-                            })
-                          }
-                        />
-                      }
-                    >
-                      <Refresh aria-hidden />
-                    </TooltipTrigger>
-                    <TooltipContent>Buat UUID baru</TooltipContent>
-                  </Tooltip>
-                </div>
-                <FieldDescription>
-                  Mencegah duplikasi mutasi saat dikirim ulang.
-                </FieldDescription>
-                {errors.reference && <FieldError errors={[errors.reference]} />}
-              </Field>
-            </div>
+                {watchedType === "ADJUSTMENT_OUT" && currentBalance > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue(
+                        "qty",
+                        currentBalance.toFixed(2).replace(/\.?0+$/, ""),
+                        { shouldValidate: true }
+                      )
+                    }
+                    className="text-xs leading-4 font-medium text-primary hover:underline"
+                  >
+                    Isi maks. ({formatQty(currentBalance)})
+                  </button>
+                )}
+              </div>
+              <Input
+                id="adjustment-qty"
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                className="tabular-nums"
+                aria-invalid={!!errors.qty}
+                {...register("qty")}
+              />
+              <FieldDescription>
+                Minimal 0,01, maksimal 2 angka desimal.
+              </FieldDescription>
+              {errors.qty && <FieldError errors={[errors.qty]} />}
+            </Field>
 
             {watchedItemId && watchedUom && watchedSite && watchedWarehouse && (
               <div className="surface-inset grid gap-3 p-4 sm:grid-cols-3">

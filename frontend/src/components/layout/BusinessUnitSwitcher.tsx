@@ -19,7 +19,7 @@ export function BusinessUnitSwitcher({
         PT Aktif
         <InfoTooltip
           label="Tentang konteks PT aktif"
-          text="Semua aktivitas Pengadaan (PO, PR, Inbox) dan Order to Cash (Pelanggan, Sales Order, Pengiriman, Invoice AR, Penerimaan Pembayaran, AR Aging) berjalan sesuai PT yang dipilih."
+          text="Semua aktivitas Pengadaan, Stok & Penyesuaian, Order to Cash, AR Aging, serta Closing & PPN berjalan sesuai PT yang dipilih."
         />
       </span>
       <OptionSelect
