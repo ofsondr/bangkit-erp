@@ -178,15 +178,19 @@ class OwnerDashboardService
             ->count();
 
         // --- 4. Stock Overview across PT ---
-        $poAvgPrices = DB::table('purchase_order_items')
-            ->selectRaw('item_id, AVG(unit_price) as avg_price')
-            ->groupBy('item_id')
-            ->pluck('avg_price', 'item_id');
+        $priceKey = static fn (object $row): string => "{$row->business_unit_id}:{$row->item_id}:{$row->uom}";
+        $poAvgPrices = DB::table('purchase_order_items as lines')
+            ->join('purchase_orders as orders', 'orders.id', '=', 'lines.purchase_order_id')
+            ->select('orders.business_unit_id', 'lines.item_id', 'lines.uom')
+            ->selectRaw('AVG(lines.unit_price) as avg_price')
+            ->groupBy('orders.business_unit_id', 'lines.item_id', 'lines.uom')
+            ->get()->keyBy($priceKey);
 
         $soAvgPrices = DB::table('sales_order_items')
-            ->selectRaw('item_id, AVG(unit_price) as avg_price')
-            ->groupBy('item_id')
-            ->pluck('avg_price', 'item_id');
+            ->select('business_unit_id', 'item_id', 'uom')
+            ->selectRaw('AVG(unit_price) as avg_price')
+            ->groupBy('business_unit_id', 'item_id', 'uom')
+            ->get()->keyBy($priceKey);
 
         $stockRows = DB::table('stock_movements')
             ->join('items', 'items.id', '=', 'stock_movements.item_id')
@@ -234,7 +238,8 @@ class OwnerDashboardService
                 continue;
             }
             $itemId = (int) $row->item_id;
-            $rawPrice = $poAvgPrices[$itemId] ?? $soAvgPrices[$itemId] ?? 0;
+            $key = $priceKey($row);
+            $rawPrice = $poAvgPrices[$key]->avg_price ?? $soAvgPrices[$key]->avg_price ?? 0;
             $unitPrice = self::decimal($rawPrice);
             $estValue = bcmul($balance, $unitPrice, 2);
 
