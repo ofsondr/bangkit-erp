@@ -44,6 +44,24 @@ class ProcureToPayTest extends TestCase
         $this->term = DB::table('payment_terms')->insertGetId(['name' => 'Net 30', 'days' => 30]);
     }
 
+    public function test_receiving_a_service_completes_the_po_without_creating_stock(): void
+    {
+        $unit = DB::table('business_units')->find($this->units['PTA']);
+        $actor = $this->account('ADMIN_UNIT', 'PTA');
+        DB::table('items')->where('id', $this->item)->update(['item_type' => 'SERVICE']);
+        $service = app(Procurement::class);
+        $id = $service->createOrder($unit, $actor, $this->orderPayload());
+        DB::table('purchase_orders')->where('id', $id)->update(['status' => 'APPROVED']);
+        $line = DB::table('purchase_order_items')->where('purchase_order_id', $id)->value('id');
+        $receipt = $service->receive($unit, $actor, $id, ['received_date' => '2026-12-21', 'items' => [
+            ['purchase_order_item_id' => $line, 'qty_received' => '2.00'],
+        ]]);
+        $this->assertDatabaseHas('purchase_orders', ['id' => $id, 'status' => 'RECEIVED']);
+        $this->assertDatabaseHas('goods_receipt_items', ['goods_receipt_id' => $receipt, 'affects_inventory' => false]);
+        DB::table('items')->where('id', $this->item)->update(['item_type' => 'OTHER']);
+        $this->assertDatabaseMissing('stock_movements', ['kind' => 'PO_RECEIPT', 'document_id' => $receipt]);
+    }
+
     public function test_tax_defaults_overrides_and_partial_invoice_rounding(): void
     {
         $unit = DB::table('business_units')->find($this->units['PTA']);

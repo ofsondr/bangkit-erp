@@ -228,6 +228,7 @@ class Procurement
                     $this->invalid('items', 'The received quantity exceeds the order quantity.');
                 }
                 $line['uom'] = $pendingItem->uom;
+                $line['affects_inventory'] = $pendingItem->item_type !== ItemClassification::SERVICE;
             }
             unset($line);
 
@@ -396,7 +397,7 @@ class Procurement
             ->join('items', 'items.id', '=', 'line.item_id')
             ->leftJoinSub($received, 'received', 'received.purchase_order_item_id', '=', 'line.id')
             ->where('line.purchase_order_id', $id)->orderBy('line.id')
-            ->select('line.*', 'items.name as item_name')
+            ->select('line.*', 'items.name as item_name', 'items.item_type')
             ->selectRaw('COALESCE(received.qty_received, 0) as qty_received')->get()
             ->each(function (object $line): void {
                 $line->qty = (string) $line->qty;
