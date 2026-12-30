@@ -1,0 +1,12 @@
+name: Verify backend PDF image
+on:
+  push:
+    branches: [verify/invoice-pdf-6472f8e]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --progress=plain -t invoice-pdf-check backend
