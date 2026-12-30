@@ -126,8 +126,7 @@ class StockAdjustmentTest extends TestCase
             ->getJson('/api/v1/inventory/balances')
             ->assertOk();
 
-        $matchingBalance = collect($balanceRes->json('data'))->first(fn (array $row) =>
-            $row['site'] === 'FARM01'
+        $matchingBalance = collect($balanceRes->json('data'))->first(fn (array $row) => $row['site'] === 'FARM01'
             && $row['warehouse'] === 'WH_UTAMA'
             && (int) $row['item_id'] === (int) $item->id
             && $row['uom'] === $item->default_uom
@@ -142,18 +141,15 @@ class StockAdjustmentTest extends TestCase
             ->assertOk();
 
         $movements = collect($movementsRes->json('data'));
-        $this->assertTrue($movements->contains(fn (array $m) =>
-            $m['kind'] === 'OPENING_BALANCE'
+        $this->assertTrue($movements->contains(fn (array $m) => $m['kind'] === 'OPENING_BALANCE'
             && (int) $m['document_id'] === $openingId
             && $m['reason'] === 'Saldo awal stok hasil opname awal go-live'
             && $m['created_by_name'] === $owner->name
         ));
-        $this->assertTrue($movements->contains(fn (array $m) =>
-            $m['kind'] === 'ADJUSTMENT_IN'
+        $this->assertTrue($movements->contains(fn (array $m) => $m['kind'] === 'ADJUSTMENT_IN'
             && (int) $m['document_id'] === (int) $inRes->json('id')
         ));
-        $this->assertTrue($movements->contains(fn (array $m) =>
-            $m['kind'] === 'ADJUSTMENT_OUT'
+        $this->assertTrue($movements->contains(fn (array $m) => $m['kind'] === 'ADJUSTMENT_OUT'
             && (int) $m['document_id'] === (int) $outRes->json('id')
             && (float) $m['qty'] === -20.75
         ));
@@ -188,6 +184,13 @@ class StockAdjustmentTest extends TestCase
         $this->assertContains('OPENING_BALANCE', $kinds);
         $this->assertContains('ADJUSTMENT_IN', $kinds);
         $this->assertContains('ADJUSTMENT_OUT', $kinds);
+
+        DB::table('stock_adjustments')->where('id', $openingId)->update(['uom' => 'PALLET']);
+        $summary = $this->getJson('/api/v1/inventory/adjustments')->assertOk()->json('summary');
+        $this->assertNull($summary['total_in_qty']);
+        $this->assertNull($summary['total_out_qty']);
+        $this->assertCount(2, $summary['by_uom']);
+        $this->assertSame('0.00', collect($summary['by_uom'])->keyBy('uom')['PALLET']['total_out_qty']);
     }
 
     public function test_stock_adjustment_validates_required_reason_and_enforces_unit_and_role_permissions(): void

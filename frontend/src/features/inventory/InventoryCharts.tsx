@@ -152,19 +152,10 @@ export function InventoryCharts({
   const data = query.data
   const summary = data?.summary
 
-  const activeUomSuffix = useMemo(() => {
-    if (uom !== "all") return ` ${unitLabel(uom)}`
-    if (summary && summary.available_uoms.length === 1) {
-      return ` ${unitLabel(summary.available_uoms[0].uom)}`
-    }
-    return ""
-  }, [uom, summary])
-
-  const hasMixedUoms =
-    uom === "all" && (summary?.available_uoms.length ?? 0) > 1
+  const activeUomSuffix = summary?.active_uom ? ` ${unitLabel(summary.active_uom)}` : ""
 
   const uomOptions = useMemo(() => {
-    const base = [{ value: "all", label: "Semua satuan" }]
+    const base = [{ value: "all", label: "Otomatis (satuan terbanyak)" }]
     if (!summary) return base
     return [
       ...base,
@@ -187,7 +178,7 @@ export function InventoryCharts({
     return (data?.stock_by_item ?? []).slice(0, 10).map((item) => ({
       id: `${item.item_id}-${item.uom}`,
       label: truncateLabel(
-        hasMixedUoms ? `${item.item_name} (${item.uom})` : item.item_name,
+        item.item_name,
         24
       ),
       fullName: item.item_name,
@@ -197,7 +188,7 @@ export function InventoryCharts({
       locations: item.locations_count,
       barColor: (item.balance < 0 ? "negative" : "chart-1") as ChartColor,
     }))
-  }, [data?.stock_by_item, hasMixedUoms])
+  }, [data?.stock_by_item])
 
   const pieData = useMemo<PieDatum[]>(() => {
     if (pieMode === "warehouse") {
@@ -307,9 +298,7 @@ export function InventoryCharts({
               )}
             </div>
             <p className="text-xs leading-4 text-muted-foreground">
-              {hasMixedUoms
-                ? "Menampilkan gabungan semua satuan. Pilih satu satuan untuk perbandingan volume yang setara."
-                : summary?.since
+              {summary?.since
                   ? `Rentang ${tanggal(summary.since)} s.d. ${tanggal(summary.as_of)} · ${summary.granularity === "week" ? "Agregasi mingguan" : "Agregasi harian"}.`
                   : "Menampilkan seluruh riwayat mutasi stok gudang."}
             </p>
