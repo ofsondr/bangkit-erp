@@ -137,6 +137,10 @@ class ProcureToPayTest extends TestCase
         ]], $headers)->assertCreated()->json('data.id');
         $line = DB::table('sales_order_items')->where('sales_order_id', $order)->firstOrFail();
         $this->assertSame('EXEMPT', $line->tax_code);
+        $this->postJson('/api/v1/inventory/adjustments', [
+            'reference' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'OPENING_BALANCE', 'site' => 'MAIN',
+            'warehouse' => 'MAIN', 'item_id' => $this->item, 'uom' => 'Sak', 'qty' => '1.00', 'reason' => 'Fixture saldo awal', 'date' => $date['date'],
+        ], $headers)->assertCreated();
         $shipment = $this->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $headers)->assertCreated()->json('data.id');
         $invoice = $this->postJson("/api/v1/shipments/{$shipment}/sales-invoices", $date + [
             'due_date' => '2026-12-30', 'tax_invoice_date' => '2026-12-01', 'tax_invoice_number' => 'DEMO-1',
@@ -157,6 +161,11 @@ class ProcureToPayTest extends TestCase
         $date = ['date' => '2026-12-29'];
         $order = $this->postJson('/api/v1/sales-orders', $date + ['customer_id' => $customer, 'items' => [['item_id' => $this->item, 'qty' => '2.50', 'unit_price' => '10.03', 'uom' => 'Kg']]], $a)->assertCreated()->json('data');
         $this->assertEquals(25.08, $order['total_amount']);
+        $this->postJson('/api/v1/inventory/adjustments', [
+            'reference' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'OPENING_BALANCE', 'site' => 'MAIN',
+            'warehouse' => 'MAIN', 'item_id' => $this->item, 'uom' => 'Kg', 'qty' => '2.50', 'reason' => 'Fixture saldo awal', 'date' => $date['date'],
+        ], $a)->assertCreated();
+        $this->postJson("/api/v1/sales-orders/{$order['id']}/shipments", $date + ['warehouse' => 'OTHER'], $a)->assertUnprocessable()->assertJsonValidationErrors('warehouse');
         $shipment = $this->postJson("/api/v1/sales-orders/{$order['id']}/shipments", $date, $a)->assertCreated()->json('data.id');
         $return = "/api/v1/shipments/{$shipment}/returns";
         $this->postJson($return, $date + ['reason' => 'Rejected delivery'], $a)->assertCreated();
@@ -181,6 +190,11 @@ class ProcureToPayTest extends TestCase
         $order = $this->actingAs($seller)->postJson($convert, $date, $b)->assertCreated()->json('data.id');
         $this->postJson($convert, $date, $b)->assertCreated()->assertJsonPath('data.id', $order);
         $this->actingAs($buyer)->getJson("/api/v1/sales-orders/{$order}", $d)->assertNotFound();
+        $this->actingAs($seller);
+        $this->postJson('/api/v1/inventory/adjustments', [
+            'reference' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'OPENING_BALANCE', 'site' => 'MAIN',
+            'warehouse' => 'MAIN', 'item_id' => $this->item, 'uom' => 'Sak', 'qty' => '2.00', 'reason' => 'Fixture saldo awal', 'date' => $date['date'],
+        ], $b)->assertCreated();
         $ship = $this->actingAs($seller)->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $b)->assertCreated()->json('data.id');
         $this->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $b)->assertUnprocessable();
         $invoice = $this->postJson("/api/v1/shipments/{$ship}/sales-invoices", $date + ['due_date' => '2027-01-02'], $b)->assertCreated()->json('data');

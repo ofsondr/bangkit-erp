@@ -14,6 +14,9 @@ class Sales
     public function post(object $unit, int $actor, string $action, array $data, ?int $id = null): object
     {
         return DB::transaction(function () use ($unit, $actor, $action, $data, $id) {
+            if ($action === 'ship') {
+                DB::table('business_units')->where('id', $unit->id)->lockForUpdate()->firstOrFail();
+            }
             $scoped = fn (string $table) => DB::table($table)->where('business_unit_id', $unit->id);
             if ($action === 'customer') {
                 $isInternal = (bool) ($data['is_internal'] ?? false);
@@ -131,6 +134,17 @@ class Sales
                 if ($shipment) {
                     $fields['site'] = $data['site'] ?? 'MAIN';
                     $fields['warehouse'] = $data['warehouse'] ?? 'MAIN';
+                    $required = $scoped('sales_order_items')->where('sales_order_id', $id)
+                        ->groupBy('item_id', 'uom')->selectRaw('item_id, uom, SUM(qty) AS required_qty')->get();
+                    foreach ($required as $line) {
+                        $balance = $scoped('stock_movements')->where([
+                            'site' => $fields['site'], 'warehouse' => $fields['warehouse'],
+                            'item_id' => $line->item_id, 'uom' => $line->uom,
+                        ])->sum('qty');
+                        if (bccomp((string) $balance, (string) $line->required_qty, 2) < 0) {
+                            throw ValidationException::withMessages(['warehouse' => 'Stok gudang pengirim tidak mencukupi.']);
+                        }
+                    }
                 }
                 if (! $shipment) {
                     abort_if($scoped('sales_returns')->where('shipment_id', $id)->exists(), 422, 'Shipment already returned.');
