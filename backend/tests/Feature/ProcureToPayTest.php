@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Procurement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ProcureToPayTest extends TestCase
@@ -354,7 +355,7 @@ class ProcureToPayTest extends TestCase
     {
         $headers = $this->headers($unit);
         $adjId = $this->actingAs($actor)->postJson('/api/v1/inventory/adjustments', [
-            'reference' => (string) \Illuminate\Support\Str::uuid(),
+            'reference' => (string) Str::uuid(),
             'type' => 'OPENING_BALANCE',
             'site' => 'MAIN',
             'warehouse' => 'MAIN',

@@ -660,6 +660,7 @@ class OwnerDashboardService
             [$src, $dst] = explode('=>', $key, 2);
             $sankeyLinks[] = ['source' => $src, 'target' => $dst, 'value' => $val];
         }
+
         return [
             'period' => $period,
             'as_of' => $todayStr,
