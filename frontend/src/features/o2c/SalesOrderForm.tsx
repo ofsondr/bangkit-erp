@@ -253,7 +253,7 @@ export function SalesOrderForm({
   const convertiblePos = useMemo(
     () =>
       paginatedItems(convertiblePosQuery.data).filter(
-        (po) => po.status === "DITERIMA" || po.status === "VALIDASI"
+        (po) => po.status === "VALIDASI"
       ),
     [convertiblePosQuery.data]
   )
@@ -517,9 +517,8 @@ export function SalesOrderForm({
                       Tidak ada PO Pelanggan yang menunggu konversi
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Seluruh PO Pelanggan pada PT aktif sudah terkonversi atau
-                      ditolak. Jika ini pesanan langsung tanpa dokumen PO, Anda
-                      tetap bisa membuat SO Manual.
+                      Buka PO Pelanggan dan validasi dokumennya agar dapat dipilih di sini.
+                      Gunakan SO Manual untuk pesanan langsung tanpa PO.
                     </p>
                   </div>
                   <Button

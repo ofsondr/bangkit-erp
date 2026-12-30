@@ -20,7 +20,7 @@ class CustomerPurchaseOrderController extends Controller
         $query = $this->documents($request);
 
         if ($request->boolean('convertible')) {
-            $query->whereIn('status', ['DITERIMA', 'VALIDASI']);
+            $query->where('status', 'VALIDASI');
         } elseif ($status = $request->query('status')) {
             $statuses = array_values(array_filter(array_map('trim', explode(',', (string) $status))));
             if ($statuses !== []) {
