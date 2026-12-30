@@ -22,11 +22,13 @@ export function DataTable<T extends { id: string | number }>({
   rows,
   columns,
   loading = false,
+  compact = false,
   onRowClick,
 }: {
   rows?: T[]
   columns: ColumnDef<T>[]
   loading?: boolean
+  compact?: boolean
   onRowClick?: (row: T) => void
 }) {
   // TanStack Table stores its instance in a ref and updates its options each render.
@@ -39,8 +41,8 @@ export function DataTable<T extends { id: string | number }>({
   })
 
   return (
-    <Table aria-busy={loading}>
-      <TableHeader>
+    <Table aria-busy={loading} compact={compact}>
+      <TableHeader compact={compact}>
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id}>
             {group.headers.map((header) => (
@@ -63,7 +65,10 @@ export function DataTable<T extends { id: string | number }>({
           skeletonWidths.map((width, index) => (
             <TableRow key={index}>
               {columns.map((_, column) => (
-                <TableCell key={column}>
+                <TableCell
+                  key={column}
+                  className={compact ? "py-2" : undefined}
+                >
                   <Skeleton
                     className={cn(
                       "h-5",
@@ -114,7 +119,10 @@ export function DataTable<T extends { id: string | number }>({
             }
           >
             {row.getVisibleCells().map((cell) => (
-              <TableCell key={cell.id}>
+              <TableCell
+                key={cell.id}
+                className={compact ? "py-2" : undefined}
+              >
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </TableCell>
             ))}

@@ -2,7 +2,11 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  compact = false,
+  ...props
+}: React.ComponentProps<"table"> & { compact?: boolean }) {
   return (
     <div
       data-slot="table-container"
@@ -10,8 +14,10 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
+        data-compact={compact ? "" : undefined}
         className={cn(
           "isolate w-full caption-bottom text-sm leading-5 text-foreground",
+          compact && "[&_th]:h-8 [&_th]:py-2 [&_td]:py-2",
           className
         )}
         {...props}
@@ -36,7 +42,7 @@ function TableHeader({
       className={cn(
         "group/header bg-elevated [&_tr]:border-b [&_tr]:border-line",
         sticky && "[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-elevated",
-        compact && "[&_th]:h-8 [&_th]:py-1.5",
+        compact && "[&_th]:h-8 [&_th]:py-2",
         className
       )}
       {...props}

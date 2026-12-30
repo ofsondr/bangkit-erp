@@ -165,7 +165,7 @@ export function StockAdjustmentPage({
     () => [
       {
         id: "time",
-        header: "Tanggal & Waktu Audit",
+        header: "Tanggal & Audit",
         cell: ({ row }) => (
           <div className="flex flex-col tabular-nums">
             <span className="font-medium text-ink-strong">
@@ -193,13 +193,19 @@ export function StockAdjustmentPage({
         id: "location",
         header: "Lokasi",
         cell: ({ row }) => (
-          <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
-            <Badge variant="outline">
+          <div className="flex max-w-40 flex-col tabular-nums">
+            <span
+              className="truncate font-medium text-ink-strong"
+              title={formatCodeLabel(row.original.site)}
+            >
               {formatCodeLabel(row.original.site)}
-            </Badge>
-            <Badge variant="secondary">
+            </span>
+            <span
+              className="truncate text-xs leading-4 text-muted-foreground"
+              title={formatCodeLabel(row.original.warehouse)}
+            >
               {formatCodeLabel(row.original.warehouse)}
-            </Badge>
+            </span>
           </div>
         ),
       },
@@ -207,11 +213,14 @@ export function StockAdjustmentPage({
         id: "item",
         header: "Item",
         cell: ({ row }) => (
-          <div className="flex flex-col">
-            <span className="font-medium text-ink-strong">
+          <div className="flex max-w-52 flex-col">
+            <span
+              className="truncate font-medium text-ink-strong"
+              title={row.original.item_name}
+            >
               {row.original.item_name}
             </span>
-            <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+            <span className="truncate text-xs leading-4 text-muted-foreground tabular-nums">
               {row.original.sku} · {unitLabel(row.original.uom)}
             </span>
           </div>
@@ -241,13 +250,15 @@ export function StockAdjustmentPage({
       },
       {
         id: "balance_change",
-        header: () => <div className="text-right">Saldo Sebelum → Sesudah</div>,
+        header: () => <div className="text-right">Sebelum → Sesudah</div>,
         cell: ({ row }) => (
-          <div className="text-right text-xs leading-4 tabular-nums">
+          <div className="text-right text-sm leading-5 tabular-nums">
             <span className="text-muted-foreground">
               {formatQty(row.original.before_balance)}
             </span>
-            <span className="px-1.5 text-muted-foreground">→</span>
+            <span className="px-1 text-muted-foreground" aria-hidden>
+              →
+            </span>
             <span className="font-semibold text-ink-strong">
               {formatQty(row.original.after_balance)}
             </span>
@@ -258,7 +269,10 @@ export function StockAdjustmentPage({
         accessorKey: "reason",
         header: "Alasan",
         cell: ({ row }) => (
-          <p className="max-w-xs text-sm leading-5 whitespace-normal text-foreground">
+          <p
+            className="line-clamp-2 min-w-48 max-w-64 text-xs leading-4 whitespace-normal text-foreground"
+            title={row.original.reason}
+          >
             {row.original.reason}
           </p>
         ),
@@ -267,11 +281,14 @@ export function StockAdjustmentPage({
         id: "audit_user",
         header: "Dicatat Oleh",
         cell: ({ row }) => (
-          <div className="flex flex-col">
-            <span className="font-medium text-ink-strong">
+          <div className="flex max-w-36 flex-col">
+            <span
+              className="truncate font-medium text-ink-strong"
+              title={row.original.created_by_name}
+            >
               {row.original.created_by_name}
             </span>
-            <span className="text-xs leading-4 text-muted-foreground">
+            <span className="truncate text-xs leading-4 text-muted-foreground">
               {roleLabels[row.original.created_by_role] ??
                 formatCodeLabel(row.original.created_by_role)}
             </span>
@@ -391,7 +408,7 @@ export function StockAdjustmentPage({
           </div>
           <CardAction>
             <div className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-64">
+              <InputGroup className="w-full sm:w-56">
                 <InputGroupInput
                   type="search"
                   aria-label="Cari item, SKU, lokasi, alasan, atau pencatat"
@@ -411,7 +428,7 @@ export function StockAdjustmentPage({
               </InputGroup>
               <OptionSelect
                 label="Filter berdasarkan jenis"
-                className="w-44"
+                className="w-40"
                 value={typeFilter}
                 options={[
                   { value: "all", label: "Semua jenis" },
@@ -469,6 +486,7 @@ export function StockAdjustmentPage({
         </CardHeader>
         <CardContent flush>
           <DataTable
+            compact
             rows={rows}
             columns={columns}
             loading={adjustmentsQuery.isPending}
@@ -504,7 +522,7 @@ export function StockAdjustmentPage({
           )}
         </CardContent>
         {meta.last_page > 1 && (
-          <CardFooter className="justify-between">
+          <CardFooter className="justify-between py-3">
             <span className="text-xs leading-4 text-muted-foreground tabular-nums">
               Menampilkan {rows.length} catatan di halaman {page} (total{" "}
               {meta.total})
