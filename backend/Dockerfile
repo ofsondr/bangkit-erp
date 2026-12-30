@@ -6,7 +6,7 @@ RUN PUPPETEER_SKIP_DOWNLOAD=true npm ci --omit=dev
 
 FROM php:8.4-cli-bookworm
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium fonts-liberation unzip \
+    && apt-get install -y --no-install-recommends chromium-headless-shell fonts-liberation unzip \
     && docker-php-ext-install bcmath pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
 RUN echo "upload_max_filesize=10M" > /usr/local/etc/php/conf.d/uploads.ini \
@@ -17,7 +17,7 @@ COPY --from=pdf-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=pdf-runtime /app/node_modules ./node_modules
 ENV LARAVEL_PDF_NODE_BINARY=/usr/local/bin/node \
     LARAVEL_PDF_NODE_MODULES_PATH=/app/node_modules \
-    LARAVEL_PDF_CHROME_PATH=/usr/bin/chromium \
+    LARAVEL_PDF_CHROME_PATH=/usr/bin/chromium-headless-shell \
     LARAVEL_PDF_NO_SANDBOX=true \
     XDG_CACHE_HOME=/tmp/chromium-cache \
     XDG_CONFIG_HOME=/tmp/chromium-config
@@ -25,6 +25,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
 COPY . .
 RUN composer dump-autoload --no-dev --optimize --no-interaction \
+    && install -d -m 700 -o www-data -g www-data /var/www/.config /var/www/.cache \
     && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
 RUN php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $pdf = Spatie\LaravelPdf\Facades\Pdf::html("<p>Invoice PDF check</p>")->save("/tmp/invoice-check.pdf"); exit(str_starts_with(file_get_contents("/tmp/invoice-check.pdf"), "%PDF-") ? 0 : 1);' \
