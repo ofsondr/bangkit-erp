@@ -87,8 +87,44 @@ class DocumentPdf
         }
 
         return Pdf::view('pdf.'.$view, compact('doc', 'unit', 'title', 'number', 'lines', 'issuer', 'details', 'totals', 'money', 'notes', 'logoDataUri'))
-            ->withBrowsershot(fn (Browsershot $browser) => $browser->setCustomTempPath(storage_path('framework/cache')))
+            ->withBrowsershot(static fn (Browsershot $browser) => self::configureBrowsershot($browser))
             ->format('a4')->name(Str::slug($number).'.pdf');
+    }
+
+    public static function configureBrowsershot(Browsershot $browser): void
+    {
+        $tempPath = config('laravel-pdf.browsershot.temp_path') ?: storage_path('framework/cache');
+        if (! is_dir($tempPath)) {
+            @mkdir($tempPath, 0775, true);
+        }
+        $browser->setCustomTempPath($tempPath);
+
+        if (! config('laravel-pdf.browsershot.node_modules_path') && is_dir(base_path('node_modules'))) {
+            $browser->setNodeModulePath(base_path('node_modules'));
+        }
+
+        if (PHP_OS_FAMILY === 'Linux') {
+            if (! config('laravel-pdf.browsershot.node_binary') && is_executable('/usr/local/bin/node')) {
+                $browser->setNodeBinary('/usr/local/bin/node');
+            }
+
+            if (! config('laravel-pdf.browsershot.chrome_path')) {
+                foreach (['/usr/bin/chromium-headless-shell', '/usr/bin/chromium', '/usr/bin/google-chrome'] as $candidate) {
+                    if (is_executable($candidate)) {
+                        $browser->setChromePath($candidate);
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (config('laravel-pdf.browsershot.no_sandbox') || (PHP_OS_FAMILY === 'Linux' && file_exists('/.dockerenv'))) {
+            $browser->noSandbox()
+                ->addChromiumArguments([
+                    'disable-setuid-sandbox',
+                    'disable-dev-shm-usage',
+                ]);
+        }
     }
 
     private function salesStatus(int $unitId, int $orderId): string

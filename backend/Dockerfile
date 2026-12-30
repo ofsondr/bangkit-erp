@@ -18,6 +18,7 @@ COPY --from=pdf-runtime /app/node_modules ./node_modules
 ENV LARAVEL_PDF_NODE_BINARY=/usr/local/bin/node \
     LARAVEL_PDF_NODE_MODULES_PATH=/app/node_modules \
     LARAVEL_PDF_CHROME_PATH=/usr/bin/chromium-headless-shell \
+    LARAVEL_PDF_TEMP_PATH=/app/storage/framework/cache \
     LARAVEL_PDF_NO_SANDBOX=true \
     XDG_CACHE_HOME=/tmp/chromium-cache \
     XDG_CONFIG_HOME=/tmp/chromium-config
@@ -28,7 +29,7 @@ RUN composer dump-autoload --no-dev --optimize --no-interaction \
     && install -d -m 700 -o www-data -g www-data /var/www/.config /var/www/.cache \
     && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
-RUN php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $pdf = Spatie\LaravelPdf\Facades\Pdf::html("<p>Invoice PDF check</p>")->save("/tmp/invoice-check.pdf"); exit(str_starts_with(file_get_contents("/tmp/invoice-check.pdf"), "%PDF-") ? 0 : 1);' \
-    && rm /tmp/invoice-check.pdf
+RUN php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $pdf = base64_decode(Spatie\LaravelPdf\Facades\Pdf::html("<p>Invoice PDF check</p>")->withBrowsershot(static fn (Spatie\Browsershot\Browsershot $browser) => App\Services\DocumentPdf::configureBrowsershot($browser))->base64(), true); exit(is_string($pdf) && str_starts_with($pdf, "%PDF-") ? 0 : 1);' \
+    && rm -rf /tmp/chromium-cache /tmp/chromium-config
 EXPOSE 8000
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
