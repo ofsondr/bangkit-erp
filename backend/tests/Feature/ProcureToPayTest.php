@@ -75,7 +75,17 @@ class ProcureToPayTest extends TestCase
         $id = $service->createOrder($unit, $actor, $payload);
         $this->assertDatabaseHas('purchase_order_items', ['purchase_order_id' => $id, 'dpp' => 110, 'tax_amount' => 13.2]);
         DB::table('purchase_orders')->where('id', $id)->update(['status' => 'APPROVED']);
+        $lineId = DB::table('purchase_order_items')->where('purchase_order_id', $id)->value('id');
+        $service->receive($unit, $actor, $id, ['received_date' => '2026-12-01',
+            'items' => [['purchase_order_item_id' => $lineId, 'qty_received' => '0.50']]]);
+        $this->postJson("/api/v1/purchase-orders/{$id}/invoices", [
+            'invoice_number' => 'EXCESS', 'invoice_date' => '2026-12-01', 'total_amount' => '66.61',
+        ], $this->headers('PTA'))->assertUnprocessable()->assertJsonValidationErrors('allocations');
         foreach (['50.00', '83.20'] as $index => $gross) {
+            if ($index === 1) {
+                $service->receive($unit, $actor, $id, ['received_date' => '2026-12-01',
+                    'items' => [['purchase_order_item_id' => $lineId, 'qty_received' => '0.50']]]);
+            }
             $service->invoice($unit, $id, ['invoice_number' => 'T'.$index, 'invoice_date' => '2026-12-01', 'total_amount' => $gross]);
         }
         $this->assertEquals(13.2, DB::table('vendor_invoices')->where('purchase_order_id', $id)->sum('tax_amount'));

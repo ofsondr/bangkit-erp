@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\User;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -273,7 +275,7 @@ class Procurement
                 $this->invalid('total_amount', 'The invoice amount exceeds the remaining purchase order amount.');
             }
 
-            $lines = DB::table('purchase_order_items')->where('purchase_order_id', $orderId)->orderBy('id')->get();
+            $lines = collect($this->orderItems($orderId));
             $allocations = collect($data['allocations'] ?? [])->keyBy('purchase_order_item_id');
             unset($data['allocations']);
             if ($lines->isNotEmpty() && $lines->every(fn ($line) => $line->tax_code !== null)) {
@@ -301,6 +303,13 @@ class Procurement
                     $after = bcadd($before, (string) $amount, 2);
                     if (bccomp($after, $gross, 2) > 0) {
                         $this->invalid('allocations', 'Billed amount exceeds the remaining PO line.');
+                    }
+                    if ($order->status === 'PARTIAL_RECEIVED') {
+                        $receivedGross = BigDecimal::of($gross)->multipliedBy($line->qty_received)
+                            ->dividedBy($line->qty, 2, RoundingMode::HalfUp);
+                        if ($receivedGross->isLessThan($after)) {
+                            $this->invalid('allocations', 'Jumlah tagihan kumulatif melebihi nilai penerimaan baris PO.');
+                        }
                     }
                     $share = static fn ($value, $position) => bcdiv(bcadd(bcmul((string) $value, $position, 4), bcmul($gross, '0.005', 5), 5), $gross, 2);
                     $part = ['purchase_order_item_id' => $line->id, 'item_id' => $line->item_id,
