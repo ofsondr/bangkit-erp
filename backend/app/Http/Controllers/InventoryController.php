@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ItemClassification;
 use App\Services\PeriodClosing;
+use App\Services\WarehouseStock;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -208,7 +209,7 @@ class InventoryController extends Controller
                     ->sum('qty')
             );
 
-            if ($data['type'] === 'ADJUSTMENT_OUT' && bccomp($beforeBalance, $absQty, 2) < 0) {
+            if ($data['type'] === 'ADJUSTMENT_OUT' && bccomp(WarehouseStock::available($unit->id, $data['site'], $data['warehouse'], $data['item_id'], $uom), $absQty, 2) < 0) {
                 throw ValidationException::withMessages([
                     'qty' => "Stok tidak mencukupi untuk pengurangan. Saldo tersedia di {$data['site']} / {$data['warehouse']}: {$beforeBalance} {$uom}.",
                 ]);
@@ -664,8 +665,8 @@ class InventoryController extends Controller
             $date = today()->toDateString();
             PeriodClosing::assertOpen($unit, $date);
             PeriodClosing::assertOpen($data['destination_unit_id'], $date);
-            $available = DB::table('stock_movements')->where(['business_unit_id' => $unit, 'site' => $data['from_site'], 'warehouse' => $data['from_warehouse'], 'item_id' => $data['item_id'], 'uom' => $data['uom']])->sum('qty');
-            abort_if($available < $data['qty'], 422, 'Insufficient stock.');
+            $available = WarehouseStock::available($unit, $data['from_site'], $data['from_warehouse'], $data['item_id'], $data['uom']);
+            abort_if(bccomp($available, (string) $data['qty'], 2) < 0, 422, 'Insufficient available stock.');
             $id = DB::table('stock_transfers')->insertGetId([...$data, 'business_unit_id' => $unit, 'date' => today()->toDateString(), 'created_by' => $request->user()->id]);
 
             return response()->json(['id' => $id], 201);

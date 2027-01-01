@@ -48,7 +48,7 @@ class SalesRequest extends FormRequest
                 'items.*.tax_reason' => 'nullable|string|max:255',
                 'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)->where('item_type', ItemClassification::SALES_GOODS)->where('is_sellable', true)],
                 'items.*.qty' => 'required|numeric|decimal:0,2|gt:0|max:9999999999.99', 'items.*.uom' => 'required|string|max:20', 'items.*.unit_price' => $money],
-            'ship' => ['site' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'warehouse' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'date' => $date],
+            'ship', 'reserve' => ['site' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'warehouse' => ['sometimes', 'required', 'regex:/^[A-Z0-9_-]{1,32}$/'], 'date' => $date],
             'sale-return' => ['date' => $date, 'reason' => 'required|string|max:255'],
             'invoice' => [
                 'tax_overrides' => 'sometimes|list|min:1|max:200',

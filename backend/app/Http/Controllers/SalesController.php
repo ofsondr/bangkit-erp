@@ -75,6 +75,8 @@ class SalesController extends Controller
             ])
             ->first();
         abort_unless($doc, 404);
+        $doc->reservations = DB::table('stock_reservations')->where('business_unit_id', $unit)
+            ->where('sales_order_id', $id)->orderBy('item_id')->orderBy('uom')->get();
         $doc->items = ProcurementResource::collection(
             DB::table('sales_order_items')->where('business_unit_id', $unit)->where('sales_order_id', $id)->orderBy('id')->get()
         );

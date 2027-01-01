@@ -122,9 +122,16 @@ class Sales
                 $fields = ['sales_invoice_id' => $id, 'amount' => $data['amount']];
                 $type = 'RC';
             } else {
-                $shipment = $action === 'ship';
+                $reserve = $action === 'reserve';
+                $shipment = in_array($action, ['ship', 'reserve', 'release'], true);
                 $parent = $scoped($shipment ? 'sales_orders' : 'shipments')->lockForUpdate()->find($id);
                 abort_unless($parent, 404);
+                $holds = $scoped('stock_reservations')->where('sales_order_id', $id);
+                if ($action === 'release') {
+                    $holds->delete();
+
+                    return $parent;
+                }
                 $table = $shipment ? 'shipments' : 'sales_invoices';
                 $key = $shipment ? 'sales_order_id' : 'shipment_id';
                 abort_if($date < $parent->date || $scoped($table)->where($key, $id)->exists(), 422, 'Check document date or existing document.');
@@ -132,16 +139,32 @@ class Sales
                 if ($shipment) {
                     $fields['site'] = $data['site'] ?? 'MAIN';
                     $fields['warehouse'] = $data['warehouse'] ?? 'MAIN';
+                    if ($holds->exists()) {
+                        abort_if($holds->where(function ($query) use ($fields) {
+                            $query->where('site', '!=', $fields['site'])->orWhere('warehouse', '!=', $fields['warehouse']);
+                        })->exists(), 422, 'Release the reservation before changing warehouse.');
+                        if ($reserve) {
+                            return $parent;
+                        }
+                        $scoped('stock_reservations')->where('sales_order_id', $id)->delete();
+                    }
                     $required = $scoped('sales_order_items')->where('sales_order_id', $id)
                         ->groupBy('item_id', 'uom')->selectRaw('item_id, uom, SUM(qty) AS required_qty')->get();
                     foreach ($required as $line) {
-                        $balance = $scoped('stock_movements')->where([
-                            'site' => $fields['site'], 'warehouse' => $fields['warehouse'],
-                            'item_id' => $line->item_id, 'uom' => $line->uom,
-                        ])->sum('qty');
+                        $balance = WarehouseStock::available($unit->id, $fields['site'], $fields['warehouse'], $line->item_id, $line->uom);
                         if (bccomp((string) $balance, (string) $line->required_qty, 2) < 0) {
                             throw ValidationException::withMessages(['warehouse' => 'Stok gudang pengirim tidak mencukupi.']);
                         }
+                        if ($reserve) {
+                            DB::table('stock_reservations')->insert([
+                                'business_unit_id' => $unit->id, 'sales_order_id' => $id,
+                                'site' => $fields['site'], 'warehouse' => $fields['warehouse'],
+                                'item_id' => $line->item_id, 'uom' => $line->uom, 'qty' => $line->required_qty,
+                            ]);
+                        }
+                    }
+                    if ($reserve) {
+                        return $parent;
                     }
                 }
                 if (! $shipment) {

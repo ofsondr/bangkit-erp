@@ -169,7 +169,22 @@ class ProcureToPayTest extends TestCase
             'reference' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'OPENING_BALANCE', 'site' => 'MAIN',
             'warehouse' => 'MAIN', 'item_id' => $this->item, 'uom' => 'Sak', 'qty' => '1.00', 'reason' => 'Fixture saldo awal', 'date' => $date['date'],
         ], $headers)->assertCreated();
+        $hold = "/api/v1/sales-orders/{$order}/reservation";
+        $this->postJson($hold, $date, $headers)->assertCreated();
+        $this->postJson($hold, $date, $headers)->assertCreated();
+        $this->assertDatabaseCount('stock_reservations', 1);
+        $competitor = $this->postJson('/api/v1/sales-orders', $date + ['customer_id' => $customer, 'items' => [
+            ['item_id' => $this->item, 'qty' => 1, 'unit_price' => 120, 'uom' => 'Sak'],
+        ]], $headers)->assertCreated()->json('data.id');
+        $competingHold = "/api/v1/sales-orders/{$competitor}/reservation";
+        $this->postJson($competingHold, $date, $headers)->assertUnprocessable();
+        $this->postJson("/api/v1/sales-orders/{$competitor}/shipments", $date, $headers)->assertUnprocessable();
+        $this->deleteJson($hold, $date, $headers)->assertSuccessful();
+        $this->postJson($competingHold, $date, $headers)->assertCreated();
+        $this->deleteJson($competingHold, $date, $headers)->assertSuccessful();
+        $this->postJson($hold, $date, $headers)->assertCreated();
         $shipment = $this->postJson("/api/v1/sales-orders/{$order}/shipments", $date, $headers)->assertCreated()->json('data.id');
+        $this->assertDatabaseCount('stock_reservations', 0);
         $invoice = $this->postJson("/api/v1/shipments/{$shipment}/sales-invoices", $date + [
             'due_date' => '2026-12-30', 'tax_invoice_date' => '2026-12-01', 'tax_invoice_number' => 'DEMO-1',
             'tax_overrides' => [['sales_order_item_id' => $line->id, 'tax_code' => 'LUXURY', 'tax_reason' => 'Test classification']],

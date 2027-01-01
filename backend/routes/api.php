@@ -113,6 +113,8 @@ Route::middleware('web')->group(function (): void {
             Route::post('customers', 'store')->name('customer');
             Route::post('sales-orders', 'store')->name('order');
             Route::post('intercompany-inbox/{id}/sales-order', 'store')->name('convert')->whereNumber('id');
+            Route::post('sales-orders/{id}/reservation', 'store')->name('reserve')->whereNumber('id');
+            Route::delete('sales-orders/{id}/reservation', 'store')->name('release')->whereNumber('id');
             Route::post('sales-orders/{id}/shipments', 'store')->name('ship')->whereNumber('id');
             Route::post('shipments/{id}/returns', 'store')->name('sale-return')->whereNumber('id');
             Route::post('shipments/{id}/sales-invoices', 'store')->name('invoice')->whereNumber('id');
