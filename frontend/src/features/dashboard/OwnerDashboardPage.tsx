@@ -603,7 +603,7 @@ export function OwnerDashboardPage({
           <CardContent className="flex flex-col gap-2 py-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs leading-4 font-medium text-muted-foreground">
-                Selisih AR vs AP Eksternal
+                Piutang dikurangi utang eksternal
               </span>
               <Badge variant="intercompany">
                 Intercompany: {kpis ? `Rp ${shortRupiah(Number(kpis.ap_intercompany_open_total))}` : "-"}
@@ -622,7 +622,7 @@ export function OwnerDashboardPage({
               </span>
             )}
             <span className="text-xs leading-4 text-muted-foreground">
-              Utang intercompany dipisahkan agar eksposur kas riil tetap jernih.
+              Utang antar-PT dihitung terpisah.
             </span>
           </CardContent>
         </Card>
@@ -668,14 +668,14 @@ export function OwnerDashboardPage({
           <CardContent className="flex flex-col gap-2 py-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs leading-4 font-medium text-muted-foreground">
-                Antrean operasional grup
+                Nilai PO menunggu persetujuan
               </span>
               <Badge
                 variant={
                   kpis && kpis.pending_po_count > 0 ? "warning" : "secondary"
                 }
               >
-                {kpis?.pending_po_count ?? 0} PO tunggu setuju
+                {kpis?.pending_po_count ?? 0} PO
               </Badge>
             </div>
             {query.isPending ? (
@@ -917,261 +917,262 @@ export function OwnerDashboardPage({
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-12">
-        <Card className="xl:col-span-6">
-          <CardHeader>
-            <div className="flex flex-col gap-1">
-              <CardTitle>Perbandingan kinerja antar-PT</CardTitle>
-              <CardDescription>
-                {unitMetric === "ar_ap"
-                  ? "Sisa piutang (AR) dibandingkan utang eksternal (Real Cash Out) per PT."
-                  : unitMetric === "closing"
-                    ? "Penjualan bruto dibandingkan pembelian bruto pada periode terpilih."
-                    : "Estimasi nilai persediaan gudang aktif per PT."}
-              </CardDescription>
-            </div>
-            <CardAction>
-              <Tabs
-                value={unitMetric}
-                onValueChange={(v) =>
-                  setUnitMetric(
-                    v === "closing"
-                      ? "closing"
-                      : v === "stock"
-                        ? "stock"
-                        : "ar_ap"
-                  )
-                }
-              >
-                <TabsList aria-label="Metrik perbandingan antar PT">
-                  <TabsTrigger value="ar_ap">AR / AP</TabsTrigger>
-                  <TabsTrigger value="closing">Omzet</TabsTrigger>
-                  <TabsTrigger value="stock">Stok</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {query.isPending ? (
-              <Skeleton className="h-72 w-full rounded-lg" />
-            ) : unitChartData.length === 0 ? (
-              <EmptyState
-                icon={Building2}
-                title="Belum ada data antar-PT"
-                description="Unit bisnis aktif akan dibandingkan di sini."
-              />
-            ) : (
-              <BarChart
-                data={unitChartData}
-                xDataKey="code"
-                height={280}
-                locale="id-ID"
-                formatValue={(v) => rupiah(v)}
-                summary="Grafik perbandingan kinerja keuangan dan persediaan antar PT"
-              >
-                <ChartGrid horizontal />
-                <BarXAxis />
-                <BarYAxis formatValue={shortRupiah} />
-                {unitMetric === "ar_ap" ? (
-                  <>
+      <details className="rounded-xl border border-border bg-card">
+        <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium focus-visible:outline-ring">
+          Perbandingan PT dan alur transaksi
+        </summary>
+        <div className="grid gap-4 p-4 pt-0 xl:grid-cols-12">
+          <Card className="xl:col-span-6">
+            <CardHeader>
+              <div className="flex flex-col gap-1">
+                <CardTitle>Perbandingan kinerja antar-PT</CardTitle>
+                <CardDescription>
+                  {unitMetric === "ar_ap"
+                    ? "Sisa piutang (AR) dibandingkan utang eksternal (Real Cash Out) per PT."
+                    : unitMetric === "closing"
+                      ? "Penjualan bruto dibandingkan pembelian bruto pada periode terpilih."
+                      : "Estimasi nilai persediaan gudang aktif per PT."}
+                </CardDescription>
+              </div>
+              <CardAction>
+                <Tabs
+                  value={unitMetric}
+                  onValueChange={(v) =>
+                    setUnitMetric(
+                      v === "closing"
+                        ? "closing"
+                        : v === "stock"
+                          ? "stock"
+                          : "ar_ap"
+                    )
+                  }
+                >
+                  <TabsList aria-label="Metrik perbandingan antar PT">
+                    <TabsTrigger value="ar_ap">AR / AP</TabsTrigger>
+                    <TabsTrigger value="closing">Omzet</TabsTrigger>
+                    <TabsTrigger value="stock">Stok</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              {query.isPending ? (
+                <Skeleton className="h-72 w-full rounded-lg" />
+              ) : unitChartData.length === 0 ? (
+                <EmptyState
+                  icon={Building2}
+                  title="Belum ada data antar-PT"
+                  description="Unit bisnis aktif akan dibandingkan di sini."
+                />
+              ) : (
+                <BarChart
+                  data={unitChartData}
+                  xDataKey="code"
+                  height={280}
+                  locale="id-ID"
+                  formatValue={(v) => rupiah(v)}
+                  summary="Grafik perbandingan kinerja keuangan dan persediaan antar PT"
+                >
+                  <ChartGrid horizontal />
+                  <BarXAxis />
+                  <BarYAxis formatValue={shortRupiah} />
+                  {unitMetric === "ar_ap" ? (
+                    <>
+                      <Bar
+                        dataKey="ar_open"
+                        name="Piutang (AR)"
+                        color="chart-2"
+                        lineCap={6}
+                      />
+                      <Bar
+                        dataKey="ap_external_open"
+                        name="Utang Eksternal"
+                        color="chart-4"
+                        lineCap={6}
+                      />
+                    </>
+                  ) : unitMetric === "closing" ? (
+                    <>
+                      <Bar
+                        dataKey="closing_sales_gross"
+                        name="Penjualan Bruto"
+                        color="positive"
+                        lineCap={6}
+                      />
+                      <Bar
+                        dataKey="closing_purchases_gross"
+                        name="Pembelian Bruto"
+                        color="chart-1"
+                        lineCap={6}
+                      />
+                    </>
+                  ) : (
                     <Bar
-                      dataKey="ar_open"
-                      name="Piutang (AR)"
-                      color="chart-2"
-                      lineCap={6}
-                    />
-                    <Bar
-                      dataKey="ap_external_open"
-                      name="Utang Eksternal"
-                      color="chart-4"
-                      lineCap={6}
-                    />
-                  </>
-                ) : unitMetric === "closing" ? (
-                  <>
-                    <Bar
-                      dataKey="closing_sales_gross"
-                      name="Penjualan Bruto"
-                      color="positive"
-                      lineCap={6}
-                    />
-                    <Bar
-                      dataKey="closing_purchases_gross"
-                      name="Pembelian Bruto"
+                      dataKey="stock_estimated_value"
+                      name="Estimasi Nilai Stok"
                       color="chart-1"
                       lineCap={6}
                     />
-                  </>
-                ) : (
-                  <Bar
-                    dataKey="stock_estimated_value"
-                    name="Estimasi Nilai Stok"
-                    color="chart-1"
-                    lineCap={6}
-                  />
-                )}
-                <ChartTooltip showCrosshair={false} />
-                <ChartLegend className="mt-3" />
-              </BarChart>
-            )}
-          </CardContent>
-        </Card>
+                  )}
+                  <ChartTooltip showCrosshair={false} />
+                  <ChartLegend className="mt-3" />
+                </BarChart>
+              )}
+            </CardContent>
+          </Card>
 
-        <Card className="xl:col-span-6">
-          <CardHeader>
-            <div className="flex flex-col gap-1">
-              <CardTitle>Ringkasan transaksi Hub-and-Spoke</CardTitle>
-              <CardDescription>
-                Nilai pembelian eksternal, pasokan intercompany (Farm/RPA →
-                Distribusi), dan penjualan ke pelanggan eksternal.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {query.isPending ? (
-              <div className="flex flex-col gap-4">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {[0, 1, 2].map((idx) => (
-                    <Skeleton key={idx} className="h-16 w-full rounded-lg" />
-                  ))}
-                </div>
-                <div className="flex flex-col gap-3">
-                  {[0, 1, 2, 3].map((idx) => (
-                    <Skeleton key={idx} className="h-10 w-full rounded-lg" />
-                  ))}
-                </div>
+          <Card className="xl:col-span-6">
+            <CardHeader>
+              <div className="flex flex-col gap-1">
+                <CardTitle>Alur pembelian dan penjualan</CardTitle>
+                <CardDescription>
+                  Nilai pembelian eksternal, pasokan intercompany (Farm/RPA →
+                  Distribusi), dan penjualan ke pelanggan eksternal.
+                </CardDescription>
               </div>
-            ) : hubSpokeSummary.flows.length === 0 ? (
-              <EmptyState
-                icon={Layers}
-                title="Belum ada alur transaksi lintas PT"
-                description="Ringkasan Hub-and-Spoke akan muncul otomatis dari PO disetujui dan tagihan penjualan."
-              />
-            ) : (
-              <div className="flex flex-col gap-4">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="surface-inset flex flex-col gap-1 px-3 py-3">
-                    <span className="text-xs leading-4 text-muted-foreground">
-                      Beli Eksternal
-                    </span>
-                    <span
-                      className="text-base leading-snug font-semibold text-ink-strong tabular-nums"
-                      title={rupiah(hubSpokeSummary.externalBuyTotal)}
-                    >
-                      Rp {shortRupiah(hubSpokeSummary.externalBuyTotal)}
-                    </span>
+            </CardHeader>
+            <CardContent>
+              {query.isPending ? (
+                <div className="flex flex-col gap-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {[0, 1, 2].map((idx) => (
+                      <Skeleton key={idx} className="h-16 w-full rounded-lg" />
+                    ))}
                   </div>
-                  <div className="surface-inset flex flex-col gap-1 px-3 py-3">
-                    <span className="text-xs leading-4 text-muted-foreground">
-                      Intercompany
-                    </span>
-                    <span
-                      className="text-base leading-snug font-semibold text-intercompany-ink tabular-nums"
-                      title={rupiah(hubSpokeSummary.intercompanyTotal)}
-                    >
-                      Rp {shortRupiah(hubSpokeSummary.intercompanyTotal)}
-                    </span>
-                  </div>
-                  <div className="surface-inset flex flex-col gap-1 px-3 py-3">
-                    <span className="text-xs leading-4 text-muted-foreground">
-                      Jual Eksternal
-                    </span>
-                    <span
-                      className="text-base leading-snug font-semibold text-success-foreground tabular-nums"
-                      title={rupiah(hubSpokeSummary.externalSellTotal)}
-                    >
-                      Rp {shortRupiah(hubSpokeSummary.externalSellTotal)}
-                    </span>
+                  <div className="flex flex-col gap-3">
+                    {[0, 1, 2, 3].map((idx) => (
+                      <Skeleton key={idx} className="h-10 w-full rounded-lg" />
+                    ))}
                   </div>
                 </div>
-
-                <div className="flex flex-col gap-3">
-                  {hubSpokeSummary.flows.slice(0, 6).map((flow) => {
-                    const widthPct =
-                      hubSpokeSummary.maxValue > 0
-                        ? Math.max(
-                            4,
-                            Math.round(
-                              (flow.value / hubSpokeSummary.maxValue) * 100
-                            )
-                          )
-                        : 0
-                    const badgeVariant =
-                      flow.kind === "intercompany"
-                        ? "intercompany"
-                        : flow.kind === "external_sell"
-                          ? "success"
-                          : "outline"
-                    const badgeLabel =
-                      flow.kind === "intercompany"
-                        ? "Interco"
-                        : flow.kind === "external_sell"
-                          ? "Jual"
-                          : "Beli"
-                    const barClass =
-                      flow.kind === "intercompany"
-                        ? "bg-intercompany"
-                        : flow.kind === "external_sell"
-                          ? "bg-success"
-                          : "bg-chart-4"
-
-                    return (
-                      <div
-                        key={`${flow.source}-${flow.target}`}
-                        className="flex flex-col gap-2"
+              ) : hubSpokeSummary.flows.length === 0 ? (
+                <EmptyState
+                  icon={Layers}
+                  title="Belum ada alur transaksi lintas PT"
+                  description="Ringkasan Hub-and-Spoke akan muncul otomatis dari PO disetujui dan tagihan penjualan."
+                />
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="surface-inset flex flex-col gap-1 px-3 py-3">
+                      <span className="text-xs leading-4 text-muted-foreground">
+                        Beli Eksternal
+                      </span>
+                      <span
+                        className="text-base leading-snug font-semibold text-ink-strong tabular-nums"
+                        title={rupiah(hubSpokeSummary.externalBuyTotal)}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm leading-5">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <Badge variant={badgeVariant} appearance="dot">
-                              {badgeLabel}
-                            </Badge>
-                            <span className="truncate font-medium text-ink-strong">
-                              {flow.source}
-                            </span>
-                            <span
-                              aria-hidden
-                              className="text-muted-foreground"
-                            >
-                              →
-                            </span>
-                            <span className="truncate font-medium text-ink-strong">
-                              {flow.target}
+                        Rp {shortRupiah(hubSpokeSummary.externalBuyTotal)}
+                      </span>
+                    </div>
+                    <div className="surface-inset flex flex-col gap-1 px-3 py-3">
+                      <span className="text-xs leading-4 text-muted-foreground">
+                        Intercompany
+                      </span>
+                      <span
+                        className="text-base leading-snug font-semibold text-intercompany-ink tabular-nums"
+                        title={rupiah(hubSpokeSummary.intercompanyTotal)}
+                      >
+                        Rp {shortRupiah(hubSpokeSummary.intercompanyTotal)}
+                      </span>
+                    </div>
+                    <div className="surface-inset flex flex-col gap-1 px-3 py-3">
+                      <span className="text-xs leading-4 text-muted-foreground">
+                        Jual Eksternal
+                      </span>
+                      <span
+                        className="text-base leading-snug font-semibold text-success-foreground tabular-nums"
+                        title={rupiah(hubSpokeSummary.externalSellTotal)}
+                      >
+                        Rp {shortRupiah(hubSpokeSummary.externalSellTotal)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    {hubSpokeSummary.flows.slice(0, 6).map((flow) => {
+                      const widthPct =
+                        hubSpokeSummary.maxValue > 0
+                          ? Math.max(
+                              4,
+                              Math.round(
+                                (flow.value / hubSpokeSummary.maxValue) * 100
+                              )
+                            )
+                          : 0
+                      const badgeVariant =
+                        flow.kind === "intercompany"
+                          ? "intercompany"
+                          : flow.kind === "external_sell"
+                            ? "success"
+                            : "outline"
+                      const badgeLabel =
+                        flow.kind === "intercompany"
+                          ? "Interco"
+                          : flow.kind === "external_sell"
+                            ? "Jual"
+                            : "Beli"
+                      const barClass =
+                        flow.kind === "intercompany"
+                          ? "bg-intercompany"
+                          : flow.kind === "external_sell"
+                            ? "bg-success"
+                            : "bg-chart-4"
+
+                      return (
+                        <div
+                          key={`${flow.source}-${flow.target}`}
+                          className="flex flex-col gap-2"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm leading-5">
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              <Badge variant={badgeVariant} appearance="dot">
+                                {badgeLabel}
+                              </Badge>
+                              <span className="truncate font-medium text-ink-strong">
+                                {flow.source}
+                              </span>
+                              <span
+                                aria-hidden
+                                className="text-muted-foreground"
+                              >
+                                →
+                              </span>
+                              <span className="truncate font-medium text-ink-strong">
+                                {flow.target}
+                              </span>
+                            </div>
+                            <span className="shrink-0 font-semibold text-ink-strong tabular-nums">
+                              {rupiah(flow.value)}
                             </span>
                           </div>
-                          <span className="shrink-0 font-semibold text-ink-strong tabular-nums">
-                            {rupiah(flow.value)}
-                          </span>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-recessed">
+                            <div
+                              className={cn("h-full rounded-full", barClass)}
+                              style={{ width: `${widthPct}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-recessed">
-                          <div
-                            className={cn("h-full rounded-full", barClass)}
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
-                  {hubSpokeSummary.flows.length > 6 && (
-                    <span className="text-xs leading-4 text-muted-foreground">
-                      Menampilkan 6 jalur transaksi terbesar dari{" "}
-                      {hubSpokeSummary.flows.length} jalur aktif.
-                    </span>
-                  )}
+                      )
+                    })}
+                    {hubSpokeSummary.flows.length > 6 && (
+                      <span className="text-xs leading-4 text-muted-foreground">
+                        Menampilkan 6 jalur transaksi terbesar dari{" "}
+                        {hubSpokeSummary.flows.length} jalur aktif.
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </details>
 
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle>Ringkasan per PT</CardTitle>
-            <CardDescription>
-              Klik aksi pada tiap baris untuk langsung membuka AR Aging, stok
-              gudang, atau closing bulanan PT terkait.
-            </CardDescription>
           </div>
         </CardHeader>
         <CardContent flush>

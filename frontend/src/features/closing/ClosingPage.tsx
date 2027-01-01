@@ -691,7 +691,7 @@ export function ClosingPage({
             <EmptyState
               icon={BookOpen}
               title={`Belum ada aktivitas closing di ${formatPeriodLabel(period)}`}
-              description="Invoice AR, penerimaan pembayaran, invoice vendor AP, dan pembayaran vendor pada bulan ini akan dirangkum di sini."
+              description="Belum ada tagihan atau pembayaran pelanggan maupun vendor bulan ini."
             />
           ) : (
             <Table>

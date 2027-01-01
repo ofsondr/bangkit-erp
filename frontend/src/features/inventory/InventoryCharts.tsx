@@ -475,8 +475,7 @@ export function InventoryCharts({
           ) : trendData.length === 0 ? (
             <EmptyState
               icon={ChartBar}
-              title="Belum ada data tren mutasi"
-              description="Grafik tren otomatis terisi setelah ada penerimaan PO, pengiriman SO, retur, atau transfer stok pada periode ini."
+              title="Belum ada pergerakan stok pada periode ini"
             />
           ) : (
             <ComposedChart
@@ -718,8 +717,7 @@ export function InventoryCharts({
           ) : warehouseFlowRows.length === 0 ? (
             <EmptyState
               icon={Warehouse}
-              title="Belum ada ringkasan arus gudang"
-              description="Ringkasan per gudang otomatis muncul setelah terdapat penerimaan, transfer, atau pengiriman stok pada periode ini."
+              title="Belum ada transaksi gudang pada periode ini"
             />
           ) : (
             <div className="overflow-x-auto">
