@@ -221,7 +221,6 @@ class ProcurementController extends Controller
 
     public function storeRequest(ProcurementRequest $request): JsonResponse
     {
-        $this->authorizeRole($request, ['ADMIN_UNIT']);
 
         return $this->created($this->procurement->createRequest($this->unit($request), $request->user(), $request->validated()));
     }
@@ -229,7 +228,6 @@ class ProcurementController extends Controller
     public function transitionRequest(ProcurementRequest $request, int $purchaseRequest): JsonResponse
     {
         $action = $request->validated('action');
-        $this->authorizeTransition($request, $action);
         $this->procurement->transitionRequest($this->unit($request), $purchaseRequest, $action);
 
         return response()->json(['data' => ['id' => $purchaseRequest]]);
@@ -237,14 +235,12 @@ class ProcurementController extends Controller
 
     public function storeOrder(ProcurementRequest $request): JsonResponse
     {
-        $this->authorizeRole($request, ['ADMIN_UNIT']);
 
         return $this->created($this->procurement->createOrder($this->unit($request), $request->user(), $request->validated()));
     }
 
     public function updateOrder(ProcurementRequest $request, int $order): JsonResponse
     {
-        $this->authorizeRole($request, ['ADMIN_UNIT']);
         $validated = $request->validated();
         $resubmit = (bool) ($validated['resubmit'] ?? false);
         $this->procurement->reviseOrder($this->unit($request), $request->user(), $order, $validated, $resubmit);
@@ -256,7 +252,6 @@ class ProcurementController extends Controller
     {
         $action = $request->validated('action');
         $reason = $request->validated('reason');
-        $this->authorizeTransition($request, $action);
         $this->procurement->transitionOrder($this->unit($request), $request->user(), $order, $action, $reason);
 
         return response()->json(['data' => ['id' => $order]]);
@@ -264,21 +259,18 @@ class ProcurementController extends Controller
 
     public function storeReceipt(ProcurementRequest $request, int $order): JsonResponse
     {
-        $this->authorizeRole($request, ['ADMIN_UNIT']);
 
         return $this->created($this->procurement->receive($this->unit($request), $request->user(), $order, $request->validated()));
     }
 
     public function storeInvoice(ProcurementRequest $request, int $order): JsonResponse
     {
-        $this->authorizeRole($request, ['ADMIN_UNIT', 'FINANCE_HOLDING']);
 
         return $this->withUpload($request, 'attachment', 'attachment_path', fn (array $data) => $this->procurement->invoice($this->unit($request), $order, $data, matchReceipts: true));
     }
 
     public function storePayment(ProcurementRequest $request, int $invoice): JsonResponse
     {
-        $this->authorizeRole($request, ['ADMIN_UNIT', 'FINANCE_HOLDING']);
 
         return $this->withUpload($request, 'proof', 'proof_path', fn (array $data) => $this->procurement->pay($this->unit($request), $request->user(), $invoice, $data));
     }
@@ -326,19 +318,6 @@ class ProcurementController extends Controller
             ->where('vendors.linked_business_unit_id', $this->unit($request)->id)
             ->whereIn('purchase_orders.status', ['APPROVED', 'PARTIAL_RECEIVED', 'RECEIVED'])
             ->select('purchase_orders.id', 'po_number', 'order_date', 'expected_delivery_date', 'status', 'subtotal', 'tax_amount', 'total_amount', 'notes', 'buyer.name as buyer_name');
-    }
-
-    private function authorizeTransition(Request $request, string $action): void
-    {
-        $this->authorizeRole($request, in_array($action, ['approve', 'reject'], true)
-            ? ['APPROVER']
-            : ['ADMIN_UNIT']);
-    }
-
-    private function authorizeRole(Request $request, array $roles): void
-    {
-        $user = $request->user();
-        abort_unless($user->hasFullAccess() || in_array($user->role, $roles, true), 403);
     }
 
     private function unit(Request $request): object

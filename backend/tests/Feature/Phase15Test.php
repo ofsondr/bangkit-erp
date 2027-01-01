@@ -258,6 +258,36 @@ class Phase15Test extends TestCase
             ->assertJsonPath('data.skipped', 1);
     }
 
+    public function test_transaction_permissions_by_role_unit_and_action(): void
+    {
+        $actions = [
+            'purchase-orders' => ['ADMIN_UNIT'],
+            'purchase-orders/1/invoices' => ['ADMIN_UNIT', 'FINANCE_HOLDING'],
+            'sales-orders/1/shipments' => ['ADMIN_UNIT'],
+            'shipments/1/returns' => ['ADMIN_UNIT'],
+            'sales-invoices/1/receipts' => ['ADMIN_UNIT', 'FINANCE_HOLDING'],
+            'inventory/transfers' => ['ADMIN_UNIT'],
+            'closing/periods' => [],
+        ];
+        foreach (['OWNER', 'SUPERADMIN', 'ADMIN', 'FINANCE_HOLDING', 'ADMIN_UNIT', 'APPROVER'] as $role) {
+            $holding = in_array($role, ['OWNER', 'SUPERADMIN', 'ADMIN', 'FINANCE_HOLDING'], true);
+            $full = $holding && $role !== 'FINANCE_HOLDING';
+            $this->actingAs($this->account($role, $holding ? null : 'BSSP'));
+            foreach (['BSSP', 'GSS'] as $unit) {
+                $inScope = $holding || $unit === 'BSSP';
+                foreach ($actions as $path => $permitted) {
+                    $allowed = $inScope && ($full || in_array($role, $permitted, true));
+                    // Empty payload reaches validation only after authorization succeeds.
+                    $this->postJson('/api/v1/'.$path, [], $this->headers($unit))
+                        ->assertStatus($allowed ? 422 : 403);
+                }
+                $approve = $inScope && ($full || $role === 'APPROVER');
+                $this->postJson('/api/v1/purchase-orders/999999/transition', ['action' => 'approve'], $this->headers($unit))
+                    ->assertStatus($approve ? 404 : 403);
+            }
+        }
+    }
+
     private function account(string $role, ?string $unit = null): User
     {
         $user = User::factory()->create();

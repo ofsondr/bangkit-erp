@@ -8,6 +8,19 @@ use Illuminate\Validation\Rule;
 
 class ProcurementRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        $roles = match ($this->route()->getName()) {
+            'orders.transition', 'requests.transition' => in_array($this->input('action'), ['approve', 'reject'], true)
+                ? ['APPROVER'] : ['ADMIN_UNIT'],
+            'invoices.store', 'payments.store' => ['FINANCE_HOLDING', 'ADMIN_UNIT'],
+            'orders.store', 'orders.update', 'requests.store', 'receipts.store' => ['ADMIN_UNIT'],
+            default => [],
+        };
+
+        return $this->user()->hasFullAccess() || in_array($this->user()->role, $roles, true);
+    }
+
     public function rules(): array
     {
         $money = ['regex:/^\d{1,13}(?:\.\d{1,2})?$/', 'numeric'];
