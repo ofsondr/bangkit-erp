@@ -257,9 +257,9 @@ class Procurement
         }, 3);
     }
 
-    public function invoice(object $unit, int $orderId, array $data): int
+    public function invoice(object $unit, int $orderId, array $data, bool $matchReceipts = false): int
     {
-        return DB::transaction(function () use ($unit, $orderId, $data): int {
+        return DB::transaction(function () use ($unit, $orderId, $data, $matchReceipts): int {
             PeriodClosing::assertOpen($unit->id, $data['invoice_date'], $data['tax_invoice_date'] ?? $data['invoice_date']);
             $order = $this->lockedOrder($unit, $orderId);
             if (! in_array($order->status, ['APPROVED', 'PARTIAL_RECEIVED', 'RECEIVED'], true)) {
@@ -304,7 +304,7 @@ class Procurement
                     if (bccomp($after, $gross, 2) > 0) {
                         $this->invalid('allocations', 'Billed amount exceeds the remaining PO line.');
                     }
-                    if ($order->status === 'PARTIAL_RECEIVED') {
+                    if ($matchReceipts && $order->status === 'PARTIAL_RECEIVED') {
                         $receivedGross = BigDecimal::of($gross)->multipliedBy($line->qty_received)
                             ->dividedBy($line->qty, 2, RoundingMode::HalfUp);
                         if ($receivedGross->isLessThan($after)) {

@@ -273,7 +273,7 @@ class ProcurementController extends Controller
     {
         $this->authorizeRole($request, ['ADMIN_UNIT', 'FINANCE_HOLDING']);
 
-        return $this->withUpload($request, 'attachment', 'attachment_path', fn (array $data) => $this->procurement->invoice($this->unit($request), $order, $data));
+        return $this->withUpload($request, 'attachment', 'attachment_path', fn (array $data) => $this->procurement->invoice($this->unit($request), $order, $data, matchReceipts: true));
     }
 
     public function storePayment(ProcurementRequest $request, int $invoice): JsonResponse
