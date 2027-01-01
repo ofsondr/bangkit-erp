@@ -26,3 +26,9 @@ Seluruh pengujian berjalan terisolasi di SQLite `:memory:` tanpa menyentuh datab
 - **Frontend (`tsc -b && vite build`)**: lulus tanpa error
 - **Database, login, & seed existing**: tidak tersentuh (verifikasi `git status` repo asli bersih dan 0 diff pada `database/seeders/` maupun `SessionController.php`)
 - **Deployment**: ditahan lokal di branch `maturity/erp-hardening` (`main` tidak disentuh).
+
+## Uji reservasi serentak, 1 Januari 2027
+
+MySQL 8.4.13 / InnoDB, REPEATABLE READ, instance lokal terpisah. Migrasi awal berhenti dengan error 1553 ketika indeks unik pengiriman masih menopang foreign key. Setelah indeks pengganti dibuat lebih dulu pada pengiriman dan retur, migrasi selesai.
+
+Dua proses PHP dengan pengguna BMU berbeda meminta masing-masing 10 Kg SBB di MAIN/MAIN melalui endpoint reservasi. Saldo awal 10 Kg. Dua sesi tercatat bersamaan di performance_schema.data_lock_waits sebelum pengunci dilepas. Hasil HTTP 201 dan 422 (stok tersedia 0 Kg). Pemeriksaan database menemukan satu reservasi ACTIVE 10 Kg, satu audit RESERVED untuk pengguna pemenang, saldo fisik 10 Kg dan stok bebas 0 Kg. Uji ini mencakup persaingan antarreservasi pada satu lokasi. Penerimaan pengguna dan kesetaraan konfigurasi produksi masih perlu dikonfirmasi.

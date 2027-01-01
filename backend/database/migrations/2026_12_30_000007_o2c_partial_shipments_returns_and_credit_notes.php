@@ -13,8 +13,8 @@ return new class extends Migration
         DB::statement('DROP VIEW IF EXISTS closing_entries');
 
         Schema::table('shipments', function (Blueprint $table) {
-            $table->dropUnique(['sales_order_id']);
             $table->index('sales_order_id', 'shipments_sales_order_id_idx');
+            $table->dropUnique(['sales_order_id']);
         });
 
         Schema::create('shipment_items', function (Blueprint $table) {
@@ -33,8 +33,8 @@ return new class extends Migration
         });
 
         Schema::table('sales_returns', function (Blueprint $table) {
-            $table->dropUnique(['shipment_id']);
             $table->index('shipment_id', 'sales_returns_shipment_id_idx');
+            $table->dropUnique(['shipment_id']);
         });
 
         Schema::create('sales_return_items', function (Blueprint $table) {
@@ -152,13 +152,13 @@ return new class extends Migration
         });
         Schema::dropIfExists('sales_return_items');
         Schema::table('sales_returns', function (Blueprint $table) {
-            $table->dropIndex('sales_returns_shipment_id_idx');
             $table->unique('shipment_id');
+            $table->dropIndex('sales_returns_shipment_id_idx');
         });
         Schema::dropIfExists('shipment_items');
         Schema::table('shipments', function (Blueprint $table) {
-            $table->dropIndex('shipments_sales_order_id_idx');
             $table->unique('sales_order_id');
+            $table->dropIndex('shipments_sales_order_id_idx');
         });
 
         DB::statement("CREATE VIEW stock_movements AS
