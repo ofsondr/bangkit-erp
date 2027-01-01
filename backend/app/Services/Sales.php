@@ -14,9 +14,6 @@ class Sales
     public function post(object $unit, int $actor, string $action, array $data, ?int $id = null): object
     {
         return DB::transaction(function () use ($unit, $actor, $action, $data, $id) {
-            if ($action === 'ship') {
-                DB::table('business_units')->where('id', $unit->id)->lockForUpdate()->firstOrFail();
-            }
             $scoped = fn (string $table) => DB::table($table)->where('business_unit_id', $unit->id);
             if ($action === 'customer') {
                 $isInternal = (bool) ($data['is_internal'] ?? false);
@@ -48,6 +45,7 @@ class Sales
                 return $scoped('customers')->find($id);
             }
             $date = $data['date'];
+            PeriodClosing::assertOpen($unit->id, $date, $data['tax_invoice_date'] ?? $date);
             $header = ['business_unit_id' => $unit->id, 'created_by' => $actor, 'date' => $date, 'created_at' => now(), 'updated_at' => now()];
             if (in_array($action, ['order', 'convert'], true)) {
                 $tax = BigDecimal::of('0');

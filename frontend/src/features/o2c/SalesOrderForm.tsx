@@ -253,7 +253,7 @@ export function SalesOrderForm({
   const convertiblePos = useMemo(
     () =>
       paginatedItems(convertiblePosQuery.data).filter(
-        (po) => po.status === "DITERIMA" || po.status === "VALIDASI"
+        (po) => po.status === "VALIDASI"
       ),
     [convertiblePosQuery.data]
   )

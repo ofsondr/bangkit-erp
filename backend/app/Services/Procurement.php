@@ -205,6 +205,7 @@ class Procurement
     public function receive(object $unit, User $user, int $orderId, array $data): int
     {
         return DB::transaction(function () use ($unit, $user, $orderId, $data): int {
+            PeriodClosing::assertOpen($unit->id, $data['received_date']);
             $order = $this->lockedOrder($unit, $orderId);
             if (! in_array($order->status, ['APPROVED', 'PARTIAL_RECEIVED'], true)) {
                 $this->invalid('purchase_order', 'Goods cannot be received for this purchase order yet.');
@@ -257,6 +258,7 @@ class Procurement
     public function invoice(object $unit, int $orderId, array $data): int
     {
         return DB::transaction(function () use ($unit, $orderId, $data): int {
+            PeriodClosing::assertOpen($unit->id, $data['invoice_date'], $data['tax_invoice_date'] ?? $data['invoice_date']);
             $order = $this->lockedOrder($unit, $orderId);
             if (! in_array($order->status, ['APPROVED', 'PARTIAL_RECEIVED', 'RECEIVED'], true)) {
                 $this->invalid('purchase_order', 'The purchase order must be approved before an invoice can be recorded.');
@@ -339,6 +341,7 @@ class Procurement
     public function pay(object $unit, User $user, int $invoiceId, array $data): int
     {
         return DB::transaction(function () use ($unit, $user, $invoiceId, $data): int {
+            PeriodClosing::assertOpen($unit->id, $data['payment_date']);
             $query = DB::table('vendor_invoices')->where('business_unit_id', $unit->id);
             $invoice = (clone $query)->lockForUpdate()->find($invoiceId);
             abort_unless($invoice, 404);

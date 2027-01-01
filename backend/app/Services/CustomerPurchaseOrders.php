@@ -75,6 +75,9 @@ class CustomerPurchaseOrders
                 return $orders->firstOrFail();
             }
             abort_unless(in_array($po->status, ['DITERIMA', 'VALIDASI'], true), 409);
+            if ($action === 'convert' && $po->status !== 'VALIDASI') {
+                abort(409, 'Validasi PO pelanggan sebelum membuat Sales Order.');
+            }
             $items = json_decode($po->items, true, flags: JSON_THROW_ON_ERROR);
             if ($action !== 'reject') {
                 $this->customer($unit, $po->customer_id);
@@ -85,6 +88,7 @@ class CustomerPurchaseOrders
             };
             if ($action === 'convert') {
                 $date = today()->toDateString();
+                PeriodClosing::assertOpen($unit->id, $date);
                 $orderId = DB::table('sales_orders')->insertGetId([
                     'customer_purchase_order_id' => $id, 'business_unit_id' => $unit->id, 'customer_id' => $po->customer_id,
                     'created_by' => $actor, 'number' => app(DocumentNumbering::class)->next($unit, 'SO', $date), 'date' => $date,

@@ -439,7 +439,7 @@ export function CustomerPurchaseOrderDetail({
                 Tolak PO
               </Button>
             )}
-            {canOperate && isActionable && (
+            {canOperate && po.status === "VALIDASI" && (
               <Button
                 size="sm"
                 loading={action.isPending && pendingAction === "convert"}

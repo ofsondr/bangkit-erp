@@ -14,6 +14,24 @@ class InventoryClosingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_period_close_blocks_backdated_stock_for_only_the_selected_unit(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $admin = User::where('role', 'ADMIN_UNIT')->firstOrFail();
+        $owner = User::where('role', 'OWNER')->firstOrFail();
+        $headers = ['X-Business-Unit-Id' => $admin->business_unit_id];
+        $period = today()->subMonthNoOverflow()->format('Y-m');
+        $this->actingAs($admin)->postJson('/api/v1/closing/periods', ['period' => $period], $headers)->assertForbidden();
+        $this->actingAs($owner)->postJson('/api/v1/closing/periods', ['period' => $period], $headers)->assertCreated();
+        $this->postJson('/api/v1/closing/periods', ['period' => $period], $headers)->assertOk();
+        $item = DB::table('items')->where('item_type', '!=', 'SERVICE')->firstOrFail();
+        $payload = ['type' => 'OPENING_BALANCE', 'site' => 'TEST', 'warehouse' => 'MAIN', 'item_id' => $item->id,
+            'qty' => '1.00', 'uom' => $item->default_uom, 'reference' => fake()->uuid(), 'date' => $period.'-01', 'reason' => 'Test closing'];
+        $this->postJson('/api/v1/inventory/adjustments', $payload, $headers)->assertUnprocessable()->assertJsonValidationErrors('period');
+        $other = DB::table('business_units')->where('id', '!=', $admin->business_unit_id)->value('id');
+        $this->postJson('/api/v1/inventory/adjustments', $payload, ['X-Business-Unit-Id' => $other])->assertCreated();
+    }
+
     public function test_seeded_stock_transfer_is_atomic_scoped_and_replayable(): void
     {
         $this->seed(DemoSeeder::class);
@@ -102,6 +120,9 @@ class InventoryClosingTest extends TestCase
             ->assertOk();
 
         $data = $res->json();
+        $active = $data['summary']['active_uom'];
+        $this->assertSame($data['summary']['available_uoms'][0]['uom'], $active);
+        $this->assertSame([$active], array_values(array_unique(array_column($data['stock_by_item'], 'uom'))));
         $this->assertGreaterThan(0, $data['summary']['total_locations']);
         $this->assertGreaterThan(0, $data['summary']['total_items']);
         $this->assertGreaterThan(0, $data['summary']['movements_count']);

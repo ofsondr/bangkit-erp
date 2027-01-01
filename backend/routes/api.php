@@ -89,6 +89,7 @@ Route::middleware('web')->group(function (): void {
             Route::get('inventory/adjustments', 'adjustments');
             Route::post('inventory/adjustments', 'storeAdjustment');
             Route::get('closing/report', 'closing');
+            Route::post('closing/periods', 'closePeriod');
         });
 
         Route::middleware(BusinessUnitContext::class)->prefix('customer-purchase-orders')->controller(CustomerPurchaseOrderController::class)->group(function (): void {

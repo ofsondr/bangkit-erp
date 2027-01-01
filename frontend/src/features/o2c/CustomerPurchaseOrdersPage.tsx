@@ -235,7 +235,7 @@ export function CustomerPurchaseOrdersPage({
         const po = row.original
         const linkedSo = lookups.orderByCustomerPoId.get(po.id)
         const canConvert =
-          canCreate && (po.status === "DITERIMA" || po.status === "VALIDASI")
+          canCreate && po.status === "VALIDASI"
         return (
           <div className="flex items-center justify-end gap-1.5">
             {canConvert && (

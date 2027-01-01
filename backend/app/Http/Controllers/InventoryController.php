@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ItemClassification;
+use App\Services\PeriodClosing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -192,6 +193,7 @@ class InventoryController extends Controller
                 return response()->json($this->findAdjustment((int) $unit->id, (int) $existing->id), 200);
             }
 
+            PeriodClosing::assertOpen($unit->id, $date);
             $this->ensurePhysicalItem((int) $data['item_id']);
 
             $beforeBalance = self::decimalString(
@@ -315,6 +317,8 @@ class InventoryController extends Controller
             }
         }
         usort($uomBuckets, fn (array $a, array $b) => $b['balance_rows'] <=> $a['balance_rows'] ?: strcmp($a['uom'], $b['uom']));
+
+        $requestedUom ??= $uomBuckets[0]['uom'] ?? null;
 
         $filteredBalances = $requestedUom !== null
             ? $allBalances->filter(fn (object $r) => (string) $r->uom === $requestedUom)->values()
@@ -644,11 +648,35 @@ class InventoryController extends Controller
             $this->ensurePhysicalItem((int) $data['item_id']);
 
             abort_unless(DB::table('business_units')->where('is_active', true)->where('id', $data['destination_unit_id'])->exists(), 422);
+            $date = today()->toDateString();
+            PeriodClosing::assertOpen($unit, $date);
+            PeriodClosing::assertOpen($data['destination_unit_id'], $date);
             $available = DB::table('stock_movements')->where(['business_unit_id' => $unit, 'site' => $data['from_site'], 'warehouse' => $data['from_warehouse'], 'item_id' => $data['item_id'], 'uom' => $data['uom']])->sum('qty');
             abort_if($available < $data['qty'], 422, 'Insufficient stock.');
             $id = DB::table('stock_transfers')->insertGetId([...$data, 'business_unit_id' => $unit, 'date' => today()->toDateString(), 'created_by' => $request->user()->id]);
 
             return response()->json(['id' => $id], 201);
+        }, 3);
+    }
+
+    public function closePeriod(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->hasFullAccess(), 403);
+        $period = $request->validate(['period' => ['required', 'date_format:Y-m']])['period'];
+        $unit = $request->attributes->get('businessUnit')->id;
+        abort_if($period >= today()->format('Y-m'), 422, 'Hanya bulan yang sudah berakhir dapat ditutup.');
+
+        return DB::transaction(function () use ($request, $unit, $period) {
+            DB::table('business_units')->where('id', $unit)->lockForUpdate()->firstOrFail();
+            $key = ['business_unit_id' => $unit, 'period' => $period];
+            $existing = DB::table('closed_periods')->where($key)->first();
+            if ($existing) {
+                return response()->json($existing);
+            }
+            $closed = $key + ['closed_by' => $request->user()->id, 'closed_at' => now()];
+            DB::table('closed_periods')->insert($closed);
+
+            return response()->json($closed, 201);
         }, 3);
     }
 
@@ -688,6 +716,7 @@ class InventoryController extends Controller
                 'unclassified_invoices' => $sales->whereNull('tax_amount')->count() + $purchases->whereNull('tax_amount')->count(),
             ],
             'period' => $data['period'],
+            'closure' => DB::table('closed_periods')->where(['business_unit_id' => $request->attributes->get('businessUnit')->id, 'period' => $data['period']])->first(),
             'totals' => $totals,
             'entries' => $query->orderBy('entry_date')->orderBy('kind')->orderBy('document_id')->paginate(100)->withQueryString(),
         ];

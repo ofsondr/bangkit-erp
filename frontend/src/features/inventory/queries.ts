@@ -167,6 +167,7 @@ export type ClosingVatSummary = {
 }
 
 export type ClosingReportResponse = {
+  closure: { closed_at: string; closed_by: number } | null
   period: string
   vat?: ClosingVatSummary
   totals: ClosingTotal[]
@@ -458,6 +459,15 @@ export function useCreateStockAdjustment(unit: number) {
     onError: (error) => {
       toast.error(errorMessage(error))
     },
+  })
+}
+
+export function useClosePeriod(unit: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (period: string) => postData("/closing/periods", { period }, unit),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["unit", unit, "closing"] }),
+    onError: (error) => toast.error(errorMessage(error)),
   })
 }
 

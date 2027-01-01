@@ -32,7 +32,9 @@ class CustomerPurchaseOrderTest extends TestCase
         $this->postJson("$url/$id/convert", [], $headers)->assertConflict();
         $path = "$url/$po->id";
         $this->getJson($path, ['X-Business-Unit-Id' => DB::table('business_units')->where('id', '!=', $po->business_unit_id)->value('id')])->assertNotFound();
-        $this->getJson("$url?convertible=1", $headers)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $po->id);
+        $this->getJson("$url?convertible=1", $headers)->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson("$path/convert", [], $headers)->assertConflict();
+        $this->assertDatabaseMissing('sales_orders', ['customer_purchase_order_id' => $po->id]);
         $this->postJson("$path/validate", [], $headers)->assertOk()->assertJsonPath('data.status', 'VALIDASI');
         $this->getJson("$url?convertible=1", $headers)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 'VALIDASI');
         $order = $this->postJson("$path/convert", [], $headers)->assertOk()->json('data.id');
@@ -50,7 +52,7 @@ class CustomerPurchaseOrderTest extends TestCase
         $data['items'][0]['qty'] = '999999';
         $data['po_number'] = 'SHORT';
         $short = $this->postJson($url, $data, $headers)->assertCreated()->json('data.id');
-        $this->postJson("$url/$short/convert", [], $headers)->assertUnprocessable();
+        $this->postJson("$url/$short/validate", [], $headers)->assertUnprocessable();
         $this->assertDatabaseMissing('sales_orders', ['customer_purchase_order_id' => $short]);
         $date = today()->subDays(3)->toDateString();
         $data['items'][0]['qty'] = 1;
