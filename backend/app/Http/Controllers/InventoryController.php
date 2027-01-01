@@ -279,7 +279,20 @@ class InventoryController extends Controller
         $today = CarbonImmutable::today(config('app.timezone'));
         $since = $days > 0 ? $today->subDays($days - 1)->toDateString() : null;
 
-        $allBalances = DB::table('stock_movements')
+        // Only metric units with a fixed conversion share a reporting bucket.
+        $reportMovements = DB::table('stock_movements')->where('business_unit_id', $unit->id)
+            ->select('business_unit_id', 'site', 'warehouse', 'item_id', 'kind', 'movement_date', 'document_id', 'line_id')
+            ->selectRaw("CASE LOWER(TRIM(uom))
+                WHEN 'g' THEN 'Kg' WHEN 'kg' THEN 'Kg'
+                WHEN 'ml' THEN 'L' WHEN 'l' THEN 'L' ELSE uom END AS uom")
+            ->selectRaw("CASE WHEN LOWER(TRIM(uom)) IN ('g', 'ml') THEN qty * 0.001 ELSE qty END AS qty");
+        $requestedUom = match (strtolower($requestedUom ?? '')) {
+            'g', 'kg' => 'Kg',
+            'ml', 'l' => 'L',
+            default => $requestedUom,
+        };
+
+        $allBalances = DB::query()->fromSub($reportMovements, 'stock_movements')
             ->join('items', 'items.id', '=', 'stock_movements.item_id')
             ->where('stock_movements.business_unit_id', $unit->id)
             ->select(
@@ -311,9 +324,9 @@ class InventoryController extends Controller
             }
             $bal = (float) $row->balance;
             $uomBuckets[$u]['balance_rows']++;
-            $uomBuckets[$u]['total_balance'] = round($uomBuckets[$u]['total_balance'] + $bal, 2);
+            $uomBuckets[$u]['total_balance'] = round($uomBuckets[$u]['total_balance'] + $bal, 5);
             if ($bal > 0) {
-                $uomBuckets[$u]['positive_balance'] = round($uomBuckets[$u]['positive_balance'] + $bal, 2);
+                $uomBuckets[$u]['positive_balance'] = round($uomBuckets[$u]['positive_balance'] + $bal, 5);
             }
         }
         usort($uomBuckets, fn (array $a, array $b) => $b['balance_rows'] <=> $a['balance_rows'] ?: strcmp($a['uom'], $b['uom']));
@@ -334,7 +347,7 @@ class InventoryController extends Controller
         $negativeItems = [];
 
         foreach ($filteredBalances as $row) {
-            $bal = round((float) $row->balance, 2);
+            $bal = round((float) $row->balance, 5);
             $locKey = "{$row->site}/{$row->warehouse}";
             $locationsSet[$locKey] = true;
             $itemsSet[(int) $row->item_id] = true;
@@ -369,7 +382,7 @@ class InventoryController extends Controller
                     'negative_locations' => 0,
                 ];
             }
-            $itemAgg[$itemKey]['balance'] = round($itemAgg[$itemKey]['balance'] + $bal, 2);
+            $itemAgg[$itemKey]['balance'] = round($itemAgg[$itemKey]['balance'] + $bal, 5);
             $itemAgg[$itemKey]['locations_count']++;
             if ($bal < 0) {
                 $itemAgg[$itemKey]['negative_locations']++;
@@ -389,9 +402,9 @@ class InventoryController extends Controller
                     'negative_rows' => 0,
                 ];
             }
-            $warehouseAgg[$locKey]['total_balance'] = round($warehouseAgg[$locKey]['total_balance'] + $bal, 2);
+            $warehouseAgg[$locKey]['total_balance'] = round($warehouseAgg[$locKey]['total_balance'] + $bal, 5);
             if ($bal > 0) {
-                $warehouseAgg[$locKey]['positive_balance'] = round($warehouseAgg[$locKey]['positive_balance'] + $bal, 2);
+                $warehouseAgg[$locKey]['positive_balance'] = round($warehouseAgg[$locKey]['positive_balance'] + $bal, 5);
                 $warehouseAgg[$locKey]['positive_rows']++;
             } elseif ($bal < 0) {
                 $warehouseAgg[$locKey]['negative_rows']++;
@@ -412,7 +425,7 @@ class InventoryController extends Controller
         }, array_values($warehouseAgg));
         usort($stockByWarehouse, fn (array $a, array $b) => $b['positive_balance'] <=> $a['positive_balance']);
 
-        $movementsQuery = DB::table('stock_movements')
+        $movementsQuery = DB::query()->fromSub($reportMovements, 'stock_movements')
             ->where('business_unit_id', $unit->id)
             ->when($requestedUom !== null, fn ($q) => $q->where('uom', $requestedUom))
             ->when($since !== null, fn ($q) => $q->where('movement_date', '>=', $since))
@@ -424,11 +437,11 @@ class InventoryController extends Controller
 
         $openingBalance = 0.0;
         if ($since !== null) {
-            $openingBalance = round((float) DB::table('stock_movements')
+            $openingBalance = round((float) DB::query()->fromSub($reportMovements, 'stock_movements')
                 ->where('business_unit_id', $unit->id)
                 ->when($requestedUom !== null, fn ($q) => $q->where('uom', $requestedUom))
                 ->where('movement_date', '<', $since)
-                ->sum('qty'), 2);
+                ->sum('qty'), 5);
         }
 
         $totalIn = 0.0;
@@ -460,7 +473,7 @@ class InventoryController extends Controller
         ];
 
         foreach ($movements as $m) {
-            $qty = round((float) $m->qty, 2);
+            $qty = round((float) $m->qty, 5);
             $absQty = abs($qty);
             $kind = (string) $m->kind;
             $rawDate = (string) $m->movement_date;
@@ -487,24 +500,24 @@ class InventoryController extends Controller
             }
 
             if ($qty >= 0) {
-                $totalIn = round($totalIn + $qty, 2);
-                $trendMap[$bucketDate]['inbound'] = round($trendMap[$bucketDate]['inbound'] + $qty, 2);
+                $totalIn = round($totalIn + $qty, 5);
+                $trendMap[$bucketDate]['inbound'] = round($trendMap[$bucketDate]['inbound'] + $qty, 5);
             } else {
-                $totalOut = round($totalOut + $absQty, 2);
-                $trendMap[$bucketDate]['outbound'] = round($trendMap[$bucketDate]['outbound'] + $absQty, 2);
+                $totalOut = round($totalOut + $absQty, 5);
+                $trendMap[$bucketDate]['outbound'] = round($trendMap[$bucketDate]['outbound'] + $absQty, 5);
             }
-            $trendMap[$bucketDate]['net'] = round($trendMap[$bucketDate]['net'] + $qty, 2);
+            $trendMap[$bucketDate]['net'] = round($trendMap[$bucketDate]['net'] + $qty, 5);
 
             $kindField = strtolower($kind);
             if (array_key_exists($kindField, $trendMap[$bucketDate])) {
-                $trendMap[$bucketDate][$kindField] = round($trendMap[$bucketDate][$kindField] + $absQty, 2);
+                $trendMap[$bucketDate][$kindField] = round($trendMap[$bucketDate][$kindField] + $absQty, 5);
             }
 
             if (! isset($kindMap[$kind])) {
                 $kindMap[$kind] = ['kind' => $kind, 'count' => 0, 'total_qty' => 0.0];
             }
             $kindMap[$kind]['count']++;
-            $kindMap[$kind]['total_qty'] = round($kindMap[$kind]['total_qty'] + $absQty, 2);
+            $kindMap[$kind]['total_qty'] = round($kindMap[$kind]['total_qty'] + $absQty, 5);
 
             $whNode = 'Gudang: '.self::formatLocationLabel((string) $m->site, (string) $m->warehouse);
             if ($qty > 0 && isset($sourceLabel[$kind])) {
@@ -524,7 +537,7 @@ class InventoryController extends Controller
         $running = $openingBalance;
         $movementTrend = [];
         foreach ($trendMap as $point) {
-            $running = round($running + $point['net'], 2);
+            $running = round($running + $point['net'], 5);
             $point['cumulative'] = $running;
             $movementTrend[] = $point;
         }
@@ -560,29 +573,29 @@ class InventoryController extends Controller
         ];
 
         foreach ($sourceToWarehouse as $key => $val) {
-            $rounded = round($val, 2);
+            $rounded = round($val, 5);
             if ($rounded <= 0) {
                 continue;
             }
-            [$src, $wh] = explode('=>', $key, 2);
+            [$src, $wh] = explode('=>', $key, 5);
             $addNode($src, 'source', $sourceColors[$src] ?? 'chart-3');
             $addNode($wh, 'warehouse', 'chart-1');
             $sankeyLinks[] = ['source' => $src, 'target' => $wh, 'value' => $rounded];
         }
 
         foreach ($warehouseToDest as $key => $val) {
-            $rounded = round($val, 2);
+            $rounded = round($val, 5);
             if ($rounded <= 0) {
                 continue;
             }
-            [$wh, $dst] = explode('=>', $key, 2);
+            [$wh, $dst] = explode('=>', $key, 5);
             $addNode($wh, 'warehouse', 'chart-1');
             $addNode($dst, 'destination', $destColors[$dst] ?? 'chart-4');
             $sankeyLinks[] = ['source' => $wh, 'target' => $dst, 'value' => $rounded];
         }
 
         foreach ($warehouseInbound as $wh => $inVal) {
-            $remaining = round($inVal - ($warehouseOutbound[$wh] ?? 0.0), 2);
+            $remaining = round($inVal - ($warehouseOutbound[$wh] ?? 0.0), 5);
             if ($remaining > 0) {
                 $addNode($wh, 'warehouse', 'chart-1');
                 $addNode('Saldo Tersedia', 'destination', 'chart-2');
@@ -599,9 +612,9 @@ class InventoryController extends Controller
                 'zero_rows' => $zeroRows,
                 'negative_rows' => $negativeRows,
                 'movements_count' => $movements->count(),
-                'total_in' => round($totalIn, 2),
-                'total_out' => round($totalOut, 2),
-                'net_change' => round($totalIn - $totalOut, 2),
+                'total_in' => round($totalIn, 5),
+                'total_out' => round($totalOut, 5),
+                'net_change' => round($totalIn - $totalOut, 5),
                 'period_days' => $days,
                 'granularity' => $useWeekly ? 'week' : 'day',
                 'since' => $since,

@@ -105,6 +105,25 @@ class InventoryClosingTest extends TestCase
         }
     }
 
+    public function test_mass_analytics_combines_grams_and_kilograms_and_excludes_boxes(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $owner = User::where('role', 'OWNER')->firstOrFail();
+        $unit = DB::table('business_units')->firstOrFail();
+        $item = DB::table('items')->where('item_type', '!=', 'SERVICE')->firstOrFail();
+        $this->actingAs($owner)->withHeader('X-Business-Unit-Id', $unit->id);
+        foreach (['g' => '0.01', 'Kg' => '2', 'Box' => '5'] as $uom => $qty) {
+            $this->postJson('/api/v1/inventory/adjustments', [
+                'type' => 'ADJUSTMENT_IN', 'site' => 'METRIC', 'warehouse' => 'METRIC',
+                'item_id' => $item->id, 'reference' => fake()->uuid(), 'reason' => 'Fixture metric',
+                'uom' => $uom, 'qty' => $qty,
+            ])->assertCreated();
+        }
+        $report = $this->getJson('/api/v1/inventory/analytics?uom=Kg')->assertOk();
+        $row = collect($report->json('stock_by_warehouse'))->firstWhere('warehouse', 'METRIC');
+        $this->assertEquals(2.00001, $row['positive_balance']);
+    }
+
     public function test_inventory_analytics_returns_item_warehouse_trend_and_sankey_data(): void
     {
         $this->seed(RichDemoSeeder::class);
